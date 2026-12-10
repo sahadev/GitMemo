@@ -241,13 +241,13 @@ GitMemo 可在已支持工作流中捕获并整理 **8 类知识产物**：
 | **Claude Code** | `CLAUDE.md`、hooks、`/save`、原生日志 | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
 | **Cursor** | Cursor Rules（`.mdc`）与 skills | `cds_sync` MCP 工具 | `~/.cursor/mcp.json` |
 | **Codex** | `~/.codex` 下的本机原生日志 | `gitmemo capture` | — |
-| **OpenCode** | `~/.config/opencode/AGENTS.md` 中的规则 | MCP 工具（`gitmemo`） | `~/.config/opencode/opencode.json` |
+| **OpenCode** | `~/.config/opencode/AGENTS.md` 中的规则、`/save` 命令 | MCP 工具（`gitmemo`） | `~/.config/opencode/opencode.json` |
 
 ## 工作原理
 
 对 Claude Code、Cursor 和 Codex 的对话捕获链路，GitMemo 不依赖额外的同步守护进程，而是使用各自工具的原生机制：能接 hook/rules/MCP 的地方直接接入，Codex 则读取本机会话日志。
 
-**OpenCode：** 只做配置接入，不做对话捕获。GitMemo 把规则写进 `~/.config/opencode/AGENTS.md`，并在 `~/.config/opencode/opencode.json` 注册 MCP 服务；OpenCode 本身会扫描 `~/.claude/skills`，所以 `/save` 技能无需重复安装即可使用。OpenCode 里的对话不会导入 `conversations/`，需要留存的内容用 `/save` 或 MCP 工具写入。
+**OpenCode：** 只做配置接入，不做对话捕获。GitMemo 把规则写进 `~/.config/opencode/AGENTS.md`，在 `~/.config/opencode/commands/save.md` 安装 `/save` 命令，并在 `~/.config/opencode/opencode.json` 注册 MCP 服务。OpenCode 会扫描 `~/.claude/skills`，但不会把 skill 暴露成斜杠命令，所以 `/save` 需要单独安装。OpenCode 里的对话不会导入 `conversations/`，需要留存的内容用 `/save` 或 MCP 工具写入。
 
 **Claude Code：**
 

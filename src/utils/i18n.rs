@@ -245,6 +245,9 @@ impl I18n {
     pub fn opencode_mcp_registered(&self) -> &str {
         self.s("opencode_mcp_registered")
     }
+    pub fn opencode_save_command_installed(&self) -> &str {
+        self.s("opencode_save_command_installed")
+    }
     pub fn deploy_key_hint(&self) -> &str {
         self.s("deploy_key_hint")
     }
@@ -319,6 +322,9 @@ impl I18n {
     }
     pub fn opencode_mcp_removed(&self) -> &str {
         self.s("opencode_mcp_removed")
+    }
+    pub fn opencode_save_command_removed(&self) -> &str {
+        self.s("opencode_save_command_removed")
     }
     pub fn data_deleted(&self, path: &str) -> String {
         self.fmt1("data_deleted", path)

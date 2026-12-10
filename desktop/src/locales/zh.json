@@ -416,7 +416,7 @@
     "cursorIntegration": "Cursor IDE 集成",
     "cursorIntegrationDesc": "自动保存对话记录 & 通过 ~/.cursor/ 注入规则",
     "opencodeIntegration": "OpenCode 集成",
-    "opencodeIntegrationDesc": "通过 ~/.config/opencode/ 注入规则并注册 MCP",
+    "opencodeIntegrationDesc": "通过 ~/.config/opencode/ 注入规则、安装 /save 命令并注册 MCP",
     "cliCapability": "GitMemo CLI",
     "cliCapabilityDesc": "提供编辑器配置、Codex/Claude 会话捕获、MCP 工具、终端笔记和 Git 维护命令。",
     "cliNotChecked": "未检测 CLI",

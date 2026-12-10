@@ -241,13 +241,13 @@ No manual copying. No export buttons. Supported sources can flow into your sync 
 | **Claude Code** | `CLAUDE.md`, hooks, `/save`, native logs | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
 | **Cursor** | Cursor Rules (`.mdc`) and skills | `cds_sync` MCP tool | `~/.cursor/mcp.json` |
 | **Codex** | Native local logs under `~/.codex` | `gitmemo capture` | — |
-| **OpenCode** | Rules in `~/.config/opencode/AGENTS.md` | MCP tools (`gitmemo`) | `~/.config/opencode/opencode.json` |
+| **OpenCode** | Rules in `~/.config/opencode/AGENTS.md`, `/save` command | MCP tools (`gitmemo`) | `~/.config/opencode/opencode.json` |
 
 ## How It Works
 
 For Claude Code, Cursor, and Codex capture flows, GitMemo avoids an extra sync daemon and instead uses each tool's native mechanisms: hooks/rules/MCP where available, and local session logs for Codex.
 
-**OpenCode:** OpenCode is configured, not captured. GitMemo writes its rules into `~/.config/opencode/AGENTS.md` and registers the MCP server in `~/.config/opencode/opencode.json`; OpenCode also reads `~/.claude/skills`, so the `/save` skill works with no extra copy. Conversations from OpenCode are not imported into `conversations/` — save anything worth keeping via `/save` or the MCP tools.
+**OpenCode:** OpenCode is configured, not captured. GitMemo writes its rules into `~/.config/opencode/AGENTS.md`, installs the `/save` command at `~/.config/opencode/commands/save.md`, and registers the MCP server in `~/.config/opencode/opencode.json`. OpenCode reads skills from `~/.claude/skills`, but it does not expose them as slash commands, so the `/save` command is installed explicitly. Conversations from OpenCode are not imported into `conversations/` — save anything worth keeping via `/save` or the MCP tools.
 
 **Claude Code:**
 

@@ -320,6 +320,15 @@ pub fn cmd_init(
             t.opencode_agents_md_injected()
         );
 
+        // OpenCode does not expose skills as slash commands, so install /save explicitly.
+        let opencode_command_path = inject::opencode_command::path();
+        inject::opencode_command::install(&opencode_command_path)?;
+        println!(
+            "  {} {}",
+            style("✓").green(),
+            t.opencode_save_command_installed()
+        );
+
         if !no_mcp {
             let binary = std::env::current_exe()?.to_string_lossy().to_string();
             inject::opencode_mcp::register(&opencode_config_path, &binary)?;
@@ -529,7 +538,7 @@ pub fn cmd_uninstall(remove_data: bool) -> Result<()> {
     inject::cursor_mcp::unregister(&cursor_mcp_path)?;
     println!("  {} {}", style("✓").green(), t.cursor_mcp_removed());
 
-    // Remove OpenCode configs (AGENTS.md rules + MCP server entry)
+    // Remove OpenCode configs (AGENTS.md rules + /save command + MCP server entry)
     let opencode_agents_md_path = inject::opencode_agents_md::path();
     inject::opencode_agents_md::remove(&opencode_agents_md_path)?;
     println!(
@@ -550,6 +559,14 @@ pub fn cmd_uninstall(remove_data: bool) -> Result<()> {
     let opencode_config_path = inject::opencode_mcp::config_path();
     inject::opencode_mcp::unregister(&opencode_config_path)?;
     println!("  {} {}", style("✓").green(), t.opencode_mcp_removed());
+
+    let opencode_command_path = inject::opencode_command::path();
+    inject::opencode_command::remove(&opencode_command_path)?;
+    println!(
+        "  {} {}",
+        style("✓").green(),
+        t.opencode_save_command_removed()
+    );
 
     if remove_data {
         let sync_dir = storage::files::sync_dir();

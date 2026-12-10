@@ -416,7 +416,7 @@
     "cursorIntegration": "Cursor IDE integration",
     "cursorIntegrationDesc": "Auto-save conversations & inject rules via ~/.cursor/",
     "opencodeIntegration": "OpenCode integration",
-    "opencodeIntegrationDesc": "Write GitMemo rules & register MCP via ~/.config/opencode/",
+    "opencodeIntegrationDesc": "Write GitMemo rules, install /save & register MCP via ~/.config/opencode/",
     "cliCapability": "GitMemo CLI",
     "cliCapabilityDesc": "Adds editor setup, Codex/Claude session capture, MCP tools, terminal notes, and Git maintenance commands.",
     "cliNotChecked": "CLI not checked",

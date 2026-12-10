@@ -4,9 +4,11 @@
 //! first, then `~/.claude/CLAUDE.md`. Writing our block here makes GitMemo rules
 //! apply without depending on the Claude Code integration being installed.
 //!
-//! OpenCode also scans `~/.claude/skills/*`, so GitMemo's `save` skill works with no
-//! extra copy. Conversation capture is not supported for OpenCode, hence the
-//! instruction block is generated with `auto_capture = false`.
+//! OpenCode also scans `~/.claude/skills/*`, so GitMemo's `save` skill is visible to
+//! the model without an extra copy. OpenCode does not turn skills into slash
+//! commands, so the `/save` command is installed separately by
+//! [`crate::inject::opencode_command`]. Conversation capture is not supported for
+//! OpenCode, hence the instruction block is generated with `auto_capture = false`.
 
 use crate::inject::{claude_md, marker_block};
 use crate::utils::i18n::Lang;

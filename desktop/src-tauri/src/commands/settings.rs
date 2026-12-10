@@ -1017,6 +1017,10 @@ fn opencode_config_path() -> std::path::PathBuf {
     gitmemo_core::inject::opencode_mcp::config_path()
 }
 
+fn opencode_command_path() -> std::path::PathBuf {
+    gitmemo_core::inject::opencode_command::path()
+}
+
 fn claude_skills_dir() -> std::path::PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
     std::path::PathBuf::from(home)
@@ -1158,18 +1162,20 @@ pub fn remove_cursor_integration() -> Result<String, String> {
     Ok("disabled".into())
 }
 
-// ── OpenCode integration (AGENTS.md rules + MCP, no conversation capture) ───
+// ── OpenCode integration (AGENTS.md rules + /save command + MCP, no capture) ─
 
 #[tauri::command]
 pub fn get_opencode_integration_status() -> Result<bool, String> {
     Ok(gitmemo_core::inject::opencode_agents_md::is_injected(
         &opencode_agents_md_path(),
+    ) && gitmemo_core::inject::opencode_command::is_installed(
+        &opencode_command_path(),
     ))
 }
 
 #[tauri::command]
 pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
-    use gitmemo_core::inject::{opencode_agents_md, opencode_mcp};
+    use gitmemo_core::inject::{opencode_agents_md, opencode_command, opencode_mcp};
     use gitmemo_core::utils::i18n::Lang;
 
     update_config_lang(&lang)?;
@@ -1180,6 +1186,8 @@ pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
     opencode_agents_md::inject(&opencode_agents_md_path(), &sync_dir, lang_enum)
         .map_err(|e| e.to_string())?;
 
+    opencode_command::install(&opencode_command_path()).map_err(|e| e.to_string())?;
+
     let cli_path = crate::platform::gitmemo_command_for_registration();
     opencode_mcp::register(&opencode_config_path(), &cli_path).map_err(|e| e.to_string())?;
 
@@ -1188,7 +1196,7 @@ pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
 
 #[tauri::command]
 pub fn remove_opencode_integration() -> Result<String, String> {
-    use gitmemo_core::inject::{opencode_agents_md, opencode_mcp};
+    use gitmemo_core::inject::{opencode_agents_md, opencode_command, opencode_mcp};
 
     let path = opencode_agents_md_path();
     opencode_agents_md::remove(&path).map_err(|e| e.to_string())?;
@@ -1202,6 +1210,7 @@ pub fn remove_opencode_integration() -> Result<String, String> {
         }
     }
 
+    opencode_command::remove(&opencode_command_path()).map_err(|e| e.to_string())?;
     opencode_mcp::unregister(&opencode_config_path()).map_err(|e| e.to_string())?;
 
     Ok("disabled".into())
