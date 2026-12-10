@@ -10,7 +10,7 @@ GitMemo stores user-owned content in a Git repository, usually at `~/.gitmemo`. 
 - A Git-native personal knowledge repository.
 - A CLI and Desktop app.
 - An Android client for mobile viewing, note capture, file import, and HTTPS Git sync.
-- A way to capture Claude Code, Cursor, and Codex conversations into searchable Markdown where supported.
+- A way to capture Claude Code, Cursor, and Codex conversations into searchable Markdown where supported, and to save OpenCode sessions on demand with the /save command.
 - An MCP server integration that lets compatible AI tools search, read, create notes, and trigger sync.
 
 ## What GitMemo Is Not

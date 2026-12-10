@@ -215,6 +215,12 @@ GitMemo supports multiple editor integration styles:
   - synced Cursor configuration snapshots.
 - Codex:
   - session capture from `~/.codex/history.jsonl` and `~/.codex/sessions/`.
+- OpenCode:
+  - `AGENTS.md` instruction injection (`~/.config/opencode/AGENTS.md`).
+  - `/save` command (`~/.config/opencode/commands/save.md`) because OpenCode does not expose skills as slash commands.
+  - session-log skill (`~/.config/opencode/skills/gitmemo-session-log`).
+  - MCP registration in `~/.config/opencode/opencode.json`.
+  - No conversation capture: OpenCode sessions are saved on demand via `/save` or MCP.
 
 Injected content is marked so uninstall/update can replace or remove GitMemo-managed blocks without overwriting unrelated user configuration.
 

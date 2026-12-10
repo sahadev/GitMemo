@@ -7,7 +7,7 @@ const steps = [
     num: '01',
     titleKey: 'how.step1.title',
     descKey: 'how.step1.desc',
-    code: '$ gitmemo init --editor all\n\nClaude: hooks + /save\nCursor: rules + MCP\nCodex: ~/.codex log capture',
+    code: '$ gitmemo init --editor all\n\nClaude Code: hooks + /save\nCursor: rules + MCP\nCodex: ~/.codex log capture\nOpenCode: AGENTS.md + /save + MCP',
   },
   {
     icon: <GitCommit size={24} />,

@@ -4,15 +4,16 @@ const lines = [
   { text: '$ gitmemo init', color: '#fdfcfc', delay: 0 },
   { text: '', color: '', delay: 600 },
   { text: '  Setting up GitMemo...', color: '#007aff', delay: 800 },
-  { text: '  Editor: Claude Code + Cursor + Codex', color: '#9a9898', delay: 1200 },
+  { text: '  Editor: Claude Code + Cursor + Codex + OpenCode', color: '#9a9898', delay: 1200 },
   { text: '  Language: English', color: '#9a9898', delay: 1500 },
   { text: '', color: '', delay: 1700 },
-  { text: '  [1/4] Injecting CLAUDE.md instruction...    done', color: '#30d158', delay: 1900 },
-  { text: '  [2/4] Writing Cursor rules...               done', color: '#30d158', delay: 2400 },
-  { text: '  [3/4] Enabling Codex log capture...         done', color: '#30d158', delay: 2900 },
-  { text: '  [4/4] Configuring MCP server...             done', color: '#30d158', delay: 3400 },
-  { text: '', color: '', delay: 3600 },
-  { text: '  GitMemo is ready! Temporary information becomes long-term knowledge.', color: '#007aff', delay: 3800 },
+  { text: '  [1/5] Injecting CLAUDE.md instruction...    done', color: '#30d158', delay: 1900 },
+  { text: '  [2/5] Writing Cursor rules...               done', color: '#30d158', delay: 2300 },
+  { text: '  [3/5] Installing OpenCode /save command...  done', color: '#30d158', delay: 2700 },
+  { text: '  [4/5] Enabling Codex log capture...         done', color: '#30d158', delay: 3100 },
+  { text: '  [5/5] Configuring MCP server...             done', color: '#30d158', delay: 3500 },
+  { text: '', color: '', delay: 3700 },
+  { text: '  GitMemo is ready! Temporary information becomes long-term knowledge.', color: '#007aff', delay: 3900 },
 ]
 
 export default function Terminal() {

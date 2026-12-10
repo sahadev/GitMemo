@@ -686,16 +686,28 @@ fn setup_cursor_full(sync_dir: &str, lang: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Set up OpenCode integration (AGENTS.md rules + MCP server)
+/// Set up OpenCode integration (AGENTS.md rules + /save command + session-log skill + MCP)
 #[cfg(not(target_os = "android"))]
 fn setup_opencode_full(sync_dir: &str, lang: &str) -> Result<(), String> {
-    use gitmemo_core::inject::{opencode_agents_md, opencode_mcp};
+    use gitmemo_core::inject::{
+        opencode_agents_md, opencode_command, opencode_mcp, session_log_skill,
+    };
     use gitmemo_core::utils::i18n::Lang;
 
     let lang_enum = Lang::parse(lang);
 
     opencode_agents_md::inject(&opencode_agents_md::path(), sync_dir, lang_enum)
         .map_err(|e| format!("OpenCode AGENTS.md failed: {e}"))?;
+
+    // OpenCode does not expose skills as slash commands; install /save explicitly.
+    opencode_command::install(&opencode_command::path())
+        .map_err(|e| format!("OpenCode /save command failed: {e}"))?;
+
+    let session_log_dir = gitmemo_core::inject::opencode_config_dir()
+        .join("skills")
+        .join("gitmemo-session-log");
+    session_log_skill::install(&session_log_dir, sync_dir, lang_enum)
+        .map_err(|e| format!("OpenCode session-log skill failed: {e}"))?;
 
     let cli_path = crate::platform::gitmemo_command_for_registration();
     opencode_mcp::register(&opencode_mcp::config_path(), &cli_path)

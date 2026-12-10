@@ -728,8 +728,8 @@
     "tipMobileStorageRemote": "Mobile sync uses an HTTPS token and does not depend on system Git, SSH, or AI editor integrations.",
     "tipEditors": "Editor integrations are optional; finish setup first and enable them later in Settings if needed.",
     "tipSettingUp": "GitMemo is creating folders, Git config, and editor integrations. The result page will appear automatically.",
-    "tipSave": "In Claude Code or Cursor, talk to the AI first, then type /save. If you run /save before any real conversation, there is nothing useful to save.",
-    "opencodeDesc": "Rules in ~/.config/opencode/AGENTS.md + MCP (no conversation capture)"
+    "tipSave": "In Claude Code, Cursor, or OpenCode, talk to the AI first, then type /save. If you run /save before any real conversation, there is nothing useful to save.",
+    "opencodeDesc": "Rules, /save command & session-log skill in ~/.config/opencode/ + MCP (no conversation capture)"
   },
   "syncError": {
     "title": "Sync failed",

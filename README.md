@@ -25,7 +25,7 @@ That changes the role of the knowledge base: it is no longer only a place for hu
 ## Features
 
 - **Git-native knowledge capture** — Clipboard text, screenshots, Markdown, AI conversations, terminal output, external files, and ideas flow into one directory managed by Git; remote sync stays optional
-- **Conversation capture for supported AI tools** — Claude Code and Cursor use rules, skills, hooks, and MCP where available; Codex sessions are imported from native local logs with `gitmemo capture`
+- **Conversation capture for supported AI tools** — Claude Code and Cursor use rules, skills, hooks, and MCP where available; Codex sessions are imported from native local logs with `gitmemo capture`; OpenCode saves on demand with `/save` and MCP
 - **Search and reuse** — Search saved material from the CLI, Desktop, or MCP instead of losing it in chat history
 - **Project scene archival** — Ask MetaBot, Claude, Codex, or Cursor to save the current branch, task goal, progress, risks, and next actions into GitMemo, so future work can resume across tools, devices, and time without rebuilding the context
 - **AI preference and config sync** — Keep user-authored AI working rules, global `CLAUDE.md`, Claude memory/skills, Cursor rules/skills, and related MCP config searchable, versioned, and portable
@@ -38,7 +38,7 @@ That changes the role of the knowledge base: it is no longer only a place for hu
 ## Environment & dependencies
 
 - **Git (local CLI)**: Required to initialize the sync repo and run `commit` / `push` workflows. A **remote** is **not** required—you can stay local-only until you want to sync copies to another machine or a cloud Git host.
-- **Claude Code / Cursor / Codex**: **Not** a prerequisite to install GitMemo. Add **at least one** during `gitmemo init` only when you want conversation capture, hooks, MCP, or Codex log import where supported. Codex support reads existing `~/.codex` logs; it does not modify Codex config or install a Codex `/save` skill.
+- **Claude Code / Cursor / Codex / OpenCode**: **Not** a prerequisite to install GitMemo. Add **at least one** during `gitmemo init` only when you want conversation capture, hooks, MCP, or Codex log import where supported. Codex support reads existing `~/.codex` logs; it does not modify Codex config or install a Codex `/save` skill. OpenCode is configured with rules, a `/save` command, a session-log skill, and MCP; OpenCode conversations are not captured automatically.
 - **Hosted Git remote** (GitHub / GitLab / Gitee / self-hosted): **Always optional**.
 
 ## Community
@@ -98,13 +98,14 @@ cargo install --path .
 ### Initialize
 
 ```bash
-# New setup — interactive editor selection (Claude Code / Cursor / Codex / all)
+# New setup — interactive editor selection (Claude Code / Cursor / Codex / OpenCode / all)
 gitmemo init
 
 # Or specify the editor directly
 gitmemo init --editor claude    # Claude Code only
 gitmemo init --editor cursor    # Cursor only
 gitmemo init --editor codex     # Codex capture only
+gitmemo init --editor opencode  # OpenCode only
 gitmemo init --editor all       # All supported editors
 
 # Specify language (default: English)
@@ -119,7 +120,7 @@ Follow the prompts: choose your editor, enter your Git remote URL (or press Ente
 
 ### After setup
 
-After initialization, conversations, notes, and other supported sources flow into your sync directory and into Git. In **Claude** or **Cursor**, type **`/save`** to save the current session manually (after `init` installed the save skill for that editor); auto-save also runs for supported workflows under your configured rules. For **Codex**, run `gitmemo capture` or use Desktop's capture action after a Codex session; GitMemo reads Codex's local `~/.codex/history.jsonl` and session JSONL files.
+After initialization, conversations, notes, and other supported sources flow into your sync directory and into Git. In **Claude** or **Cursor**, type **`/save`** to save the current session manually (after `init` installed the save skill for that editor); auto-save also runs for supported workflows under your configured rules. In **OpenCode**, type **`/save`** to save the current session (installed by `init`; OpenCode conversations are not captured automatically). For **Codex**, run `gitmemo capture` or use Desktop's capture action after a Codex session; GitMemo reads Codex's local `~/.codex/history.jsonl` and session JSONL files.
 
 ### Desktop App
 
@@ -138,11 +139,12 @@ After initialization, conversations, notes, and other supported sources flow int
 
 ### How Conversations Are Saved
 
-There are three supported capture paths:
+There are four supported editor paths:
 
 - **Claude Code**: GitMemo injects instructions, a PostToolUse hook, `/save`, and MCP. Claude sessions can be saved by the hook or by running `gitmemo capture`.
 - **Cursor**: GitMemo uses Cursor rules, skills, and MCP sync. Use `/save` when the save skill is present.
 - **Codex**: GitMemo does not inject a Codex hook or `/save` skill. Codex already writes local logs under `~/.codex`; `gitmemo capture` imports new Codex sessions from those logs into `conversations/YYYY-MM/*.md`.
+- **OpenCode**: GitMemo injects rules into `~/.config/opencode/AGENTS.md`, installs `/save` at `~/.config/opencode/commands/save.md`, installs the session-log skill, and registers MCP. OpenCode conversations are not imported automatically; use `/save` or the MCP tools.
 
 To verify Codex capture without writing files, run `gitmemo capture --dry-run` after using Codex.
 
@@ -241,13 +243,13 @@ No manual copying. No export buttons. Supported sources can flow into your sync 
 | **Claude Code** | `CLAUDE.md`, hooks, `/save`, native logs | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
 | **Cursor** | Cursor Rules (`.mdc`) and skills | `cds_sync` MCP tool | `~/.cursor/mcp.json` |
 | **Codex** | Native local logs under `~/.codex` | `gitmemo capture` | — |
-| **OpenCode** | Rules in `~/.config/opencode/AGENTS.md`, `/save` command | MCP tools (`gitmemo`) | `~/.config/opencode/opencode.json` |
+| **OpenCode** | Rules, `/save` command, and session-log skill in `~/.config/opencode/` | MCP tools (`gitmemo`) | `~/.config/opencode/opencode.json` |
 
 ## How It Works
 
 For Claude Code, Cursor, and Codex capture flows, GitMemo avoids an extra sync daemon and instead uses each tool's native mechanisms: hooks/rules/MCP where available, and local session logs for Codex.
 
-**OpenCode:** OpenCode is configured, not captured. GitMemo writes its rules into `~/.config/opencode/AGENTS.md`, installs the `/save` command at `~/.config/opencode/commands/save.md`, and registers the MCP server in `~/.config/opencode/opencode.json`. OpenCode reads skills from `~/.claude/skills`, but it does not expose them as slash commands, so the `/save` command is installed explicitly. Conversations from OpenCode are not imported into `conversations/` — save anything worth keeping via `/save` or the MCP tools.
+**OpenCode:** OpenCode is configured, not captured. GitMemo writes its rules into `~/.config/opencode/AGENTS.md`, installs the `/save` command at `~/.config/opencode/commands/save.md`, installs the session-log skill at `~/.config/opencode/skills/gitmemo-session-log`, and registers the MCP server in `~/.config/opencode/opencode.json`. OpenCode reads skills from `~/.claude/skills`, but it does not expose them as slash commands, so the `/save` command is installed explicitly. Conversations from OpenCode are not imported into `conversations/` — save anything worth keeping via `/save` or the MCP tools.
 
 **Claude Code:**
 
@@ -277,6 +279,16 @@ For Claude Code, Cursor, and Codex capture flows, GitMemo avoids an extra sync d
 | `~/.codex/sessions/YYYY/MM/DD/*.jsonl` | Converts user and assistant messages into GitMemo conversation Markdown |
 | `gitmemo capture` | Imports Codex sessions alongside Claude Code sessions and commits them to Git |
 | No Codex config injection | Codex support is read-only against Codex logs; GitMemo does not install a Codex `/save` skill |
+
+**OpenCode:**
+
+| Injection Point | What It Does |
+|----------------|--------------|
+| `~/.config/opencode/AGENTS.md` | Global GitMemo rules; tells the model to save long-form content into the sync repo |
+| `~/.config/opencode/commands/save.md` | Defines `/save`; OpenCode does not turn skills into slash commands, so the command is installed explicitly |
+| `~/.config/opencode/skills/gitmemo-session-log` | Saves substantive Q&A summaries under `<sync>/conversations/YYYY-MM/` |
+| `~/.config/opencode/opencode.json` | Registers the GitMemo MCP server so OpenCode can search history, create notes, and sync |
+| No conversation capture | OpenCode sessions are not imported automatically; use `/save` or the MCP tools |
 
 ## Uninstall
 

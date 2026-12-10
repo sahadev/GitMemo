@@ -1188,6 +1188,12 @@ pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
 
     opencode_command::install(&opencode_command_path()).map_err(|e| e.to_string())?;
 
+    let session_log_dir = gitmemo_core::inject::opencode_config_dir()
+        .join("skills")
+        .join("gitmemo-session-log");
+    gitmemo_core::inject::session_log_skill::install(&session_log_dir, &sync_dir, lang_enum)
+        .map_err(|e| e.to_string())?;
+
     let cli_path = crate::platform::gitmemo_command_for_registration();
     opencode_mcp::register(&opencode_config_path(), &cli_path).map_err(|e| e.to_string())?;
 
@@ -1211,6 +1217,14 @@ pub fn remove_opencode_integration() -> Result<String, String> {
     }
 
     opencode_command::remove(&opencode_command_path()).map_err(|e| e.to_string())?;
+
+    let session_log_dir = gitmemo_core::inject::opencode_config_dir()
+        .join("skills")
+        .join("gitmemo-session-log");
+    if session_log_dir.exists() {
+        let _ = std::fs::remove_dir_all(&session_log_dir);
+    }
+
     opencode_mcp::unregister(&opencode_config_path()).map_err(|e| e.to_string())?;
 
     Ok("disabled".into())

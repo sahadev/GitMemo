@@ -728,8 +728,8 @@
     "tipMobileStorageRemote": "移动端使用 HTTPS Token 同步，不依赖系统 Git、SSH 或任何 AI 编辑器集成。",
     "tipEditors": "编辑器集成不是必选项；先完成初始化，之后也能在设置页再开启。",
     "tipSettingUp": "正在写入目录、Git 和编辑器配置，完成后会自动进入结果页。",
-    "tipSave": "先在 Claude Code 或 Cursor 里和 AI 对话，再输入 /save。如果还没发生真实对话就执行 /save，就没有可保存的有效会话。",
-    "opencodeDesc": "规则写入 ~/.config/opencode/AGENTS.md + 注册 MCP（不自动收录对话）"
+    "tipSave": "先在 Claude Code、Cursor 或 OpenCode 里和 AI 对话，再输入 /save。如果还没发生真实对话就执行 /save，就没有可保存的有效会话。",
+    "opencodeDesc": "规则、/save 命令与会话摘要技能写入 ~/.config/opencode/ + 注册 MCP（不自动收录对话）"
   },
   "syncError": {
     "title": "同步失败",

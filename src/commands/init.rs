@@ -329,6 +329,16 @@ pub fn cmd_init(
             t.opencode_save_command_installed()
         );
 
+        let opencode_session_log_dir = inject::opencode_config_dir()
+            .join("skills")
+            .join("gitmemo-session-log");
+        inject::session_log_skill::install(&opencode_session_log_dir, &sync_dir_str, lang)?;
+        println!(
+            "  {} {}",
+            style("✓").green(),
+            t.opencode_session_log_skill_installed()
+        );
+
         if !no_mcp {
             let binary = std::env::current_exe()?.to_string_lossy().to_string();
             inject::opencode_mcp::register(&opencode_config_path, &binary)?;
@@ -567,6 +577,18 @@ pub fn cmd_uninstall(remove_data: bool) -> Result<()> {
         style("✓").green(),
         t.opencode_save_command_removed()
     );
+
+    let opencode_session_log_dir = inject::opencode_config_dir()
+        .join("skills")
+        .join("gitmemo-session-log");
+    if opencode_session_log_dir.exists() {
+        std::fs::remove_dir_all(&opencode_session_log_dir)?;
+        println!(
+            "  {} {}",
+            style("✓").green(),
+            t.opencode_session_log_skill_removed()
+        );
+    }
 
     if remove_data {
         let sync_dir = storage::files::sync_dir();

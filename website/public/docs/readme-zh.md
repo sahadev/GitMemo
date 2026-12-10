@@ -12,7 +12,7 @@
 
 GitMemo 是一个本地优先、Git 原生的个人知识捕获与复用系统。它把剪贴板、截图、Markdown、AI 对话、终端输出、外部文件和灵感记录统一保存到用户自己控制的 Git 仓库中，让人和 AI 都能搜索、阅读、同步、导出和二次创作。已支持的 AI 工作偏好和编辑器上下文，例如全局 `CLAUDE.md`、Claude memory/skills、Cursor rules/skills，也可以进入同一个知识仓库并由 Git 管理。
 
-它提供 CLI 和 Desktop 两种使用形态，并以本地优先的方式服务 Claude Code、Cursor 和 Codex 用户。
+它提供 CLI 和 Desktop 两种使用形态，并以本地优先的方式服务 Claude Code、Cursor、Codex 和 OpenCode 用户。
 
 ## 为什么 GitMemo 在 AI 时代成立
 
@@ -25,11 +25,11 @@ GitMemo 成立的原因，是这些临时来源需要一个长期、可迁移、
 ## 特性
 
 - **Git 原生的知识捕获** — 剪贴板、截图、Markdown、AI 对话、终端输出、外部文件和灵感记录汇入同一目录，由 Git 管理；远程同步始终可选
-- **面向已支持 AI 工具的对话捕获** — Claude Code 和 Cursor 使用规则、技能、hooks 与 MCP；Codex 会话通过 `gitmemo capture` 从本机原生日志导入
+- **面向已支持 AI 工具的对话捕获** — Claude Code 和 Cursor 使用规则、技能、hooks 与 MCP；Codex 会话通过 `gitmemo capture` 从本机原生日志导入；OpenCode 通过 `/save` 或 MCP 按需保存
 - **搜索与复用** — 通过 CLI、Desktop 或 MCP 搜索已保存内容，而不是让它们淹没在聊天记录里
 - **项目现场，随时归档** — 让 MetaBot、Claude、Codex 或 Cursor 把当前分支、任务目标、实现进度、风险和下一步计划保存到 GitMemo；以后换工具、换设备、换时间继续工作时，直接读取上下文，不再从零回忆
 - **AI 偏好与配置同步** — 把用户自己写下的 AI 工作规则、全局 `CLAUDE.md`、Claude memory/skills、Cursor rules/skills 和相关 MCP 配置纳入搜索、版本管理和多端同步
-- **多编辑器** — 同时支持 Claude Code、Cursor 与 Codex
+- **多编辑器** — 同时支持 Claude Code、Cursor、Codex 与 OpenCode
 - **笔记功能** — 便签和手册，一行命令创建
 - **剪贴板捕获** — Desktop 可在启用后本地监控并捕获剪贴板中的文本和图片
 - **编辑器捕获链路无需常驻同步守护进程** — 对话保存依赖编辑器原生 hooks / 集成或本机会话日志，而不是额外的同步服务
@@ -38,7 +38,7 @@ GitMemo 成立的原因，是这些临时来源需要一个长期、可迁移、
 ## 环境与依赖
 
 - **本机 Git**：用于在同步目录初始化仓库、`commit` / `push` 等；**不强制**配置远程（可长期纯本地，需要把内容同步到另一台电脑或云端仓库时再配远程即可）。
-- **Claude Code / Cursor / Codex**：**不是**安装 GitMemo 的前置门槛。只有当你希望接入对话捕获、Hook、MCP 或 Codex 日志导入时，再在 `gitmemo init` 里接入 **至少其一**；Codex 支持读取既有 `~/.codex` 日志，不修改 Codex 配置，也不会安装 Codex `/save` 技能。也可先只用 CLI 记笔记与手动同步，之后再补 `init`。
+- **Claude Code / Cursor / Codex / OpenCode**：**不是**安装 GitMemo 的前置门槛。只有当你希望接入对话捕获、Hook、MCP 或 Codex 日志导入时，再在 `gitmemo init` 里接入 **至少其一**；Codex 支持读取既有 `~/.codex` 日志，不修改 Codex 配置，也不会安装 Codex `/save` 技能。OpenCode 会接入规则、`/save` 命令、会话摘要技能和 MCP，但不会自动捕获对话。也可先只用 CLI 记笔记与手动同步，之后再补 `init`。
 - **远程 Git 托管**（GitHub / GitLab / Gitee / 自建）：**始终可选**。
 
 ## 社群交流
@@ -98,13 +98,14 @@ cargo install --path .
 ### 初始化
 
 ```bash
-# 全新开始 — 交互式选择编辑器（Claude Code / Cursor / Codex / 全部安装）
+# 全新开始 — 交互式选择编辑器（Claude Code / Cursor / Codex / OpenCode / 全部安装）
 gitmemo init
 
 # 或直接指定编辑器
 gitmemo init --editor claude    # 仅 Claude Code
 gitmemo init --editor cursor    # 仅 Cursor
 gitmemo init --editor codex     # 仅 Codex 日志捕获
+gitmemo init --editor opencode  # 仅 OpenCode
 gitmemo init --editor all       # 全部支持的编辑器
 
 # 指定语言（默认英文）
@@ -119,7 +120,7 @@ gitmemo init --path /path/to/your/repo
 
 ### 完成初始化后
 
-完成初始化后，对话、笔记和其他已支持来源会随工作流进入同步目录并写入 Git。在 **Claude** 或 **Cursor** 里输入 **`/save`** 可主动保存当前会话（需在 `init` 时已接入对应编辑器）；自动保存也会在已支持工作流和你配置的规则下运行。对 **Codex**，在一次 Codex 会话后运行 `gitmemo capture`，或使用 Desktop 的捕获入口；GitMemo 会读取 Codex 本机的 `~/.codex/history.jsonl` 与 session JSONL 文件。
+完成初始化后，对话、笔记和其他已支持来源会随工作流进入同步目录并写入 Git。在 **Claude** 或 **Cursor** 里输入 **`/save`** 可主动保存当前会话（需在 `init` 时已接入对应编辑器）；自动保存也会在已支持工作流和你配置的规则下运行。在 **OpenCode** 里输入 **`/save`** 可保存当前会话（由 `init` 安装；OpenCode 对话不会自动捕获）。对 **Codex**，在一次 Codex 会话后运行 `gitmemo capture`，或使用 Desktop 的捕获入口；GitMemo 会读取 Codex 本机的 `~/.codex/history.jsonl` 与 session JSONL 文件。
 
 ### Desktop 客户端
 
@@ -138,11 +139,12 @@ gitmemo init --path /path/to/your/repo
 
 ### 对话如何保存
 
-GitMemo 现在有三条捕获路径：
+GitMemo 现在支持四种编辑器路径：
 
 - **Claude Code**：GitMemo 注入指令、PostToolUse hook、`/save` 和 MCP。Claude 会话可由 hook 保存，也可由 `gitmemo capture` 从日志导入。
 - **Cursor**：GitMemo 使用 Cursor rules、skills 和 MCP 同步。安装保存技能后，可用 `/save` 主动保存。
 - **Codex**：GitMemo 不向 Codex 注入 hook 或 `/save` 技能。Codex 本身会把会话写入 `~/.codex` 本机日志；`gitmemo capture` 会把新增 Codex 会话导入到 `conversations/年-月/*.md`。
+- **OpenCode**：GitMemo 把规则写入 `~/.config/opencode/AGENTS.md`，在 `~/.config/opencode/commands/save.md` 安装 `/save`，安装会话摘要技能，并注册 MCP。OpenCode 对话不会自动导入；需要留存时用 `/save` 或 MCP 工具。
 
 如需只验证 Codex 捕获而不写文件，可在使用 Codex 后运行 `gitmemo capture --dry-run`。
 
@@ -241,10 +243,13 @@ GitMemo 可在已支持工作流中捕获并整理 **8 类知识产物**：
 | **Claude Code** | `CLAUDE.md`、hooks、`/save`、原生日志 | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
 | **Cursor** | Cursor Rules（`.mdc`）与 skills | `cds_sync` MCP 工具 | `~/.cursor/mcp.json` |
 | **Codex** | `~/.codex` 下的本机原生日志 | `gitmemo capture` | — |
+| **OpenCode** | `~/.config/opencode/` 中的规则、`/save` 命令与会话摘要技能 | MCP 工具（`gitmemo`） | `~/.config/opencode/opencode.json` |
 
 ## 工作原理
 
 对 Claude Code、Cursor 和 Codex 的对话捕获链路，GitMemo 不依赖额外的同步守护进程，而是使用各自工具的原生机制：能接 hook/rules/MCP 的地方直接接入，Codex 则读取本机会话日志。
+
+**OpenCode：** 只做配置接入，不做对话捕获。GitMemo 把规则写进 `~/.config/opencode/AGENTS.md`，在 `~/.config/opencode/commands/save.md` 安装 `/save` 命令，在 `~/.config/opencode/skills/gitmemo-session-log` 安装会话摘要技能，并在 `~/.config/opencode/opencode.json` 注册 MCP 服务。OpenCode 会扫描 `~/.claude/skills`，但不会把 skill 暴露成斜杠命令，所以 `/save` 需要单独安装。OpenCode 里的对话不会导入 `conversations/`，需要留存的内容用 `/save` 或 MCP 工具写入。
 
 **Claude Code：**
 
@@ -274,6 +279,16 @@ GitMemo 可在已支持工作流中捕获并整理 **8 类知识产物**：
 | `~/.codex/sessions/年/月/日/*.jsonl` | 将用户和 assistant 消息转换为 GitMemo 会话 Markdown |
 | `gitmemo capture` | 与 Claude Code 日志一起导入 Codex 会话，并提交到 Git |
 | 不注入 Codex 配置 | Codex 支持只读 Codex 日志；GitMemo 不安装 Codex `/save` 技能 |
+
+**OpenCode：**
+
+| 注入点 | 作用 |
+|--------|------|
+| `~/.config/opencode/AGENTS.md` | 全局 GitMemo 规则，提示模型把成篇内容保存到同步仓库 |
+| `~/.config/opencode/commands/save.md` | 定义 `/save`；OpenCode 不会把 skill 暴露成斜杠命令，所以命令需要单独安装 |
+| `~/.config/opencode/skills/gitmemo-session-log` | 将有实质内容的问答摘要写入 `<同步目录>/conversations/年-月/` |
+| `~/.config/opencode/opencode.json` | 注册 GitMemo MCP Server，让 OpenCode 能搜索历史、创建笔记和同步 |
+| 不自动捕获对话 | OpenCode 会话不会自动导入；需要留存时用 `/save` 或 MCP 工具 |
 
 ## 卸载
 
