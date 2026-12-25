@@ -17,16 +17,6 @@ const monthlyCaptures = [
 
 const maxCaptures = Math.max(...monthlyCaptures.map((item) => item.count))
 
-const records = [
-  { icon: Clipboard, titleKey: 'realcase.record.clips', descKey: 'realcase.record.clipsDesc' },
-  { icon: Camera, titleKey: 'realcase.record.screenshots', descKey: 'realcase.record.screenshotsDesc' },
-  { icon: MessageSquare, titleKey: 'realcase.record.chats', descKey: 'realcase.record.chatsDesc' },
-  { icon: FileText, titleKey: 'realcase.record.notes', descKey: 'realcase.record.notesDesc' },
-  { icon: Target, titleKey: 'realcase.record.plans', descKey: 'realcase.record.plansDesc' },
-  { icon: Settings2, titleKey: 'realcase.record.configs', descKey: 'realcase.record.configsDesc' },
-  { icon: Wrench, titleKey: 'realcase.record.skills', descKey: 'realcase.record.skillsDesc' },
-  { icon: Star, titleKey: 'realcase.record.favorites', descKey: 'realcase.record.favoritesDesc' },
-]
 
 const stats = [
   { icon: Clipboard, value: '15,673', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
@@ -40,6 +30,19 @@ const stats = [
   { icon: Star, value: '81', titleKey: 'realcase.stat.favorites', unitKey: 'realcase.stat.favoritesUnit' },
   { icon: GitCommit, value: '1,510', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
 ]
+
+const detailRows = [
+  { categoryKey: 'realcase.table.clips', countKey: 'realcase.table.clipsCount', itemsKey: 'realcase.table.clipsItems' },
+  { categoryKey: 'realcase.table.screenshots', countKey: 'realcase.table.screenshotsCount', itemsKey: 'realcase.table.screenshotsItems' },
+  { categoryKey: 'realcase.table.chats', countKey: 'realcase.table.chatsCount', itemsKey: 'realcase.table.chatsItems' },
+  { categoryKey: 'realcase.table.notes', countKey: 'realcase.table.notesCount', itemsKey: 'realcase.table.notesItems' },
+  { categoryKey: 'realcase.table.plans', countKey: 'realcase.table.plansCount', itemsKey: 'realcase.table.plansItems' },
+  { categoryKey: 'realcase.table.skills', countKey: 'realcase.table.skillsCount', itemsKey: 'realcase.table.skillsItems' },
+  { categoryKey: 'realcase.table.configs', countKey: 'realcase.table.configsCount', itemsKey: 'realcase.table.configsItems' },
+  { categoryKey: 'realcase.table.favorites', countKey: 'realcase.table.favoritesCount', itemsKey: 'realcase.table.favoritesItems' },
+  { categoryKey: 'realcase.table.commits', countKey: 'realcase.table.commitsCount', itemsKey: 'realcase.table.commitsItems' },
+]
+
 
 export default function RealCase() {
   const { t } = useI18n()
@@ -83,26 +86,43 @@ export default function RealCase() {
         </FadeIn>
 
         <FadeIn delay={0.1}>
-          <div className="mt-8 rounded-lg border border-border bg-bg-card p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mt-8 overflow-hidden rounded-lg border border-border bg-bg-card">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-6 py-5">
               <h3 className="text-base font-semibold text-text">{t('realcase.canRecordTitle')}</h3>
               <span className="text-xs text-text-secondary">{t('realcase.canRecordSubtitle')}</span>
             </div>
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {records.map((record) => {
-                const Icon = record.icon
-                return (
-                  <div key={record.titleKey} className="flex gap-3 rounded-md border border-border/60 bg-surface-2/30 p-4">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[rgba(0,122,255,0.10)] text-accent">
-                      <Icon size={15} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-text">{t(record.titleKey)}</p>
-                      <p className="mt-1 text-xs leading-5 text-text-secondary">{t(record.descKey)}</p>
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border/60 bg-surface-2/30 text-xs text-text-secondary">
+                    <th className="px-5 py-3 font-medium">{t('realcase.table.category')}</th>
+                    <th className="px-5 py-3 font-medium">{t('realcase.table.count')}</th>
+                    <th className="px-5 py-3 font-medium">{t('realcase.table.breakdown')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detailRows.map((row) => (
+                    <tr key={row.categoryKey} className="border-b border-border/50 last:border-b-0">
+                      <td className="whitespace-nowrap px-5 py-4 align-top font-semibold text-text">{t(row.categoryKey)}</td>
+                      <td className="whitespace-nowrap px-5 py-4 align-top font-mono text-text">{t(row.countKey)}</td>
+                      <td className="px-5 py-4 align-top">
+                        <div className="flex flex-wrap gap-2">
+                          {t(row.itemsKey).split(' · ').map((item) => (
+                            <span
+                              key={item}
+                              className={`rounded-md border border-border/60 bg-surface-2/40 px-2.5 py-1 text-xs leading-5 ${
+                                row.categoryKey === 'realcase.table.skills' ? 'font-medium text-text' : 'text-text-secondary'
+                              }`}
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </FadeIn>
