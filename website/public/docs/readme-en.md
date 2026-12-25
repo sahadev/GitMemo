@@ -25,14 +25,15 @@ This is a real snapshot of the author's GitMemo memory library on 2026-12-25 18:
 | What it remembers | Volume | Breakdown |
 |------|--------|----------|
 | Clipboard text | 15,673 Markdown records | Links, code snippets, prompts, error messages, doc excerpts |
-| Screenshots | 5,334 PNG files | AI answers, error dialogs, design mockups, chat screenshots, plus 48 other image/icon files |
-| AI conversations | 772 | 319 Claude Code captures, 213 Codex captures, 240 saved Q&A summaries or other records |
-| Notes | 958 Markdown files | 583 manuals, 258 scratch notes, 116 imported notes, 1 daily note |
-| Plans | 148 | Plan-mode output, implementation steps, risks, next actions |
-| Skills | 46 | 32 Claude skills (531 files) and 14 Cursor skills (420 files) |
-| Editor AI configs | 1,007 files | Claude 585: CLAUDE.md 1, memory 6, project memory 47, skill files 531. Cursor 422: mcp.json 1, rule 1, skill files 420 |
-| Favorites | 81 | 47 notes, 32 clips, 1 conversation, 1 external file |
+| Screenshots | 5,334 PNG files | AI answers, error dialogs, design mockups, chat screenshots |
 | Git commits | 1,510 | Version history of the memory library |
+| Editor AI configs | 1,007 files | Claude 585: skills 531, project memory 47, memory 6, CLAUDE.md 1. Cursor 422: skills 420, rule 1, mcp.json 1 |
+| Notes | 958 Markdown files | 583 manuals, 258 scratch notes, 116 imported notes, 1 daily note |
+| AI conversations | 772 | 319 Claude Code, 240 saved Q&A summaries/other, 213 Codex |
+| Plans | 148 | Plan-mode output, implementation steps, risks, next actions |
+| Favorites | 81 | 47 notes, 32 clips, 1 conversation, 1 external file |
+| Other images/icons | 48 | 38 JPG, 9 SVG, 1 ICO |
+| Skills | 46 | 32 Claude skills (531 files), 14 Cursor skills (420 files); 951 skill files total |
 
 Raw clips take 21,056 files and 1.2 GB. Monthly clipboard records from 2026-03 to 2026-12: 182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,329.
 

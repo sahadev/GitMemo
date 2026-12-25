@@ -22,25 +22,26 @@ const stats = [
   { icon: Clipboard, value: '15,673', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
   { icon: Camera, value: '5,334', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
   { icon: Database, value: '1.2 GB', titleKey: 'realcase.stat.size', unitKey: 'realcase.stat.sizeUnit' },
+  { icon: GitCommit, value: '1,510', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
+  { icon: Settings2, value: '1,007', titleKey: 'realcase.stat.configs', unitKey: 'realcase.stat.configsUnit' },
   { icon: FileText, value: '958', titleKey: 'realcase.stat.notes', unitKey: 'realcase.stat.notesUnit' },
   { icon: MessageSquare, value: '772', titleKey: 'realcase.stat.conversations', unitKey: 'realcase.stat.conversationsUnit' },
   { icon: Target, value: '148', titleKey: 'realcase.stat.plans', unitKey: 'realcase.stat.plansUnit' },
-  { icon: Wrench, value: '46', titleKey: 'realcase.stat.skills', unitKey: 'realcase.stat.skillsUnit' },
-  { icon: Settings2, value: '1,007', titleKey: 'realcase.stat.configs', unitKey: 'realcase.stat.configsUnit' },
   { icon: Star, value: '81', titleKey: 'realcase.stat.favorites', unitKey: 'realcase.stat.favoritesUnit' },
-  { icon: GitCommit, value: '1,510', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
+  { icon: Wrench, value: '46', titleKey: 'realcase.stat.skills', unitKey: 'realcase.stat.skillsUnit' },
 ]
 
 const detailRows = [
   { categoryKey: 'realcase.table.clips', countKey: 'realcase.table.clipsCount', itemsKey: 'realcase.table.clipsItems' },
   { categoryKey: 'realcase.table.screenshots', countKey: 'realcase.table.screenshotsCount', itemsKey: 'realcase.table.screenshotsItems' },
-  { categoryKey: 'realcase.table.chats', countKey: 'realcase.table.chatsCount', itemsKey: 'realcase.table.chatsItems' },
-  { categoryKey: 'realcase.table.notes', countKey: 'realcase.table.notesCount', itemsKey: 'realcase.table.notesItems' },
-  { categoryKey: 'realcase.table.plans', countKey: 'realcase.table.plansCount', itemsKey: 'realcase.table.plansItems' },
-  { categoryKey: 'realcase.table.skills', countKey: 'realcase.table.skillsCount', itemsKey: 'realcase.table.skillsItems' },
-  { categoryKey: 'realcase.table.configs', countKey: 'realcase.table.configsCount', itemsKey: 'realcase.table.configsItems' },
-  { categoryKey: 'realcase.table.favorites', countKey: 'realcase.table.favoritesCount', itemsKey: 'realcase.table.favoritesItems' },
   { categoryKey: 'realcase.table.commits', countKey: 'realcase.table.commitsCount', itemsKey: 'realcase.table.commitsItems' },
+  { categoryKey: 'realcase.table.configs', countKey: 'realcase.table.configsCount', itemsKey: 'realcase.table.configsItems' },
+  { categoryKey: 'realcase.table.notes', countKey: 'realcase.table.notesCount', itemsKey: 'realcase.table.notesItems' },
+  { categoryKey: 'realcase.table.chats', countKey: 'realcase.table.chatsCount', itemsKey: 'realcase.table.chatsItems' },
+  { categoryKey: 'realcase.table.plans', countKey: 'realcase.table.plansCount', itemsKey: 'realcase.table.plansItems' },
+  { categoryKey: 'realcase.table.favorites', countKey: 'realcase.table.favoritesCount', itemsKey: 'realcase.table.favoritesItems' },
+  { categoryKey: 'realcase.table.otherImages', countKey: 'realcase.table.otherImagesCount', itemsKey: 'realcase.table.otherImagesItems' },
+  { categoryKey: 'realcase.table.skills', countKey: 'realcase.table.skillsCount', itemsKey: 'realcase.table.skillsItems' },
 ]
 
 
