@@ -20,6 +20,7 @@ export function ClipImageThumb({ relPath, selected, wide = false }: ClipImageThu
       selected={selected}
       className={className}
       placeholderClassName={cx(className, "gm-clip-image-thumb-placeholder")}
+      thumbnail
     />
   );
 }

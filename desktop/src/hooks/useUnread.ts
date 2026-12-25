@@ -24,7 +24,7 @@ interface UnreadStore {
   unread: UnreadPathMap;
   /** 快照成功落地前不显示、也不吞任何状态：宁可晚一点亮红点，也不要亮错的。 */
   hasSnapshot: boolean;
-  refresh: () => Promise<void>;
+  refresh: (changedFolder?: UnreadFolder | null) => Promise<void>;
   markRead: (filePath: string) => Promise<void>;
 }
 
@@ -66,14 +66,36 @@ const useUnreadStore = create<UnreadStore>((set, get) => ({
   unread: {},
   hasSnapshot: false,
 
-  refresh: async () => {
+  refresh: async (changedFolder) => {
     try {
-      const snapshot = await invoke<UnreadSnapshot>("unread_snapshot", { folders: UNREAD_FOLDERS });
-      set({
-        counts: toCounts(snapshot?.counts),
-        unread: toPathMap(snapshot?.unreadPaths),
-        hasSnapshot: true,
+      const snapshot = await invoke<UnreadSnapshot>("unread_snapshot", {
+        folders: UNREAD_FOLDERS,
+        changedFolder: changedFolder ?? null,
       });
+      if (changedFolder) {
+        const incomingCounts = toCounts(snapshot?.counts);
+        set((state) => {
+          const nextUnread = { ...state.unread };
+          const prefix = `${changedFolder}/`;
+          for (const key of Object.keys(nextUnread)) {
+            if (key === changedFolder || key.startsWith(prefix)) delete nextUnread[key];
+          }
+          for (const path of snapshot?.unreadPaths ?? []) {
+            if (typeof path === "string" && path.length > 0) nextUnread[path] = true;
+          }
+          return {
+            counts: { ...state.counts, ...incomingCounts },
+            unread: nextUnread,
+            hasSnapshot: true,
+          };
+        });
+      } else {
+        set({
+          counts: toCounts(snapshot?.counts),
+          unread: toPathMap(snapshot?.unreadPaths),
+          hasSnapshot: true,
+        });
+      }
     } catch {
       // 后端命令还没就绪时保持静默：没有快照就不亮红点，不弹错误。
     }
@@ -106,12 +128,28 @@ const useUnreadStore = create<UnreadStore>((set, get) => ({
 
 let syncStarted = false;
 let refreshTimer: number | null = null;
+let pendingFolders = new Set<UnreadFolder>();
+let pendingFullRefresh = false;
 
-function scheduleRefresh() {
+function scheduleRefresh(folder?: string) {
+  if (folder && isWatchedFolder(folder)) {
+    const matched = UNREAD_FOLDERS.find((candidate) => folder === candidate || folder.startsWith(`${candidate}/`));
+    if (matched) pendingFolders.add(matched);
+  } else {
+    pendingFullRefresh = true;
+  }
   if (refreshTimer !== null) window.clearTimeout(refreshTimer);
   refreshTimer = window.setTimeout(() => {
     refreshTimer = null;
-    void useUnreadStore.getState().refresh();
+    const full = pendingFullRefresh;
+    const folders = Array.from(pendingFolders);
+    pendingFolders = new Set();
+    pendingFullRefresh = false;
+    if (full || folders.length !== 1) {
+      void useUnreadStore.getState().refresh();
+    } else {
+      void useUnreadStore.getState().refresh(folders[0]);
+    }
   }, REFRESH_DEBOUNCE_MS);
 }
 
@@ -121,11 +159,11 @@ function startUnreadSync() {
   syncStarted = true;
   void useUnreadStore.getState().refresh();
   void listen<{ folder?: string }>("files-changed", ({ payload }) => {
-    if (isWatchedFolder(payload?.folder)) scheduleRefresh();
+    if (isWatchedFolder(payload?.folder)) scheduleRefresh(payload?.folder);
   }).catch(() => {
     // 非 Tauri 环境（纯浏览器预览）没有事件通道，降级为只在启动和 focus 时刷新。
   });
-  window.addEventListener("focus", scheduleRefresh);
+  window.addEventListener("focus", () => scheduleRefresh());
 }
 
 export function useUnread() {

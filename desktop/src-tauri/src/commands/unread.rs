@@ -196,15 +196,19 @@ fn snapshot_folder(state: &mut UnreadState, dir: &Path, folder: &str) -> (usize,
 pub async fn unread_snapshot(
     app: tauri::AppHandle,
     folders: Vec<String>,
+    changed_folder: Option<String>,
 ) -> Result<UnreadSnapshot, String> {
-    tokio::task::spawn_blocking(move || unread_snapshot_sync(app, folders))
-        .await
-        .map_err(|e| format!("Task join error: {e}"))?
+    tokio::task::spawn_blocking(move || {
+        unread_snapshot_sync(app, folders, changed_folder)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {e}"))?
 }
 
 fn unread_snapshot_sync(
     app: tauri::AppHandle,
     folders: Vec<String>,
+    changed_folder: Option<String>,
 ) -> Result<UnreadSnapshot, String> {
     let dir = files::sync_dir();
     let path = state_path(&app);
@@ -214,7 +218,14 @@ fn unread_snapshot_sync(
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut unread_paths: Vec<String> = Vec::new();
 
-    for folder in folders {
+    // Watcher events tell us which folder changed; scanning only that folder
+    // keeps unread refresh O(changed folder) instead of O(all notes).
+    let targets: Vec<String> = match changed_folder {
+        Some(folder) if is_supported_folder(&folder) => vec![folder],
+        _ => folders,
+    };
+
+    for folder in targets {
         if !is_supported_folder(&folder) {
             continue;
         }

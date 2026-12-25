@@ -330,7 +330,13 @@ pub fn should_autostart_clipboard() -> bool {
 }
 
 #[tauri::command]
-pub fn get_app_meta() -> Result<AppMeta, String> {
+pub async fn get_app_meta() -> Result<AppMeta, String> {
+    tokio::task::spawn_blocking(move || get_app_meta_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_app_meta_sync() -> Result<AppMeta, String> {
     Ok(AppMeta {
         version: env!("CARGO_PKG_VERSION").to_string(),
         release_time: option_env!("GITMEMO_RELEASE_TIME")
@@ -595,7 +601,14 @@ fn get_cli_status_blocking() -> Result<CliStatus, String> {
 
 #[cfg(desktop)]
 #[tauri::command]
-pub fn get_settings(app: tauri::AppHandle) -> Result<DesktopSettings, String> {
+pub async fn get_settings(app: tauri::AppHandle) -> Result<DesktopSettings, String> {
+    tokio::task::spawn_blocking(move || get_settings_sync(app))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+#[cfg(desktop)]
+fn get_settings_sync(app: tauri::AppHandle) -> Result<DesktopSettings, String> {
     let mut settings = load_settings();
     if let Ok(autostart) = app.autolaunch().is_enabled() {
         settings.autostart = autostart;
@@ -605,13 +618,23 @@ pub fn get_settings(app: tauri::AppHandle) -> Result<DesktopSettings, String> {
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub fn get_settings() -> Result<DesktopSettings, String> {
+pub async fn get_settings() -> Result<DesktopSettings, String> {
     Ok(load_settings())
 }
 
 #[cfg(desktop)]
 #[tauri::command]
-pub fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<String, String> {
+pub async fn set_autostart(
+    app: tauri::AppHandle,
+    enabled: bool,
+) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_autostart_sync(app, enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+#[cfg(desktop)]
+fn set_autostart_sync(app: tauri::AppHandle, enabled: bool) -> Result<String, String> {
     let autolaunch = app.autolaunch();
     if enabled {
         autolaunch.enable().map_err(|e| format!("{e:?}"))?;
@@ -632,12 +655,18 @@ pub fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<String, Str
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub fn set_autostart() -> Result<String, String> {
+pub async fn set_autostart() -> Result<String, String> {
     Err("Auto-start is not available on mobile".into())
 }
 
 #[tauri::command]
-pub fn set_clipboard_autostart(enabled: bool) -> Result<String, String> {
+pub async fn set_clipboard_autostart(enabled: bool) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_clipboard_autostart_sync(enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_clipboard_autostart_sync(enabled: bool) -> Result<String, String> {
     let mut settings = load_settings();
     settings.clipboard_autostart = enabled;
     save_settings(&settings)?;
@@ -650,7 +679,13 @@ pub fn set_clipboard_autostart(enabled: bool) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_clipboard_auto_refresh(enabled: bool) -> Result<String, String> {
+pub async fn set_clipboard_auto_refresh(enabled: bool) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_clipboard_auto_refresh_sync(enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_clipboard_auto_refresh_sync(enabled: bool) -> Result<String, String> {
     let mut settings = load_settings();
     settings.clipboard_auto_refresh = enabled;
     save_settings(&settings)?;
@@ -663,7 +698,13 @@ pub fn set_clipboard_auto_refresh(enabled: bool) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_commit_clipboard_images(enabled: bool) -> Result<String, String> {
+pub async fn set_commit_clipboard_images(enabled: bool) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_commit_clipboard_images_sync(enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_commit_clipboard_images_sync(enabled: bool) -> Result<String, String> {
     let mut settings = load_settings();
     settings.commit_clipboard_images = enabled;
     save_settings(&settings)?;
@@ -676,7 +717,13 @@ pub fn set_commit_clipboard_images(enabled: bool) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_control_copy_paste(enabled: bool) -> Result<String, String> {
+pub async fn set_control_copy_paste(enabled: bool) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_control_copy_paste_sync(enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_control_copy_paste_sync(enabled: bool) -> Result<String, String> {
     let mut settings = load_settings();
     settings.control_copy_paste = enabled;
     save_settings(&settings)?;
@@ -689,7 +736,13 @@ pub fn set_control_copy_paste(enabled: bool) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_sensitive_clipboard_action(action: SensitiveClipboardAction) -> Result<String, String> {
+pub async fn set_sensitive_clipboard_action(action: SensitiveClipboardAction) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_sensitive_clipboard_action_sync(action))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_sensitive_clipboard_action_sync(action: SensitiveClipboardAction) -> Result<String, String> {
     let mut settings = load_settings();
     settings.sensitive_clipboard_action = action;
     save_settings(&settings)?;
@@ -697,7 +750,13 @@ pub fn set_sensitive_clipboard_action(action: SensitiveClipboardAction) -> Resul
 }
 
 #[tauri::command]
-pub fn set_vault_enabled(enabled: bool) -> Result<String, String> {
+pub async fn set_vault_enabled(enabled: bool) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_vault_enabled_sync(enabled))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_vault_enabled_sync(enabled: bool) -> Result<String, String> {
     let mut settings = load_settings();
     settings.vault_enabled = enabled;
     save_settings(&settings)?;
@@ -705,7 +764,13 @@ pub fn set_vault_enabled(enabled: bool) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_import_file_size_limit_kb(kb: u64) -> Result<String, String> {
+pub async fn set_import_file_size_limit_kb(kb: u64) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_import_file_size_limit_kb_sync(kb))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_import_file_size_limit_kb_sync(kb: u64) -> Result<String, String> {
     let mut settings = load_settings();
     settings.import_file_size_limit_kb = normalize_import_file_size_limit_kb(kb);
     save_settings(&settings)?;
@@ -713,7 +778,16 @@ pub fn set_import_file_size_limit_kb(kb: u64) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_shortcuts(
+pub async fn set_shortcuts(
+    app: tauri::AppHandle,
+    shortcuts: KeyboardShortcuts,
+) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_shortcuts_sync(app, shortcuts))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_shortcuts_sync(
     app: tauri::AppHandle,
     shortcuts: KeyboardShortcuts,
 ) -> Result<String, String> {
@@ -738,7 +812,13 @@ pub fn set_shortcuts(
 }
 
 #[tauri::command]
-pub fn set_proxy(mode: String, url: String) -> Result<String, String> {
+pub async fn set_proxy(mode: String, url: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_proxy_sync(mode, url))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_proxy_sync(mode: String, url: String) -> Result<String, String> {
     let proxy_mode = match mode.as_str() {
         "none" => ProxyMode::None,
         "custom" => ProxyMode::Custom,
@@ -786,7 +866,13 @@ pub fn apply_proxy_env() {
 }
 
 #[tauri::command]
-pub fn get_branch() -> Result<String, String> {
+pub async fn get_branch() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || get_branch_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_branch_sync() -> Result<String, String> {
     let config_path = gitmemo_core::utils::config::Config::config_path();
     if config_path.exists() {
         let config =
@@ -798,7 +884,13 @@ pub fn get_branch() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_branch(name: String) -> Result<String, String> {
+pub async fn set_branch(name: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_branch_sync(name))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_branch_sync(name: String) -> Result<String, String> {
     let config_path = gitmemo_core::utils::config::Config::config_path();
     let mut config =
         gitmemo_core::utils::config::Config::load(&config_path).map_err(|e| e.to_string())?;
@@ -851,7 +943,13 @@ fn test_remote_sync_blocking() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn get_ssh_public_key() -> Result<String, String> {
+pub async fn get_ssh_public_key() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || get_ssh_public_key_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_ssh_public_key_sync() -> Result<String, String> {
     let config_path = Config::config_path();
     if config_path.exists() {
         if let Ok(config) = Config::load(&config_path) {
@@ -876,7 +974,13 @@ pub fn get_ssh_public_key() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn set_remote(url: String, access_token: Option<String>) -> Result<String, String> {
+pub async fn set_remote(url: String, access_token: Option<String>) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_remote_sync(url, access_token))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_remote_sync(url: String, access_token: Option<String>) -> Result<String, String> {
     let url = url.trim().to_string();
     let config_path = gitmemo_core::utils::config::Config::config_path();
     let mut config =
@@ -979,7 +1083,13 @@ fn update_config_lang(lang: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn set_language(lang: String) -> Result<String, String> {
+pub async fn set_language(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || set_language_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_language_sync(lang: String) -> Result<String, String> {
     match lang.as_str() {
         "en" | "zh" => update_config_lang(&lang)?,
         _ => return Err("Unsupported language".into()),
@@ -1061,7 +1171,13 @@ fn install_cursor_skills(lang: String) -> Result<(), String> {
 // ── Claude integration (delegates to gitmemo_core::inject) ──────────────────
 
 #[tauri::command]
-pub fn get_claude_integration_status() -> Result<bool, String> {
+pub async fn get_claude_integration_status() -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || get_claude_integration_status_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_claude_integration_status_sync() -> Result<bool, String> {
     let path = claude_md_path();
     if !path.exists() {
         return Ok(false);
@@ -1071,7 +1187,13 @@ pub fn get_claude_integration_status() -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub fn setup_claude_integration(lang: String) -> Result<String, String> {
+pub async fn setup_claude_integration(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || setup_claude_integration_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn setup_claude_integration_sync(lang: String) -> Result<String, String> {
     use gitmemo_core::inject::claude_md;
     use gitmemo_core::utils::i18n::Lang;
 
@@ -1087,14 +1209,26 @@ pub fn setup_claude_integration(lang: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn update_claude_skills(lang: String) -> Result<String, String> {
+pub async fn update_claude_skills(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || update_claude_skills_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn update_claude_skills_sync(lang: String) -> Result<String, String> {
     update_config_lang(&lang)?;
     install_claude_skills(lang)?;
     Ok("updated".into())
 }
 
 #[tauri::command]
-pub fn remove_claude_integration() -> Result<String, String> {
+pub async fn remove_claude_integration() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || remove_claude_integration_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn remove_claude_integration_sync() -> Result<String, String> {
     use gitmemo_core::inject::claude_md;
 
     let path = claude_md_path();
@@ -1114,13 +1248,25 @@ pub fn remove_claude_integration() -> Result<String, String> {
 // ── Cursor integration (delegates to gitmemo_core::inject) ──────────────────
 
 #[tauri::command]
-pub fn get_cursor_integration_status() -> Result<bool, String> {
+pub async fn get_cursor_integration_status() -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || get_cursor_integration_status_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_cursor_integration_status_sync() -> Result<bool, String> {
     let path = cursor_rules_path();
     Ok(path.exists())
 }
 
 #[tauri::command]
-pub fn setup_cursor_integration(lang: String) -> Result<String, String> {
+pub async fn setup_cursor_integration(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || setup_cursor_integration_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn setup_cursor_integration_sync(lang: String) -> Result<String, String> {
     use gitmemo_core::inject::cursor_rules;
     use gitmemo_core::utils::i18n::Lang;
 
@@ -1139,14 +1285,26 @@ pub fn setup_cursor_integration(lang: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn update_cursor_skills(lang: String) -> Result<String, String> {
+pub async fn update_cursor_skills(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || update_cursor_skills_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn update_cursor_skills_sync(lang: String) -> Result<String, String> {
     update_config_lang(&lang)?;
     install_cursor_skills(lang)?;
     Ok("updated".into())
 }
 
 #[tauri::command]
-pub fn remove_cursor_integration() -> Result<String, String> {
+pub async fn remove_cursor_integration() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || remove_cursor_integration_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn remove_cursor_integration_sync() -> Result<String, String> {
     use gitmemo_core::inject::cursor_rules;
 
     cursor_rules::remove(&cursor_rules_path()).map_err(|e| e.to_string())?;
@@ -1165,7 +1323,13 @@ pub fn remove_cursor_integration() -> Result<String, String> {
 // ── OpenCode integration (AGENTS.md rules + /save command + MCP, no capture) ─
 
 #[tauri::command]
-pub fn get_opencode_integration_status() -> Result<bool, String> {
+pub async fn get_opencode_integration_status() -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || get_opencode_integration_status_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_opencode_integration_status_sync() -> Result<bool, String> {
     Ok(gitmemo_core::inject::opencode_agents_md::is_injected(
         &opencode_agents_md_path(),
     ) && gitmemo_core::inject::opencode_command::is_installed(
@@ -1174,7 +1338,13 @@ pub fn get_opencode_integration_status() -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
+pub async fn setup_opencode_integration(lang: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || setup_opencode_integration_sync(lang))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn setup_opencode_integration_sync(lang: String) -> Result<String, String> {
     use gitmemo_core::inject::{opencode_agents_md, opencode_command, opencode_mcp};
     use gitmemo_core::utils::i18n::Lang;
 
@@ -1201,7 +1371,13 @@ pub fn setup_opencode_integration(lang: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn remove_opencode_integration() -> Result<String, String> {
+pub async fn remove_opencode_integration() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || remove_opencode_integration_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn remove_opencode_integration_sync() -> Result<String, String> {
     use gitmemo_core::inject::{opencode_agents_md, opencode_command, opencode_mcp};
 
     let path = opencode_agents_md_path();

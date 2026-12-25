@@ -6,6 +6,7 @@ interface UsePagedFileListOptions<T extends { path: string }> {
   loadPage: (offset: number, limit: number) => Promise<FilePageOf<T>>;
   pageSize?: number;
   preventConcurrentLoads?: boolean;
+  maxItems?: number;
   onPageLoaded?: (page: FilePageOf<T>, reset: boolean) => void;
 }
 
@@ -17,6 +18,7 @@ export function usePagedFileList<T extends { path: string }>({
   loadPage,
   pageSize = FILE_PAGE_SIZE,
   preventConcurrentLoads = false,
+  maxItems = 1000,
   onPageLoaded,
 }: UsePagedFileListOptions<T>) {
   const [files, setFiles] = useState<T[]>([]);
@@ -50,6 +52,10 @@ export function usePagedFileList<T extends { path: string }>({
 
   const loadFiles = useCallback((reset = true) => {
     if (preventConcurrentLoads && loadInFlight.current) return loadInFlight.current;
+    if (!reset && filesLengthRef.current >= maxItems) {
+      setHasMore(false);
+      return Promise.resolve();
+    }
 
     const generation = loadGenerationRef.current;
     const requestId = requestSeqRef.current + 1;
@@ -66,7 +72,7 @@ export function usePagedFileList<T extends { path: string }>({
         // 分页接口若返回残缺对象，宁可当空页也不要让 undefined 进 state：
         // 一旦 state 不是数组，整个应用会落到全局 ErrorBoundary（不是单页降级）。
         const entries = Array.isArray(page?.entries) ? page.entries : [];
-        setFiles((prev) => reset ? entries : [...prev, ...entries]);
+        setFiles((prev) => (reset ? entries : [...prev, ...entries]).slice(0, maxItems));
         setLoadError(null);
         setHasMore(Boolean(page?.has_more));
         setTotalFiles(typeof page?.total === "number" ? page.total : entries.length);
@@ -87,7 +93,7 @@ export function usePagedFileList<T extends { path: string }>({
 
     if (preventConcurrentLoads) loadInFlight.current = task;
     return task;
-  }, [loadPage, onPageLoaded, pageSize, preventConcurrentLoads]);
+  }, [loadPage, maxItems, onPageLoaded, pageSize, preventConcurrentLoads]);
 
   const { sentinelRef, loadMore } = useAutoLoadMore({
     hasMore,

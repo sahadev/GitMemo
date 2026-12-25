@@ -477,7 +477,13 @@ pub struct ExternalOpenTarget {
 }
 
 #[tauri::command]
-pub fn get_editor_data_roots() -> Result<EditorRootsStatus, String> {
+pub async fn get_editor_data_roots() -> Result<EditorRootsStatus, String> {
+    tokio::task::spawn_blocking(move || get_editor_data_roots_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_editor_data_roots_sync() -> Result<EditorRootsStatus, String> {
     let Some(home) = home_dir() else {
         let anonymous = ensure_dir(&anonymous_root_dir()?)?;
         return Ok(EditorRootsStatus {
@@ -511,7 +517,13 @@ pub fn get_editor_data_roots() -> Result<EditorRootsStatus, String> {
 }
 
 #[tauri::command]
-pub fn classify_external_open_target(file_path: String) -> Result<ExternalOpenTarget, String> {
+pub async fn classify_external_open_target(file_path: String) -> Result<ExternalOpenTarget, String> {
+    tokio::task::spawn_blocking(move || classify_external_open_target_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn classify_external_open_target_sync(file_path: String) -> Result<ExternalOpenTarget, String> {
     let abs_path = PathBuf::from(file_path.trim());
     let abs_path = abs_path.canonicalize().map_err(|e| e.to_string())?;
     if !abs_path.is_file() {
@@ -574,12 +586,24 @@ pub fn classify_external_open_target(file_path: String) -> Result<ExternalOpenTa
 }
 
 #[tauri::command]
-pub fn list_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+pub async fn list_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+    tokio::task::spawn_blocking(move || list_external_files_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn list_external_files_sync() -> Result<Vec<ExternalFileEntry>, String> {
     refresh_external_files_index()
 }
 
 #[tauri::command]
-pub fn open_external_file(file_path: String) -> Result<ExternalFileOpenResult, String> {
+pub async fn open_external_file(file_path: String) -> Result<ExternalFileOpenResult, String> {
+    tokio::task::spawn_blocking(move || open_external_file_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn open_external_file_sync(file_path: String) -> Result<ExternalFileOpenResult, String> {
     let abs_path = PathBuf::from(file_path.trim())
         .canonicalize()
         .map_err(|e| e.to_string())?;
@@ -595,7 +619,16 @@ pub fn open_external_file(file_path: String) -> Result<ExternalFileOpenResult, S
 }
 
 #[tauri::command]
-pub fn save_external_file(
+pub async fn save_external_file(
+    file_path: String,
+    content: String,
+) -> Result<ExternalFileWriteResult, String> {
+    tokio::task::spawn_blocking(move || save_external_file_sync(file_path, content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn save_external_file_sync(
     file_path: String,
     content: String,
 ) -> Result<ExternalFileWriteResult, String> {
@@ -617,7 +650,13 @@ pub fn save_external_file(
 }
 
 #[tauri::command]
-pub fn remove_external_file(file_path: String) -> Result<Vec<ExternalFileEntry>, String> {
+pub async fn remove_external_file(file_path: String) -> Result<Vec<ExternalFileEntry>, String> {
+    tokio::task::spawn_blocking(move || remove_external_file_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn remove_external_file_sync(file_path: String) -> Result<Vec<ExternalFileEntry>, String> {
     let mut entries = read_external_files_index()?;
     entries.retain(|item| item.file_path != file_path.trim());
     write_external_files_index(&entries)?;
@@ -625,13 +664,25 @@ pub fn remove_external_file(file_path: String) -> Result<Vec<ExternalFileEntry>,
 }
 
 #[tauri::command]
-pub fn clear_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+pub async fn clear_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+    tokio::task::spawn_blocking(move || clear_external_files_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn clear_external_files_sync() -> Result<Vec<ExternalFileEntry>, String> {
     write_external_files_index(&[])?;
     Ok(Vec::new())
 }
 
 #[tauri::command]
-pub fn clear_missing_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+pub async fn clear_missing_external_files() -> Result<Vec<ExternalFileEntry>, String> {
+    tokio::task::spawn_blocking(move || clear_missing_external_files_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn clear_missing_external_files_sync() -> Result<Vec<ExternalFileEntry>, String> {
     let entries = refresh_external_files_index()?;
     let existing: Vec<ExternalFileEntry> = entries
         .into_iter()
@@ -642,12 +693,26 @@ pub fn clear_missing_external_files() -> Result<Vec<ExternalFileEntry>, String> 
 }
 
 #[tauri::command]
-pub fn reveal_external_file_in_finder(file_path: String) -> Result<(), String> {
+pub async fn reveal_external_file_in_finder(file_path: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || reveal_external_file_in_finder_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn reveal_external_file_in_finder_sync(file_path: String) -> Result<(), String> {
     crate::platform::reveal_in_file_manager(&file_path)
 }
 
 #[tauri::command]
-pub fn import_external_file_to_anonymous(
+pub async fn import_external_file_to_anonymous(
+    file_path: String,
+) -> Result<ExternalFileImportResult, String> {
+    tokio::task::spawn_blocking(move || import_external_file_to_anonymous_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn import_external_file_to_anonymous_sync(
     file_path: String,
 ) -> Result<ExternalFileImportResult, String> {
     let abs_path = PathBuf::from(file_path.trim())
@@ -697,7 +762,13 @@ pub fn import_external_file_to_anonymous(
 }
 
 #[tauri::command]
-pub fn list_editor_directory(root: String, rel: String) -> Result<Vec<EditorDirEntry>, String> {
+pub async fn list_editor_directory(root: String, rel: String) -> Result<Vec<EditorDirEntry>, String> {
+    tokio::task::spawn_blocking(move || list_editor_directory_sync(root, rel))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn list_editor_directory_sync(root: String, rel: String) -> Result<Vec<EditorDirEntry>, String> {
     let base = editor_root_dir(root.trim())?;
     let rel = normalize_rel(rel.trim())?;
     let target = resolve_under_root(&base, &rel)?;
@@ -739,7 +810,13 @@ pub fn list_editor_directory(root: String, rel: String) -> Result<Vec<EditorDirE
 }
 
 #[tauri::command]
-pub fn read_editor_home_file(root: String, rel: String) -> Result<String, String> {
+pub async fn read_editor_home_file(root: String, rel: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || read_editor_home_file_sync(root, rel))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn read_editor_home_file_sync(root: String, rel: String) -> Result<String, String> {
     let base = editor_root_dir(root.trim())?;
     let path = resolve_under_root(&base, rel.trim())?;
     if !path.is_file() {
@@ -749,7 +826,13 @@ pub fn read_editor_home_file(root: String, rel: String) -> Result<String, String
 }
 
 #[tauri::command]
-pub fn resolve_editor_file_abs(root: String, rel: String) -> Result<String, String> {
+pub async fn resolve_editor_file_abs(root: String, rel: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || resolve_editor_file_abs_sync(root, rel))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn resolve_editor_file_abs_sync(root: String, rel: String) -> Result<String, String> {
     let base = editor_root_dir(root.trim())?;
     let path = resolve_under_root(&base, rel.trim())?;
     if !path.is_file() {
@@ -759,7 +842,17 @@ pub fn resolve_editor_file_abs(root: String, rel: String) -> Result<String, Stri
 }
 
 #[tauri::command]
-pub fn create_editor_file(
+pub async fn create_editor_file(
+    root: String,
+    rel: Option<String>,
+    initial_content: Option<String>,
+) -> Result<EditorWriteResult, String> {
+    tokio::task::spawn_blocking(move || create_editor_file_sync(root, rel, initial_content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn create_editor_file_sync(
     root: String,
     rel: Option<String>,
     initial_content: Option<String>,
@@ -791,7 +884,17 @@ pub fn create_editor_file(
 }
 
 #[tauri::command]
-pub fn write_editor_file(
+pub async fn write_editor_file(
+    root: String,
+    rel: String,
+    content: String,
+) -> Result<EditorWriteResult, String> {
+    tokio::task::spawn_blocking(move || write_editor_file_sync(root, rel, content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn write_editor_file_sync(
     root: String,
     rel: String,
     content: String,
@@ -812,7 +915,13 @@ pub fn write_editor_file(
 }
 
 #[tauri::command]
-pub fn delete_editor_file(root: String, rel: String) -> Result<EditorWriteResult, String> {
+pub async fn delete_editor_file(root: String, rel: String) -> Result<EditorWriteResult, String> {
+    tokio::task::spawn_blocking(move || delete_editor_file_sync(root, rel))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_editor_file_sync(root: String, rel: String) -> Result<EditorWriteResult, String> {
     let base = editor_root_dir(root.trim())?;
     let path = resolve_under_root(&base, rel.trim())?;
     if !path.is_file() {
@@ -832,7 +941,13 @@ pub fn delete_editor_file(root: String, rel: String) -> Result<EditorWriteResult
 }
 
 #[tauri::command]
-pub fn create_editor_directory(root: String, rel: String) -> Result<EditorWriteResult, String> {
+pub async fn create_editor_directory(root: String, rel: String) -> Result<EditorWriteResult, String> {
+    tokio::task::spawn_blocking(move || create_editor_directory_sync(root, rel))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn create_editor_directory_sync(root: String, rel: String) -> Result<EditorWriteResult, String> {
     let base = editor_root_dir(root.trim())?;
     let path = resolve_target_under_root(&base, rel.trim())?;
     if path.exists() {

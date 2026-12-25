@@ -110,6 +110,7 @@ interface ClipboardEvent {
 const CLIP_WATCH_FOLDERS = ["clips"];
 const CLIP_REFRESH_PAGE_SIZE = 100;
 const CLIP_REFRESH_MAX_PRESERVED_ITEMS = 1000;
+const CLIP_MAX_LOADED_ITEMS = 1000;
 
 interface ScrollAnchor {
   path: string | null;
@@ -375,6 +376,10 @@ export default function ClipboardPage({
         setClipTotal(total);
         setHasMore(entries.length < total);
       } else {
+        if (savedClipsLengthRef.current >= CLIP_MAX_LOADED_ITEMS) {
+          setHasMore(false);
+          return;
+        }
         const page = await invokeWithTimeout<FilePage>("list_files_page", {
           folder: "clips",
           offset: savedClipsLengthRef.current,
@@ -755,6 +760,11 @@ export default function ClipboardPage({
       setFileContent(editContent);
       showToast(t("clipboard.saved"));
       refreshSavedClipsInPlace();
+      void invoke<FileEntry>("describe_file", { filePath: selectedFile })
+        .then((entry) => {
+          setSavedClips((prev) => prev.map((clip) => (clip.path === selectedFile ? entry : clip)));
+        })
+        .catch(() => {});
     } catch (e) {
       showToast(`Error: ${e}`, true);
     }

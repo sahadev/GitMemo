@@ -56,3 +56,12 @@ pub async fn my_command() -> Result<Data, String> {
 ```
 
 If the same logic is also called from non-async contexts (e.g. tray menu handlers inside `std::thread::spawn`), extract a `pub(crate) fn my_command_blocking()` and call it from both places.
+
+## Index, Background Work, and Long-Running Rules
+
+1. **Single index writer**: Desktop writes to `.metadata/index.db` must go through `commands::index_service` (`enqueue_index_file`, `enqueue_remove_file`, `sync_folder_blocking`, `rebuild_blocking`). Never open a write connection directly from a Tauri command, the file watcher, or a request handler. Read paths use `database::open_existing` (WAL read-only, no `index.lock`) and never run `sync_index_folder` / `build_index` during pagination.
+2. **No unbounded folder scans in list APIs**: list pages must be backed by indexed queries (including clip kind filtering via the `-screenshot.md` convention). Filesystem scans are only a bootstrap/fallback path.
+3. **One background queue per concern**: git sync uses `commands::git_queue`; clipboard polling uses a single generation-checked worker; watcher events are coalesced with trailing debounce. Do not add per-action `std::thread::spawn` for file writes, index updates, or git commits.
+4. **Command threading is enforced**: every `#[tauri::command]` doing I/O must be `async` and use `tokio::task::spawn_blocking`. The allowlist and check live in `desktop/src-tauri/tests/architecture_guard.rs`.
+5. **Media**: list thumbnails use `read_image_thumbnail` and the disk cache under `.metadata/thumbnails`; full-size images are only loaded for the detail view. Renderer image cache is bounded by both entry count and bytes.
+6. **Frontend lifetime**: heavy pages are kept in a small LRU (max 4); paginated lists cap loaded rows; watcher subscribers only run for the active page.

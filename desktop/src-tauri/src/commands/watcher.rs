@@ -1,5 +1,5 @@
 #[cfg(desktop)]
-use gitmemo_core::storage::{database, files};
+use gitmemo_core::storage::files;
 #[cfg(desktop)]
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 #[cfg(desktop)]
@@ -69,14 +69,10 @@ fn update_index_for_path(path: &Path, sync_dir: &Path, removed: bool) {
         return;
     }
 
-    let db_path = sync_dir.join(".metadata").join("index.db");
-    let Ok(conn) = database::open_or_create(&db_path) else {
-        return;
-    };
     if removed || !path.is_file() {
-        let _ = database::remove_relative_file(&conn, sync_dir, &rel);
+        super::index_service::enqueue_remove_file(sync_dir.to_path_buf(), rel);
     } else {
-        let _ = database::index_relative_file(&conn, sync_dir, &rel);
+        super::index_service::enqueue_index_file(sync_dir.to_path_buf(), rel);
     }
 }
 
@@ -297,7 +293,14 @@ pub fn start_file_watcher(_app_handle: AppHandle) {}
 
 #[cfg(desktop)]
 #[tauri::command]
-pub fn watch_external_file(file_path: String, app_handle: AppHandle) -> Result<(), String> {
+pub async fn watch_external_file(file_path: String, app_handle: AppHandle) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || watch_external_file_sync(file_path, app_handle))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+#[cfg(desktop)]
+fn watch_external_file_sync(file_path: String, app_handle: AppHandle) -> Result<(), String> {
     let target_path = PathBuf::from(file_path.trim())
         .canonicalize()
         .map_err(|e| e.to_string())?;
@@ -406,7 +409,7 @@ pub fn watch_external_file(file_path: String, app_handle: AppHandle) -> Result<(
 
 #[cfg(not(desktop))]
 #[tauri::command]
-pub fn watch_external_file(_file_path: String, _app_handle: AppHandle) -> Result<(), String> {
+pub async fn watch_external_file(_file_path: String, _app_handle: AppHandle) -> Result<(), String> {
     Ok(())
 }
 

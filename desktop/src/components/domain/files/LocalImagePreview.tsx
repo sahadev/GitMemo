@@ -13,6 +13,8 @@ interface LocalImagePreviewProps {
   placeholderClassName?: string;
   placeholderStyle?: CSSProperties;
   selected?: boolean;
+  /** Use a small disk-cached thumbnail for list rows. */
+  thumbnail?: boolean;
 }
 
 export function LocalImagePreview({
@@ -23,8 +25,10 @@ export function LocalImagePreview({
   placeholderClassName,
   placeholderStyle,
   selected = false,
+  thumbnail = false,
 }: LocalImagePreviewProps) {
-  const [src, setSrc] = useState<string | null>(() => getCachedLocalImageDataUrl(relPath));
+  const cacheKey = thumbnail ? `thumb:${relPath}` : relPath;
+  const [src, setSrc] = useState<string | null>(() => getCachedLocalImageDataUrl(relPath, cacheKey));
   const imageActions = useLongPressImageSave({
     src,
     filePath: relPath,
@@ -33,19 +37,23 @@ export function LocalImagePreview({
 
   useEffect(() => {
     let cancelled = false;
-    const cached = getCachedLocalImageDataUrl(relPath);
+    const cached = getCachedLocalImageDataUrl(relPath, cacheKey);
     if (cached) {
       setSrc(cached);
       return;
     }
     setSrc(null);
-    invoke<string>("read_file_base64", { filePath: relPath })
+    const request = thumbnail
+      ? invoke<string>("read_image_thumbnail", { filePath: relPath, maxEdge: 480 })
+          .catch(() => invoke<string>("read_file_base64", { filePath: relPath }))
+      : invoke<string>("read_file_base64", { filePath: relPath });
+    request
       .then((b64) => {
-        if (!cancelled) setSrc(cacheLocalImageDataUrl(relPath, b64));
+        if (!cancelled) setSrc(cacheLocalImageDataUrl(relPath, b64, cacheKey));
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [relPath]);
+  }, [cacheKey, relPath, thumbnail]);
 
   if (!src) {
     return <div className={placeholderClassName} style={placeholderStyle} />;

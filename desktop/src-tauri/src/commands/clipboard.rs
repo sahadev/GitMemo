@@ -17,17 +17,15 @@ fn clipboard_watch_active(run_id: u64) -> bool {
 }
 
 fn index_clip_file(sync_dir: &std::path::Path, rel_path: &str) {
-    let db_path = sync_dir.join(".metadata").join("index.db");
-    if let Ok(conn) = gitmemo_core::storage::database::open_or_create(&db_path) {
-        let _ = gitmemo_core::storage::database::index_relative_file(&conn, sync_dir, rel_path);
-    }
+    super::index_service::index_file_blocking(
+        sync_dir,
+        rel_path,
+        std::time::Duration::from_secs(2),
+    );
 }
 
 fn unindex_clip_file(sync_dir: &std::path::Path, rel_path: &str) {
-    let db_path = sync_dir.join(".metadata").join("index.db");
-    if let Ok(conn) = gitmemo_core::storage::database::open_or_create(&db_path) {
-        let _ = gitmemo_core::storage::database::remove_relative_file(&conn, sync_dir, rel_path);
-    }
+    super::index_service::enqueue_remove_file(sync_dir.to_path_buf(), rel_path.to_string());
 }
 
 #[cfg(desktop)]
@@ -66,14 +64,19 @@ fn get_clipboard_status_sync() -> Result<ClipboardStatus, String> {
     let sync_dir = gitmemo_core::storage::files::sync_dir();
     let clips_dir = sync_dir.join("clips");
 
-    let count = if clips_dir.exists() {
-        walkdir::WalkDir::new(&clips_dir)
-            .into_iter()
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().extension().is_some_and(|ext| ext == "md"))
-            .count()
-    } else {
-        0
+    let count = match database::open_existing(&sync_dir.join(".metadata").join("index.db")) {
+        Ok(conn) => database::count_documents_in_folder(&conn, "clips").unwrap_or(0),
+        Err(_) => {
+            if clips_dir.exists() {
+                walkdir::WalkDir::new(&clips_dir)
+                    .into_iter()
+                    .filter_map(|e| e.ok())
+                    .filter(|e| e.path().extension().is_some_and(|ext| ext == "md"))
+                    .count()
+            } else {
+                0
+            }
+        }
     };
 
     Ok(ClipboardStatus {
@@ -155,7 +158,7 @@ fn remove_duplicate_clips(sync_dir: &std::path::Path, new_content: &str) -> Resu
     // every copy gets linearly slower as the history grows.
     let indexed: Option<Vec<std::path::PathBuf>> = (|| {
         let db_path = sync_dir.join(".metadata").join("index.db");
-        let conn = database::open_or_create(&db_path).ok()?;
+        let conn = database::open_existing(&db_path).ok()?;
         if !database::index_is_ready(&conn).ok()? {
             return None;
         }

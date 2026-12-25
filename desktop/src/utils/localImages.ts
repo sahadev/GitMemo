@@ -15,21 +15,21 @@ const LOCAL_IMAGE_CACHE_LIMIT = 160;
 const LOCAL_IMAGE_CACHE_MAX_CHARS = 32 * 1024 * 1024;
 let localImageCacheChars = 0;
 
-export function getCachedLocalImageDataUrl(path: string) {
-  return localImageDataUrlCache.get(path) ?? null;
+export function getCachedLocalImageDataUrl(path: string, cacheKey = path) {
+  return localImageDataUrlCache.get(cacheKey) ?? null;
 }
 
-function removeCachedLocalImage(path: string) {
-  const existing = localImageDataUrlCache.get(path);
+function removeCachedLocalImage(cacheKey: string) {
+  const existing = localImageDataUrlCache.get(cacheKey);
   if (existing === undefined) return;
-  localImageDataUrlCache.delete(path);
+  localImageDataUrlCache.delete(cacheKey);
   localImageCacheChars = Math.max(0, localImageCacheChars - existing.length);
 }
 
-export function cacheLocalImageDataUrl(path: string, base64: string) {
+export function cacheLocalImageDataUrl(path: string, base64: string, cacheKey = path) {
   const dataUrl = localImageDataUrl(path, base64);
-  removeCachedLocalImage(path);
-  localImageDataUrlCache.set(path, dataUrl);
+  removeCachedLocalImage(cacheKey);
+  localImageDataUrlCache.set(cacheKey, dataUrl);
   localImageCacheChars += dataUrl.length;
 
   while (

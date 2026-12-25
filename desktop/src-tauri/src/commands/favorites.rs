@@ -433,7 +433,13 @@ fn entry_from_record(record: FavoriteRecord) -> FavoriteEntry {
 }
 
 #[tauri::command]
-pub fn list_favorites() -> Result<Vec<FavoriteEntry>, String> {
+pub async fn list_favorites() -> Result<Vec<FavoriteEntry>, String> {
+    tokio::task::spawn_blocking(move || list_favorites_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn list_favorites_sync() -> Result<Vec<FavoriteEntry>, String> {
     let mut entries: Vec<FavoriteEntry> =
         load_records()?.into_iter().map(entry_from_record).collect();
     entries.sort_by(|a, b| b.favorited_at.cmp(&a.favorited_at));
@@ -441,7 +447,16 @@ pub fn list_favorites() -> Result<Vec<FavoriteEntry>, String> {
 }
 
 #[tauri::command]
-pub fn get_favorite_status(
+pub async fn get_favorite_status(
+    rel_path: Option<String>,
+    absolute_path: Option<String>,
+) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || get_favorite_status_sync(rel_path, absolute_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_favorite_status_sync(
     rel_path: Option<String>,
     absolute_path: Option<String>,
 ) -> Result<bool, String> {
@@ -453,7 +468,20 @@ pub fn get_favorite_status(
 }
 
 #[tauri::command]
-pub fn set_favorite(
+pub async fn set_favorite(
+    app: AppHandle,
+    rel_path: Option<String>,
+    absolute_path: Option<String>,
+    title: Option<String>,
+    source_type: Option<String>,
+    favorited: bool,
+) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || set_favorite_sync(app, rel_path, absolute_path, title, source_type, favorited))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn set_favorite_sync(
     app: AppHandle,
     rel_path: Option<String>,
     absolute_path: Option<String>,
@@ -510,7 +538,13 @@ pub fn set_favorite(
 }
 
 #[tauri::command]
-pub fn read_favorite_content(target_id: String) -> Result<FavoriteContent, String> {
+pub async fn read_favorite_content(target_id: String) -> Result<FavoriteContent, String> {
+    tokio::task::spawn_blocking(move || read_favorite_content_sync(target_id))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn read_favorite_content_sync(target_id: String) -> Result<FavoriteContent, String> {
     let record = load_records()?
         .into_iter()
         .find(|record| record.target_id == target_id)

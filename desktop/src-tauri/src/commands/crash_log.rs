@@ -94,7 +94,13 @@ pub fn install_panic_hook() {
 
 /// Tauri command: read all crash logs for the frontend to display.
 #[tauri::command]
-pub fn get_crash_logs() -> Result<Vec<CrashLogEntry>, String> {
+pub async fn get_crash_logs() -> Result<Vec<CrashLogEntry>, String> {
+    tokio::task::spawn_blocking(move || get_crash_logs_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_crash_logs_sync() -> Result<Vec<CrashLogEntry>, String> {
     let dir = crash_log_dir();
     if !dir.exists() {
         return Ok(vec![]);
@@ -130,7 +136,13 @@ pub fn get_crash_logs() -> Result<Vec<CrashLogEntry>, String> {
 
 /// Tauri command: clear all crash logs.
 #[tauri::command]
-pub fn clear_crash_logs() -> Result<String, String> {
+pub async fn clear_crash_logs() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || clear_crash_logs_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn clear_crash_logs_sync() -> Result<String, String> {
     let dir = crash_log_dir();
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;

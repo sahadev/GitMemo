@@ -50,7 +50,13 @@ pub fn write_sync_log(operation: &str, ok: bool, message: &str, detail: Option<&
 }
 
 #[tauri::command]
-pub fn get_sync_logs() -> Result<Vec<SyncLogEntry>, String> {
+pub async fn get_sync_logs() -> Result<Vec<SyncLogEntry>, String> {
+    tokio::task::spawn_blocking(move || get_sync_logs_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_sync_logs_sync() -> Result<Vec<SyncLogEntry>, String> {
     let dir = sync_log_dir();
     if !dir.exists() {
         return Ok(vec![]);
@@ -84,7 +90,13 @@ pub fn get_sync_logs() -> Result<Vec<SyncLogEntry>, String> {
 }
 
 #[tauri::command]
-pub fn clear_sync_logs() -> Result<String, String> {
+pub async fn clear_sync_logs() -> Result<String, String> {
+    tokio::task::spawn_blocking(move || clear_sync_logs_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn clear_sync_logs_sync() -> Result<String, String> {
     let dir = sync_log_dir();
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;

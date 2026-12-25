@@ -10,32 +10,12 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::Read;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant, SystemTime};
+use std::sync::OnceLock;
+use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
-
-static LAST_FOLDER_SYNC: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
-
-/// Avoid rescanning the whole folder through SQLite on every pagination request.
-/// The OS file watcher and write paths update the index incrementally; this only
-/// acts as a safety net for missed events.
-fn should_sync_index_folder(folder: &str) -> bool {
-    const MIN_SYNC_INTERVAL: Duration = Duration::from_millis(1500);
-    let now = Instant::now();
-    let cache = LAST_FOLDER_SYNC.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut guard = cache.lock().unwrap_or_else(|err| err.into_inner());
-    match guard.get(folder) {
-        Some(last) if now.duration_since(*last) < MIN_SYNC_INTERVAL => false,
-        _ => {
-            guard.insert(folder.to_string(), now);
-            true
-        }
-    }
-}
 
 /// Content folders that the frontend watches for changes.
 const CONTENT_FOLDERS: &[&str] = &[
@@ -70,38 +50,29 @@ fn sync_dir() -> PathBuf {
 }
 
 fn refresh_index(dir: &Path) {
-    let db_path = dir.join(".metadata").join("index.db");
-    if let Ok(conn) = database::open_or_create(&db_path) {
-        let _ = database::build_index(&conn, dir);
+    if !super::index_service::rebuild_blocking(dir, Duration::from_secs(60)) {
+        log::warn!("Timed out waiting for index rebuild in {}", dir.display());
     }
 }
 
-fn try_refresh_index_file(dir: &Path, rel_path: &str) -> Result<(), String> {
-    let db_path = dir.join(".metadata").join("index.db");
-    let conn = database::open_or_create(&db_path).map_err(|err| err.to_string())?;
-    database::index_relative_file(&conn, dir, rel_path).map_err(|err| err.to_string())?;
-    Ok(())
-}
-
 fn refresh_index_file(dir: &Path, rel_path: &str) {
-    if let Err(err) = try_refresh_index_file(dir, rel_path) {
-        log::warn!("Failed to refresh index for '{}': {}", rel_path, err);
+    if !super::index_service::index_file_blocking(dir, rel_path, Duration::from_secs(5)) {
+        log::warn!("Timed out queueing index update for '{}'", rel_path);
     }
 }
 
 fn bg_refresh_index_file(dir: PathBuf, rel_path: String) {
-    std::thread::spawn(move || refresh_index_file(&dir, &rel_path));
+    super::index_service::enqueue_index_file(dir, rel_path);
 }
 
 fn remove_index_file(dir: &Path, rel_path: &str) {
-    let db_path = dir.join(".metadata").join("index.db");
-    if let Ok(conn) = database::open_or_create(&db_path) {
-        let _ = database::remove_relative_file(&conn, dir, rel_path);
+    if !super::index_service::remove_file_blocking(dir, rel_path, Duration::from_secs(5)) {
+        log::warn!("Timed out queueing index removal for '{}'", rel_path);
     }
 }
 
 fn bg_remove_index_file(dir: PathBuf, rel_path: String) {
-    std::thread::spawn(move || remove_index_file(&dir, &rel_path));
+    super::index_service::enqueue_remove_file(dir, rel_path);
 }
 
 fn local_note_timestamp(now: &chrono::DateTime<chrono::Local>) -> String {
@@ -275,13 +246,12 @@ fn is_safe_dashboard_quick_note_path(path: &str) -> bool {
 }
 
 fn remove_index_files(dir: &Path, rel_paths: &[String]) {
-    let db_path = dir.join(".metadata").join("index.db");
-    if let Ok(conn) = database::open_or_create(&db_path) {
-        for rel_path in rel_paths {
-            let _ = database::remove_relative_file(&conn, dir, rel_path);
-        }
+    for rel_path in rel_paths {
+        index_service::enqueue_remove_file(dir, rel_path.clone());
     }
 }
+
+use super::index_service;
 
 #[derive(Debug, Serialize)]
 pub struct NoteResult {
@@ -1241,7 +1211,13 @@ pub async fn save_image_to_local(
 
 /// Absolute path to a file under the GitMemo sync directory (for copy / display).
 #[tauri::command]
-pub fn resolve_sync_path(rel_path: String) -> Result<String, String> {
+pub async fn resolve_sync_path(rel_path: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || resolve_sync_path_sync(rel_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn resolve_sync_path_sync(rel_path: String) -> Result<String, String> {
     let base = sync_dir();
     let base = base.canonicalize().map_err(|e| e.to_string())?;
     let rel = rel_path.trim().trim_start_matches('/');
@@ -1382,11 +1358,16 @@ fn list_files_page_from_index(
     clip_kind_filter: ClipKindFilter,
 ) -> Result<FilePage, String> {
     let db_path = dir.join(".metadata").join("index.db");
-    let conn = database::open_or_create(&db_path).map_err(|e| e.to_string())?;
+    let conn = match database::open_existing(&db_path) {
+        Ok(conn) => conn,
+        Err(err) => {
+            index_service::enqueue_rebuild(dir.to_path_buf());
+            return Err(err.to_string());
+        }
+    };
     if !database::index_is_ready(&conn).map_err(|e| e.to_string())? {
-        database::build_index(&conn, &dir).map_err(|e| e.to_string())?;
-    } else if should_sync_index_folder(folder) {
-        database::sync_index_folder(&conn, &dir, folder).map_err(|e| e.to_string())?;
+        index_service::enqueue_rebuild(dir.to_path_buf());
+        return Err("Search index is not ready".into());
     }
     let clip_kind = if should_filter_clip_kind(folder, clip_kind_filter) {
         Some(match clip_kind_filter {
@@ -1434,7 +1415,9 @@ fn list_files_page_from_index(
         .collect();
 
     if !missing_paths.is_empty() {
-        remove_index_files(dir, &missing_paths);
+        for rel_path in missing_paths {
+            index_service::enqueue_remove_file(dir.to_path_buf(), rel_path);
+        }
     }
 
     Ok(FilePage {
@@ -1444,6 +1427,27 @@ fn list_files_page_from_index(
         limit,
         has_more: end < total,
     })
+}
+
+#[tauri::command]
+pub async fn describe_file(file_path: String) -> Result<FileEntry, String> {
+    tokio::task::spawn_blocking(move || describe_file_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn describe_file_sync(file_path: String) -> Result<FileEntry, String> {
+    let dir = sync_dir();
+    let full_path = dir.join(&file_path);
+    let meta = full_path.metadata().map_err(|e| e.to_string())?;
+    Ok(build_file_entry(
+        &dir,
+        FileCandidate {
+            path: full_path,
+            modified_time: meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+            size: meta.len(),
+        },
+    ))
 }
 
 #[tauri::command]
@@ -2060,7 +2064,9 @@ pub async fn sync_external_plans() -> Result<PlanSyncResult, String> {
         }
         let result = sync_external_plans_to_gitmemo(&dir);
         if result.changed() {
-            refresh_index(&dir);
+            if !index_service::sync_folder_blocking(&dir, "plans", Duration::from_secs(30)) {
+                log::warn!("Timed out waiting for plans index sync");
+            }
             emit_files_changed_for_folders(&["plans"]);
         }
         Ok(result)

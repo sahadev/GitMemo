@@ -313,7 +313,13 @@ fn default_title(kind: SecretKind, content: &str) -> String {
 }
 
 #[tauri::command]
-pub fn get_vault_status() -> Result<VaultStatus, String> {
+pub async fn get_vault_status() -> Result<VaultStatus, String> {
+    tokio::task::spawn_blocking(move || get_vault_status_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_vault_status_sync() -> Result<VaultStatus, String> {
     let initialized = config_path().exists();
     Ok(VaultStatus {
         initialized,
@@ -323,7 +329,13 @@ pub fn get_vault_status() -> Result<VaultStatus, String> {
 }
 
 #[tauri::command]
-pub fn init_vault(password: String) -> Result<VaultStatus, String> {
+pub async fn init_vault(password: String) -> Result<VaultStatus, String> {
+    tokio::task::spawn_blocking(move || init_vault_sync(password))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn init_vault_sync(password: String) -> Result<VaultStatus, String> {
     if config_path().exists() {
         return Err("Vault is already initialized".into());
     }
@@ -338,11 +350,17 @@ pub fn init_vault(password: String) -> Result<VaultStatus, String> {
     let check = encrypt_payload(&key, b"gitmemo-vault-check")?;
     write_cipher_file(&check_path(), &check)?;
     set_current_key(key)?;
-    get_vault_status()
+    get_vault_status_sync()
 }
 
 #[tauri::command]
-pub fn unlock_vault(password: String) -> Result<VaultStatus, String> {
+pub async fn unlock_vault(password: String) -> Result<VaultStatus, String> {
+    tokio::task::spawn_blocking(move || unlock_vault_sync(password))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn unlock_vault_sync(password: String) -> Result<VaultStatus, String> {
     let config = load_config()?;
     let key = derive_key(&password, &config)?;
     let check = read_cipher_file(&check_path())?;
@@ -351,24 +369,42 @@ pub fn unlock_vault(password: String) -> Result<VaultStatus, String> {
         return Err("Vault password is incorrect".into());
     }
     set_current_key(key)?;
-    get_vault_status()
+    get_vault_status_sync()
 }
 
 #[tauri::command]
-pub fn lock_vault() -> Result<VaultStatus, String> {
+pub async fn lock_vault() -> Result<VaultStatus, String> {
+    tokio::task::spawn_blocking(move || lock_vault_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn lock_vault_sync() -> Result<VaultStatus, String> {
     *session_key()
         .lock()
         .map_err(|_| "Vault session lock failed".to_string())? = None;
-    get_vault_status()
+    get_vault_status_sync()
 }
 
 #[tauri::command]
-pub fn list_vault_entries() -> Result<Vec<VaultEntryMeta>, String> {
+pub async fn list_vault_entries() -> Result<Vec<VaultEntryMeta>, String> {
+    tokio::task::spawn_blocking(move || list_vault_entries_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn list_vault_entries_sync() -> Result<Vec<VaultEntryMeta>, String> {
     Ok(load_index().entries)
 }
 
 #[tauri::command]
-pub fn reveal_vault_entry(id: String) -> Result<VaultEntryDetail, String> {
+pub async fn reveal_vault_entry(id: String) -> Result<VaultEntryDetail, String> {
+    tokio::task::spawn_blocking(move || reveal_vault_entry_sync(id))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn reveal_vault_entry_sync(id: String) -> Result<VaultEntryDetail, String> {
     let key = current_key()?;
     let index = load_index();
     let meta = index
@@ -388,7 +424,13 @@ pub fn reveal_vault_entry(id: String) -> Result<VaultEntryDetail, String> {
 }
 
 #[tauri::command]
-pub fn delete_vault_entry(id: String) -> Result<String, String> {
+pub async fn delete_vault_entry(id: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || delete_vault_entry_sync(id))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_vault_entry_sync(id: String) -> Result<String, String> {
     current_key()?;
     let mut index = load_index();
     let before = index.entries.len();

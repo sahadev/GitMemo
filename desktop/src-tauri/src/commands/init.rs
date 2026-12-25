@@ -129,7 +129,13 @@ pub struct SshKeyScanResult {
 }
 
 #[tauri::command]
-pub fn scan_ssh_keys(git_url: String) -> Result<SshKeyScanResult, String> {
+pub async fn scan_ssh_keys(git_url: String) -> Result<SshKeyScanResult, String> {
+    tokio::task::spawn_blocking(move || scan_ssh_keys_sync(git_url))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn scan_ssh_keys_sync(git_url: String) -> Result<SshKeyScanResult, String> {
     let mut candidates = ssh::list_ssh_key_candidates(&git_url);
     if !candidates.iter().any(|candidate| candidate.recommended) {
         if let Some(candidate) = candidates.iter_mut().find(|candidate| !candidate.encrypted) {
@@ -149,7 +155,13 @@ pub fn scan_ssh_keys(git_url: String) -> Result<SshKeyScanResult, String> {
 }
 
 #[tauri::command]
-pub fn generate_ssh_key(git_url: String) -> Result<SshKeyCandidate, String> {
+pub async fn generate_ssh_key(git_url: String) -> Result<SshKeyCandidate, String> {
+    tokio::task::spawn_blocking(move || generate_ssh_key_sync(git_url))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn generate_ssh_key_sync(git_url: String) -> Result<SshKeyCandidate, String> {
     ssh::generate_key_candidate(&git_url).map_err(|e| e.to_string())
 }
 

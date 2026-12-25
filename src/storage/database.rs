@@ -81,6 +81,19 @@ pub fn open_or_create(db_path: &Path) -> Result<Connection> {
     open_or_create_unlocked(db_path)
 }
 
+/// Open an existing index for read-only queries without taking the write lock
+/// or running schema initialization. Used by desktop read paths after the
+/// single-writer index worker has created the database.
+pub fn open_existing(db_path: &Path) -> Result<Connection> {
+    if !db_path.exists() {
+        anyhow::bail!("Index database does not exist: {}", db_path.display());
+    }
+    let conn = Connection::open(db_path)?;
+    conn.busy_timeout(INDEX_BUSY_TIMEOUT)?;
+    conn.execute_batch("PRAGMA query_only = ON; PRAGMA temp_store = MEMORY;")?;
+    Ok(conn)
+}
+
 fn open_or_create_unlocked(db_path: &Path) -> Result<Connection> {
     if let Some(parent) = db_path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -945,6 +958,17 @@ pub fn recent_clip_paths(conn: &Connection, limit: usize) -> Result<Vec<String>>
     Ok(rows.filter_map(|row| row.ok()).collect())
 }
 
+/// Count indexed documents under one top-level folder.
+pub fn count_documents_in_folder(conn: &Connection, folder: &str) -> Result<usize> {
+    let folder_prefix = format!("{}/%", folder.trim_matches('/'));
+    let total: usize = conn.query_row(
+        "SELECT COUNT(*) FROM documents WHERE file_path LIKE ?1",
+        params![folder_prefix],
+        |row| row.get(0),
+    )?;
+    Ok(total)
+}
+
 #[allow(dead_code)]
 pub fn list_recent_documents(conn: &Connection, limit: usize) -> Result<Vec<RecentDocumentItem>> {
     let mut stmt = conn.prepare(
@@ -1636,6 +1660,45 @@ mod tests {
         assert!(page.items[0].file_path.ends_with("03-02-updated.md"));
         assert_eq!(page.items[0].activity_ts, expected_activity_ts);
         assert!(page.items[1].file_path.ends_with("03-01-old.md"));
+    }
+
+    #[test]
+    fn test_list_documents_page_with_clip_kind_filters_screenshots() {
+        let conn = in_memory_db();
+        index_file(
+            &conn,
+            "clips/2026-01-01/10-00-00-hello.md",
+            "clip",
+            "hello",
+            "hello body",
+            "2026-01-01",
+        )
+        .unwrap();
+        index_file(
+            &conn,
+            "clips/2026-01-01/10-01-00-screenshot.md",
+            "clip",
+            "screenshot",
+            "![screenshot](10-01-00-screenshot.png)",
+            "2026-01-01",
+        )
+        .unwrap();
+
+        let text_page =
+            list_documents_page_with_clip_kind(&conn, "clips", 0, 10, Some("text")).unwrap();
+        assert_eq!(text_page.total, 1);
+        assert_eq!(text_page.items[0].file_path, "clips/2026-01-01/10-00-00-hello.md");
+
+        let image_page =
+            list_documents_page_with_clip_kind(&conn, "clips", 0, 10, Some("image")).unwrap();
+        assert_eq!(image_page.total, 1);
+        assert_eq!(
+            image_page.items[0].file_path,
+            "clips/2026-01-01/10-01-00-screenshot.md"
+        );
+
+        let all_page = list_documents_page(&conn, "clips", 0, 10).unwrap();
+        assert_eq!(all_page.total, 2);
     }
 
     #[test]

@@ -62,6 +62,8 @@ export type { Theme } from "./hooks/useAppStore";
 
 type EditorRoot = "claude" | "cursor" | "anonymous";
 
+const MAX_MOUNTED_PAGES = 4;
+
 interface ExternalOpenTarget {
   kind: string;
   page: string | null;
@@ -99,7 +101,7 @@ function App() {
   const { isMobile, isDesktop } = usePlatformFlags();
   const { t } = useI18n();
   const [currentPage, setCurrentPage] = useState<Page>("dashboard");
-  const [visitedPages, setVisitedPages] = useState<Set<Page>>(() => new Set<Page>(["dashboard"]));
+  const [mountedPages, setMountedPages] = useState<Page[]>(["dashboard"]);
   const [focusTrigger, setFocusTrigger] = useState(0);
   const [searchEntryTrigger, setSearchEntryTrigger] = useState(0);
   const [sidebarFocused, setSidebarFocused] = useState(false);
@@ -149,11 +151,19 @@ function App() {
     void refreshCliStatus();
   }, [isDesktop, refreshCliStatus]);
 
-  // Lazy-mount: track visited pages so they stay mounted once opened
+  // Keep the current page plus a small LRU of recently used pages mounted.
+  // This preserves quick back-and-forth state without keeping every heavy page
+  // alive for the whole day.
   useEffect(() => {
-    setVisitedPages(prev => {
-      if (prev.has(currentPage)) return prev;
-      return new Set([...prev, currentPage]);
+    setMountedPages(prev => {
+      const next = prev.includes(currentPage)
+        ? [...prev.filter(page => page !== currentPage), currentPage]
+        : [...prev, currentPage];
+      const trimmed = next.length > MAX_MOUNTED_PAGES ? next.slice(next.length - MAX_MOUNTED_PAGES) : next;
+      if (trimmed.length === prev.length && trimmed.every((page, index) => page === prev[index])) {
+        return prev;
+      }
+      return trimmed;
     });
   }, [currentPage]);
 
@@ -528,18 +538,18 @@ function App() {
     <SetupWizard onComplete={handleSetupComplete} />
   ) : (
     <>
-      {visitedPages.has("dashboard") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "dashboard" ? "true" : "false"}><ErrorBoundary compact scope="仪表盘" resetKey={currentPage}><DashboardPage onNavigate={navigatePage} active={currentPage === "dashboard"} /></ErrorBoundary></div>}
-      {visitedPages.has("ai-records") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "ai-records" ? "true" : "false"}><ErrorBoundary compact scope="AI 记录" resetKey={currentPage}><AiRecordsPage active={currentPage === "ai-records"} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("ai-records", handler)} /></ErrorBoundary></div>}
-      {visitedPages.has("notes") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "notes" ? "true" : "false"}><ErrorBoundary compact scope="笔记" resetKey={currentPage}><NotesPage active={currentPage === "notes"} focusTrigger={focusTrigger} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("notes", handler)} /></ErrorBoundary></div>}
-      {visitedPages.has("clipboard") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "clipboard" ? "true" : "false"}><ErrorBoundary compact scope="剪贴板" resetKey={currentPage}><ClipboardPage active={currentPage === "clipboard"} onNavigate={navigatePage} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("clipboard", handler)} /></ErrorBoundary></div>}
-      {isDesktop && visitedPages.has("vault") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "vault" ? "true" : "false"}><ErrorBoundary compact scope="保险箱" resetKey={currentPage}><VaultPage active={currentPage === "vault"} /></ErrorBoundary></div>}
-      {visitedPages.has("favorites") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "favorites" ? "true" : "false"}><ErrorBoundary compact scope="收藏" resetKey={currentPage}><FavoritesPage active={currentPage === "favorites"} registerMobileBackHandler={(handler) => registerMobileBackHandler("favorites", handler)} /></ErrorBoundary></div>}
-      {isDesktop && visitedPages.has("claude-config") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "claude-config" ? "true" : "false"}><ErrorBoundary compact scope="AI 配置" resetKey={currentPage}><ClaudeConfigPage active={currentPage === "claude-config"} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} /></ErrorBoundary></div>}
-      {visitedPages.has("imports") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "imports" ? "true" : "false"}><ErrorBoundary compact scope="导入" resetKey={currentPage}><ImportsPage onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} active={currentPage === "imports"} registerMobileBackHandler={(handler) => registerMobileBackHandler("imports", handler)} /></ErrorBoundary></div>}
-      {isDesktop && visitedPages.has("editor-home") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "editor-home" ? "true" : "false"}><ErrorBoundary compact scope="本机目录" resetKey={currentPage}><EditorHomePage active={currentPage === "editor-home"} openTarget={editorOpenTarget} onOpenTargetConsumed={() => setEditorOpenTarget(null)} /></ErrorBoundary></div>}
-      {isDesktop && visitedPages.has("external-files") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "external-files" ? "true" : "false"}><ErrorBoundary compact scope="外部文件" resetKey={currentPage}><ExternalFilesPage active={currentPage === "external-files"} openTarget={externalFileOpenTarget} onOpenTargetConsumed={handleExternalFileTargetConsumed} onImportResult={handleExternalImportResult} /></ErrorBoundary></div>}
-      {visitedPages.has("search") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "search" ? "true" : "false"}><ErrorBoundary compact scope="搜索" resetKey={currentPage}><SearchPage active={currentPage === "search"} focusTrigger={focusTrigger} entryTrigger={searchEntryTrigger} openFilePath={openFilePath} onFileOpened={() => setOpenFilePath(null)} registerMobileBackHandler={(handler) => registerMobileBackHandler("search", handler)} /></ErrorBoundary></div>}
-      {visitedPages.has("settings") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "settings" ? "true" : "false"}><ErrorBoundary compact scope="设置" resetKey={currentPage}><SettingsPage onNavigate={navigatePage} active={currentPage === "settings"} registerMobileBackHandler={(handler) => registerMobileBackHandler("settings", handler)} /></ErrorBoundary></div>}
+      {mountedPages.includes("dashboard") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "dashboard" ? "true" : "false"}><ErrorBoundary compact scope="仪表盘" resetKey={currentPage}><DashboardPage onNavigate={navigatePage} active={currentPage === "dashboard"} /></ErrorBoundary></div>}
+      {mountedPages.includes("ai-records") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "ai-records" ? "true" : "false"}><ErrorBoundary compact scope="AI 记录" resetKey={currentPage}><AiRecordsPage active={currentPage === "ai-records"} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("ai-records", handler)} /></ErrorBoundary></div>}
+      {mountedPages.includes("notes") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "notes" ? "true" : "false"}><ErrorBoundary compact scope="笔记" resetKey={currentPage}><NotesPage active={currentPage === "notes"} focusTrigger={focusTrigger} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("notes", handler)} /></ErrorBoundary></div>}
+      {mountedPages.includes("clipboard") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "clipboard" ? "true" : "false"}><ErrorBoundary compact scope="剪贴板" resetKey={currentPage}><ClipboardPage active={currentPage === "clipboard"} onNavigate={navigatePage} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} registerMobileBackHandler={(handler) => registerMobileBackHandler("clipboard", handler)} /></ErrorBoundary></div>}
+      {isDesktop && mountedPages.includes("vault") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "vault" ? "true" : "false"}><ErrorBoundary compact scope="保险箱" resetKey={currentPage}><VaultPage active={currentPage === "vault"} /></ErrorBoundary></div>}
+      {mountedPages.includes("favorites") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "favorites" ? "true" : "false"}><ErrorBoundary compact scope="收藏" resetKey={currentPage}><FavoritesPage active={currentPage === "favorites"} registerMobileBackHandler={(handler) => registerMobileBackHandler("favorites", handler)} /></ErrorBoundary></div>}
+      {isDesktop && mountedPages.includes("claude-config") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "claude-config" ? "true" : "false"}><ErrorBoundary compact scope="AI 配置" resetKey={currentPage}><ClaudeConfigPage active={currentPage === "claude-config"} onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} /></ErrorBoundary></div>}
+      {mountedPages.includes("imports") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "imports" ? "true" : "false"}><ErrorBoundary compact scope="导入" resetKey={currentPage}><ImportsPage onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} active={currentPage === "imports"} registerMobileBackHandler={(handler) => registerMobileBackHandler("imports", handler)} /></ErrorBoundary></div>}
+      {isDesktop && mountedPages.includes("editor-home") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "editor-home" ? "true" : "false"}><ErrorBoundary compact scope="本机目录" resetKey={currentPage}><EditorHomePage active={currentPage === "editor-home"} openTarget={editorOpenTarget} onOpenTargetConsumed={() => setEditorOpenTarget(null)} /></ErrorBoundary></div>}
+      {isDesktop && mountedPages.includes("external-files") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "external-files" ? "true" : "false"}><ErrorBoundary compact scope="外部文件" resetKey={currentPage}><ExternalFilesPage active={currentPage === "external-files"} openTarget={externalFileOpenTarget} onOpenTargetConsumed={handleExternalFileTargetConsumed} onImportResult={handleExternalImportResult} /></ErrorBoundary></div>}
+      {mountedPages.includes("search") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "search" ? "true" : "false"}><ErrorBoundary compact scope="搜索" resetKey={currentPage}><SearchPage active={currentPage === "search"} focusTrigger={focusTrigger} entryTrigger={searchEntryTrigger} openFilePath={openFilePath} onFileOpened={() => setOpenFilePath(null)} registerMobileBackHandler={(handler) => registerMobileBackHandler("search", handler)} /></ErrorBoundary></div>}
+      {mountedPages.includes("settings") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "settings" ? "true" : "false"}><ErrorBoundary compact scope="设置" resetKey={currentPage}><SettingsPage onNavigate={navigatePage} active={currentPage === "settings"} registerMobileBackHandler={(handler) => registerMobileBackHandler("settings", handler)} /></ErrorBoundary></div>}
     </>
   );
 

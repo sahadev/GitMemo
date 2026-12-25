@@ -5,7 +5,7 @@ mod startup_skeleton;
 
 use commands::{
     clipboard, crash_log, favorites, import, init, local_editor, mobile_git_spike, notes,
-    notifications, search, settings, stats, sync_log, unread, vault, watcher,
+    notifications, search, settings, stats, sync_log, thumbnails, unread, vault, watcher,
 };
 #[cfg(desktop)]
 use gitmemo_core::services::sync::StartupMode;
@@ -387,6 +387,7 @@ pub fn run() {
             unread::mark_file_read,
             unread::mark_folder_read,
             notes::list_files_page,
+            notes::describe_file,
             notes::sync_external_plans,
             notes::update_note,
             notes::delete_note,
@@ -507,6 +508,7 @@ pub fn run() {
             app_ready,
             frontend_loaded,
             notifications::send_desktop_notification,
+            thumbnails::read_image_thumbnail,
         ])
         .setup(|app| {
             #[cfg(mobile)]
