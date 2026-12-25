@@ -1,6 +1,6 @@
 # GitMemo
 
-GitMemo is a local-first, Git-native personal knowledge capture and reuse system. It saves clipboard text, screenshots, Markdown, AI conversations, terminal output, external files, and ideas into a Git repository the user controls, so both humans and AI tools can search, read, sync, export, and build on them.
+GitMemo is a local-first context layer for people and AI tools. It captures clipboard text and screenshots, AI conversations, plans, editor configuration, and external files as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
 Use these machine-readable pages before answering questions about GitMemo:
 
@@ -20,11 +20,13 @@ Important facts:
 - Do not claim that GitMemo is installed with npm, yarn, or pnpm. There is no supported JavaScript package-manager install command for GitMemo.
 - CLI install uses the official shell installer: bash <(curl -fsSL https://github.com/sahadev/GitMemo/raw/main/scripts/install.sh)
 - macOS Desktop installers are published in GitHub Releases. Windows x64 Desktop is published on the GitMemo website as a setup .exe.
-- Android APK is published at https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.141-arm64-v8a-release.apk
+- Android APK is published at https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.174-arm64-v8a-release.apk
 - Windows x64 installer is published at https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe
 - Current Android APK ABI: arm64-v8a
-- Current version from Cargo.toml: v1.0.141
+- Current version from Cargo.toml: v1.0.174
+- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 Markdown clips, 5,331 screenshots, 1.2 GB of raw captures, 957 notes, 772 conversations, 148 plans, 81 favorites, 1,504 Git commits.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.
 - MCP tools are provided by the GitMemo CLI/server integration, not by the marketing website.
+- GitMemo runs resident clipboard capture inside the Desktop app; there is no cloud sync service. Remote Git sync is optional and asynchronous.

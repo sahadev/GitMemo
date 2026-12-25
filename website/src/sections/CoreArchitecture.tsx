@@ -1,4 +1,4 @@
-import { Bot, GitBranch, MonitorSmartphone } from 'lucide-react'
+import { Bot, Clipboard, GitBranch } from 'lucide-react'
 import FadeIn from '../components/FadeIn'
 import { useI18n } from '../i18n/useI18n'
 
@@ -12,7 +12,7 @@ export default function CoreArchitecture() {
   const { t } = useI18n()
 
   const points = [
-    { icon: <MonitorSmartphone size={18} />, labelKey: 'core.point.clients' },
+    { icon: <Clipboard size={18} />, labelKey: 'core.point.clients' },
     { icon: <Bot size={18} />, labelKey: 'core.point.ai' },
     { icon: <GitBranch size={18} />, labelKey: 'core.point.git' },
   ]

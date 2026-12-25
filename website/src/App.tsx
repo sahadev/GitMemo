@@ -1,6 +1,7 @@
 import './index.css'
 import TopNav from './sections/TopNav'
 import Hero from './sections/Hero'
+import RealCase from './sections/RealCase'
 import WhyAiEra from './sections/WhyAiEra'
 import ScenarioShowcase from './sections/ScenarioShowcase'
 import CoreArchitecture from './sections/CoreArchitecture'
@@ -19,12 +20,13 @@ function App() {
     <div className="min-h-screen">
       <TopNav />
       <Hero />
-      <ScenarioShowcase />
+      <RealCase />
       <CoreArchitecture />
-      <Features />
-      <CapabilityMatrix />
+      <ScenarioShowcase />
       <WhyAiEra />
+      <Features />
       <HowItWorks />
+      <CapabilityMatrix />
       <DesktopApp />
       <MobileApp />
       <Comparison />

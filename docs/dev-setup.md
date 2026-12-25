@@ -124,7 +124,7 @@ gitmemo/
 name = "gitmemo"
 version = "0.1.0"
 edition = "2021"
-description = "Local-first Git-native personal knowledge capture and reuse system"
+description = "Local-first context layer with resident capture, a Git-backed context repository, and retrieval for people and AI tools"
 license = "MIT"
 repository = "https://github.com/sahadev/GitMemo"
 

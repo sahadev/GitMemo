@@ -6,86 +6,64 @@
 
 [English](README.md) | [中文](README_CN.md)
 
-## 简介
+> **本地常驻，Git 持有，让你和 AI 都能记住。**
 
-> **把临时信息变成可搜索、可同步、可复用的长期知识。**
+GitMemo 是一个本地常驻、Git 持有、人与 AI 共用的个人上下文层。它在本机安静运行，把容易丢失的工作上下文保存为纯文本与资产，放进你自己控制的 Git 仓库，并通过 Desktop、CLI 和 MCP 让这些内容可检索、可复用。
 
-GitMemo 是一个本地优先、Git 原生的个人知识捕获与复用系统。它把剪贴板、截图、Markdown、AI 对话、终端输出、外部文件和灵感记录统一保存到用户自己控制的 Git 仓库中，让人和 AI 都能搜索、阅读、同步、导出和二次创作。已支持的 AI 工作偏好和编辑器上下文，例如全局 `CLAUDE.md`、Claude memory/skills、Cursor rules/skills，也可以进入同一个知识仓库并由 Git 管理。
+工作上下文散落在太多短暂的地方：剪贴板、截图、AI 聊天窗口、终端滚动区、编辑器规则、项目计划和下载目录。GitMemo 给这些材料一个长期可查的位置，用任何文本编辑器都能打开，也同时服务于你自己和你的 AI 工具。
 
-它提供 CLI 和 Desktop 两种使用形态，并以本地优先的方式服务 Claude Code、Cursor、Codex 和 OpenCode 用户。
+产品由三层组成：
 
-## 为什么 GitMemo 在 AI 时代成立
+1. **采集层**：剪贴板文本与截图、AI 会话、计划、编辑器配置、外部文件和快记。
+2. **记忆与检索层**：本地 SQLite FTS5 索引、全文搜索、CLI 与 MCP Server，让 AI 工具可以读写同一份上下文。
+3. **整理与所有权层**：Desktop 是控制台，用来查看采集状态、筛选、收藏、把原始捕获整理成笔记或计划、管理隐私，以及按需通过 Git 同步。
 
-传统笔记产品主要承接人主动写下来的内容；AI 时代的高价值知识，还会持续来自 AI 对话、编程助手、终端、浏览器、剪贴板、截图、外部文件和临时灵感。很多内容只在当下有窗口期，如果没有立刻进入长期介质，很快就会散落或丢失。
+## 一台真实机器，九个月之后
 
-GitMemo 成立的原因，是这些临时来源需要一个长期、可迁移、由用户自己控制的归宿。它先把这些材料捕获下来，再以普通文件保存到用户自己的 Git 仓库中，让它们可以被搜索、同步、导出和复用。
+以下是作者本机在 2026-12-25 17:28 (+08:00) 的真实快照，开启了 Desktop 剪贴板监听：
 
-这也改变了知识库的角色：它不再只是给人翻看的旧笔记，而是人和 AI 都能重新读取的上下文层。之后继续工作时，可以基于已经保存的事实、决策、终端回答、分支摘要和文档继续推进，不必每次重新回忆和解释背景。
+| 项目 | 数据 |
+|------|------|
+| 剪贴板捕获 | 15,664 个 Markdown clip + 5,331 张截图（共 21,044 个文件，1.2 GB） |
+| 笔记 | 957 个 Markdown 文件 |
+| AI 对话 | 772 |
+| 计划 | 148 |
+| 收藏 | 81 |
+| 编辑器 AI 配置 | Claude 585 个文件，Cursor 422 个文件 |
+| Git 提交 | 1,504 次 |
 
-## 特性
+2026-03 到 2026-12 每月新增剪辑：182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320。
 
-- **Git 原生的知识捕获** — 剪贴板、截图、Markdown、AI 对话、终端输出、外部文件和灵感记录汇入同一目录，由 Git 管理；远程同步始终可选
-- **面向已支持 AI 工具的对话捕获** — Claude Code 和 Cursor 使用规则、技能、hooks 与 MCP；Codex 会话通过 `gitmemo capture` 从本机原生日志导入；OpenCode 通过 `/save` 或 MCP 按需保存
-- **搜索与复用** — 通过 CLI、Desktop 或 MCP 搜索已保存内容，而不是让它们淹没在聊天记录里
-- **项目现场，随时归档** — 让 MetaBot、Claude、Codex 或 Cursor 把当前分支、任务目标、实现进度、风险和下一步计划保存到 GitMemo；以后换工具、换设备、换时间继续工作时，直接读取上下文，不再从零回忆
-- **AI 偏好与配置同步** — 把用户自己写下的 AI 工作规则、全局 `CLAUDE.md`、Claude memory/skills、Cursor rules/skills 和相关 MCP 配置纳入搜索、版本管理和多端同步
-- **多编辑器** — 同时支持 Claude Code、Cursor、Codex 与 OpenCode
-- **笔记功能** — 便签和手册，一行命令创建
-- **剪贴板捕获** — Desktop 可在启用后本地监控并捕获剪贴板中的文本和图片
-- **编辑器捕获链路无需常驻同步守护进程** — 对话保存依赖编辑器原生 hooks / 集成或本机会话日志，而不是额外的同步服务
-- **数据主权** — 内容在你自己的 Git 仓库中，完全可控；本地索引等辅助数据见 [Data & storage statement（数据与存储声明）](docs/DATA-STATEMENT.md)
+这组比例很重要：绝大多数文件是被动采集的原始上下文，笔记和收藏只占很小的比例。GitMemo 就是为这种形态设计的：常驻采集保存原始上下文，Desktop、搜索和 MCP 让这些内容不必手动归档也能被找到和复用。
 
-## 环境与依赖
+## 安装
 
-- **本机 Git**：用于在同步目录初始化仓库、`commit` / `push` 等；**不强制**配置远程（可长期纯本地，需要把内容同步到另一台电脑或云端仓库时再配远程即可）。
-- **Claude Code / Cursor / Codex / OpenCode**：**不是**安装 GitMemo 的前置门槛。只有当你希望接入对话捕获、Hook、MCP 或 Codex 日志导入时，再在 `gitmemo init` 里接入 **至少其一**；Codex 支持读取既有 `~/.codex` 日志，不修改 Codex 配置，也不会安装 Codex `/save` 技能。OpenCode 会接入规则、`/save` 命令、会话摘要技能和 MCP，但不会自动捕获对话。也可先只用 CLI 记笔记与手动同步，之后再补 `init`。
-- **远程 Git 托管**（GitHub / GitLab / Gitee / 自建）：**始终可选**。
+### GitMemo Desktop（macOS 与 Windows）
 
-## 社群交流
+1. 从 [GitMemo 下载页](https://gitmemo.kakacut.cn/#downloads) 或 GitHub Releases 下载安装包。
+2. **macOS** 使用 `.dmg`（或 `.app.tar.gz`）；**Windows** 使用 x64 安装包 `.exe`。当前 Windows 安装包未签名，SmartScreen 可能给出提示。
+3. 在应用内完成初始化，或先安装 CLI 并运行 `gitmemo init`。
 
-扫码加入 GitMemo 微信讨论群，获取产品更新、分享使用工作流，也可以交流问题。
+> macOS 版本已签名；如果系统仍然拦截启动，请按环境问题反馈。
+> Linux 桌面安装包暂未发布，可以使用 CLI。
 
-![GitMemo 微信讨论群二维码](docs/assets/gitmemo-group.png)
-
-## 快速开始
-
-### 安装
-
-#### GitMemo Desktop（macOS / Windows）— 图形界面优先
-
-1. **下载**：选择与你设备匹配的 **桌面端**安装包：
-   - **macOS**：优先选 **`.dmg`**（拖拽安装到「应用程序」），或 **`.app.tar.gz`**（解压后得到 `.app`，具体文件名随版本变化，认准 **desktop / GitMemo** 相关资源即可）。
-   - **Windows**：从 **[GitMemo 下载页](https://gitmemo.kakacut.cn/#downloads)** 下载 x64 **`.exe`** 安装程序。
-   - **Linux**：当前仓库 **不提供** Desktop 安装包；请使用下方 **CLI 安装**。
-2. **首次设置**：先完成一次初始化——**可在 GitMemo Desktop 里按界面引导完成**；若你更习惯终端，也可安装下方 **CLI** 后执行 **`gitmemo init`**。完成后会生成 `~/.gitmemo` 并可选接入 Claude / Cursor 或启用 Codex 日志捕获。之后日常可**主要用 Desktop** 做浏览、搜索与剪贴板。
-
-> **macOS Desktop 说明**：当前发布的 Desktop 安装包已经完成签名，正常情况下直接通过发布页提供的 `.dmg` 或 `.app.tar.gz` 安装即可。若你的机器仍然拦截启动，应视为少数环境相关异常，而不是标准安装流程的一部分。
-> **Windows Desktop 说明**：当前 Windows x64 安装包暂未签名，可能触发 Windows SmartScreen 的“未知发布者”提示；请从 GitMemo 官方下载页获取，并只在确认来源可信时继续安装。
-
-#### CLI 安装（macOS / Linux）
-
-macOS / Linux 可使用一键安装脚本（同时包含 `gitmemo` CLI，并可在脚本流程中安装/更新相关组件）：
+### CLI 安装（macOS 与 Linux）
 
 ```bash
-# 一键安装（自动检测平台）
 bash <(curl -fsSL https://github.com/sahadev/GitMemo/raw/main/scripts/install.sh)
 ```
 
 <details>
-<summary>手动下载 CLI / 从源码编译</summary>
+<summary>手动下载 / 从源码构建</summary>
 
-从 [Releases · Latest](https://github.com/sahadev/GitMemo/releases/latest) 的 **Assets** 中下载对应平台的 **CLI** 二进制（如 `gitmemo-macos-aarch64` 或 `gitmemo-linux-x86_64`）。
-
-macOS / Linux：
+从 [GitHub Releases](https://github.com/sahadev/GitMemo/releases/latest) 下载对应平台的 CLI 二进制（`gitmemo-macos-aarch64`、`gitmemo-macos-x86_64`、`gitmemo-linux-x86_64`、`gitmemo-linux-aarch64`），然后：
 
 ```bash
 chmod +x gitmemo-macos-aarch64
 sudo mv gitmemo-macos-aarch64 /usr/local/bin/gitmemo
 ```
 
-Windows：目前请通过 Cargo 从源码构建。
-
-或从源码编译（需要 Rust 工具链）：
+或者从源码构建：
 
 ```bash
 git clone https://github.com/sahadev/GitMemo.git
@@ -95,208 +73,139 @@ cargo install --path .
 
 </details>
 
-### 初始化
+## 初始化
 
 ```bash
-# 全新开始 — 交互式选择编辑器（Claude Code / Cursor / Codex / OpenCode / 全部安装）
+# 交互式初始化：选择 Claude Code / Cursor / Codex / OpenCode / 全部
 gitmemo init
 
-# 或直接指定编辑器
-gitmemo init --editor claude    # 仅 Claude Code
-gitmemo init --editor cursor    # 仅 Cursor
-gitmemo init --editor codex     # 仅 Codex 日志捕获
-gitmemo init --editor opencode  # 仅 OpenCode
-gitmemo init --editor all       # 全部支持的编辑器
+# 或直接指定
+gitmemo init --editor claude
+gitmemo init --editor cursor
+gitmemo init --editor codex
+gitmemo init --editor opencode
+gitmemo init --editor all
 
-# 指定语言（默认英文）
-gitmemo init --lang zh          # 中文界面
-gitmemo init --lang en          # 英文界面
-
-# 链接到已有的本地 Git 仓库
+# 语言与存储路径
+gitmemo init --lang zh
+gitmemo init --lang en
 gitmemo init --path /path/to/your/repo
 ```
 
-按提示选择编辑器、输入 Git 仓库地址（可直接回车跳过，使用纯本地模式）。如需远程同步，将生成的 SSH 公钥添加到仓库的 Deploy Keys 即可。
+按提示选择编辑器、填写 Git 远程地址或跳过进入纯本地模式；使用远程仓库时，把生成的 SSH 公钥加入仓库的 Deploy Keys。
 
-### 完成初始化后
+## Desktop 是采集控制台
 
-完成初始化后，对话、笔记和其他已支持来源会随工作流进入同步目录并写入 Git。在 **Claude** 或 **Cursor** 里输入 **`/save`** 可主动保存当前会话（需在 `init` 时已接入对应编辑器）；自动保存也会在已支持工作流和你配置的规则下运行。在 **OpenCode** 里输入 **`/save`** 可保存当前会话（由 `init` 安装；OpenCode 对话不会自动捕获）。对 **Codex**，在一次 Codex 会话后运行 `gitmemo capture`，或使用 Desktop 的捕获入口；GitMemo 会读取 Codex 本机的 `~/.codex/history.jsonl` 与 session JSONL 文件。
+Desktop 与 CLI 读取同一个同步目录，通常是 `~/.gitmemo`。日常使用中，它负责查看采集了什么、搜索内容，以及整理值得长期保留的那一小部分：
 
-### Desktop 客户端
+- 仪表盘：采集状态、同步状态、最近上下文和快记
+- 剪贴板监听：捕获文本与截图，敏感内容自动脱敏，支持本地 Vault
+- 全文搜索：覆盖对话、笔记、剪贴板、计划、文件和配置
+- Markdown 阅读、编辑与 PDF 导出
+- 收藏与多选清理原始捕获
+- 快速粘贴窗口、全局快捷键、系统托盘和桌面通知
+- 自动导入 Claude Code 与 Cursor 的计划到 `plans/`
+- 当前桌面安装包面向 **macOS**（Apple Silicon + Intel）和 **Windows x64**
 
-**安装包下载**：见上文 **「安装」→「GitMemo Desktop（macOS / Windows）」**，或直接打开 **[GitMemo 下载页](https://gitmemo.kakacut.cn/#downloads)**。完成初始化后，打开 GitMemo Desktop，它会读取与 CLI 相同的同步目录（通常是 `~/.gitmemo`）。
+### 会采集什么
 
-- **仪表盘**：统计卡片、同步状态、最近动态 Feed、剪贴板监控指示器
-- **全文搜索**：跨对话、笔记、剪贴板、计划和配置搜索
-- **剪贴板监控**：支持文本和图片捕获，缩略图预览
-- **系统通知**：推送同步错误和剪贴板捕获
-- **Quick Paste**：浮窗命令面板和可配置全局快捷键
-- **系统托盘**：快捷操作（打开/同步/剪贴板/退出）
-- **诊断日志**：与「检查更新」相关的条目带 `[updater]` 前缀，写入应用日志文件 `gitmemo.log`（macOS 一般在 `~/Library/Logs/` 下与应用相关的目录中；其他平台使用各自的应用日志位置）
-- Claude Code 和 Cursor 生成的 plans 都会导入到 `plans/`
-- 当前桌面端安装包支持 **macOS**（Apple Silicon + Intel）和 **Windows x64**
-- Desktop 日常使用不必开着终端；**初始化可在应用内完成**，也可用 CLI 执行 `gitmemo init`。CLI 还便于在终端里用 `gitmemo note`、`sync` 等命令
+| 来源 | 存储位置 | 说明 |
+|------|----------|------|
+| 剪贴板文本 | `clips/YYYY-MM-DD/*.md` | 开启监听后自动捕获；短内容和重复内容会被过滤 |
+| 截图 / 剪贴板图片 | `clips/YYYY-MM-DD/*-screenshot.md` + `.png` | 截图默认留在本地，可在详情页选择同步 |
+| AI 对话 | `conversations/YYYY-MM/*.md` | 见下方编辑器接入说明 |
+| 笔记与手册 | `notes/manual/`、`notes/scratch/` | 人工整理内容 |
+| 计划 | `plans/` | 从 Claude Code / Cursor 的计划模式导入 |
+| AI 记忆与规则 | `claude-config/`、`cursor-config/` | 全局指令、记忆、skills、rules、MCP 配置与项目上下文 |
+| 导入文件 | `imports/` | 通过 Desktop 拖拽导入 |
 
-### 对话如何保存
+## 编辑器采集
 
-GitMemo 现在支持四种编辑器路径：
+- **Claude Code**：通过 `CLAUDE.md` 指令、PostToolUse Hook、`/save` skill、会话日志 skill 和 MCP Server 接入。会话可由 Hook 保存，也可以运行 `gitmemo capture`。
+- **Cursor**：通过全局 Cursor rule、`/save` skill、会话日志 skill、`cds_sync` MCP 工具和 MCP Server 接入。有对应 skill 时使用 `/save`。
+- **Codex**：以只读方式从本机 `~/.codex/history.jsonl` 和会话 JSONL 文件导入，使用 `gitmemo capture` 或 Desktop 的捕获操作。GitMemo 不向 Codex 注入配置，也不安装 `/save` skill。
+- **OpenCode**：在 `~/.config/opencode/AGENTS.md` 写入规则，安装 `/save` 命令和会话日志 skill，并注册 MCP。OpenCode 会话通过 `/save` 或 MCP 工具按需保存，不会自动导入。
 
-- **Claude Code**：GitMemo 注入指令、PostToolUse hook、`/save` 和 MCP。Claude 会话可由 hook 保存，也可由 `gitmemo capture` 从日志导入。
-- **Cursor**：GitMemo 使用 Cursor rules、skills 和 MCP 同步。安装保存技能后，可用 `/save` 主动保存。
-- **Codex**：GitMemo 不向 Codex 注入 hook 或 `/save` 技能。Codex 本身会把会话写入 `~/.codex` 本机日志；`gitmemo capture` 会把新增 Codex 会话导入到 `conversations/年-月/*.md`。
-- **OpenCode**：GitMemo 把规则写入 `~/.config/opencode/AGENTS.md`，在 `~/.config/opencode/commands/save.md` 安装 `/save`，安装会话摘要技能，并注册 MCP。OpenCode 对话不会自动导入；需要留存时用 `/save` 或 MCP 工具。
+想在不写入文件的情况下验证 Codex 捕获，可以在 Codex 会话后运行 `gitmemo capture --dry-run`。
 
-如需只验证 Codex 捕获而不写文件，可在使用 Codex 后运行 `gitmemo capture --dry-run`。
+### AI 偏好作为工作上下文
 
-### AI 使用偏好如何同步
+GitMemo 同步的是用户自己编写的偏好与上下文文件，不是模型隐藏的内部状态。例如全局 `CLAUDE.md`、Claude memory 与 skills、Cursor rules 与 skills、OpenCode 的 `AGENTS.md`/commands/skills、MCP 配置和项目记忆。它们进入上下文仓库后，会变得可搜索、有版本记录，并能用于未来的会话和设备。
 
-可以说 GitMemo 支持同步 AI 使用偏好，但更准确的表述是：GitMemo 同步的是用户写进已支持 AI 工具配置里的偏好与上下文文件，而不是模型内部不可见的状态。
-
-例如，全局 `CLAUDE.md` 里可能写着中文沟通偏好、飞书 MCP 使用方式、GitMemo 工作规则、Prisma 安全红线、代码修改后的提交/推送习惯等。这类用户自定义的 AI 工作偏好，可以和 Claude memory、skills、项目记忆、Cursor rules、Cursor skills、MCP 配置一起进入 `claude-config/` 与 `cursor-config/`。这些文件进入 GitMemo 仓库后，就可以被搜索、版本化、备份、跨设备同步，并在新机器或后续 AI 会话中重新作为上下文使用。
-
-### 验证是否生效
+## 验证是否工作
 
 ```bash
-# 快速测试 — 创建一条笔记
 gitmemo note "hello world"
-
-# 查看状态
 gitmemo status
 ```
 
-如果看到笔记文件和 git 提交记录，说明一切正常。
+看到笔记文件和新的 Git 提交，说明本地捕获与同步链路正常。
 
 ## 命令
 
 ```
 gitmemo init               # 初始化配置
 gitmemo status             # 查看配置与同步状态
-gitmemo sync               # 同步本地更改到 Git（commit + push）
+gitmemo sync               # 同步本地改动到 Git（commit + push）
 gitmemo remote             # 查看当前远程仓库
-gitmemo remote <url>       # 设置远程仓库（开启同步）
-gitmemo remote --remove    # 移除远程仓库（切换到纯本地模式）
+gitmemo remote <url>       # 设置远程仓库（启用同步）
+gitmemo remote --remove    # 移除远程仓库（切回纯本地）
 gitmemo branch             # 查看当前同步分支
-gitmemo branch main        # 切换同步分支为 "main"
-gitmemo note "记个笔记"     # 创建便签
-gitmemo manual "标题"       # 创建手册
+gitmemo branch main        # 切换同步分支到 "main"
+gitmemo note "quick note"  # 创建一条便签
+gitmemo manual "Title"     # 创建一篇手册
 gitmemo search "docker"    # 全文搜索对话和笔记
-gitmemo recent             # 最近的对话
-gitmemo capture            # 导入 Claude Code 和 Codex session 日志
-gitmemo stats              # 统计信息
-gitmemo unpushed           # 查看未推送的提交
+gitmemo recent             # 列出最近的对话
+gitmemo capture            # 导入 Claude Code 与 Codex 会话日志
+gitmemo stats              # 查看统计信息
+gitmemo unpushed           # 查看未推送提交
 gitmemo reindex            # 重建搜索索引
 gitmemo uninstall          # 移除配置（保留数据）
 ```
+
+## MCP 与 AI 工具
+
+GitMemo MCP Server 让兼容的 AI 工具搜索历史、列出最近条目、读取文件、创建便签或手册、查看统计并触发同步。MCP 属于 CLI/服务端集成，不在官网里运行。工具名和传输方式见 [docs/technical-architecture.md](docs/technical-architecture.md) 以及 `/llms.txt` 生成的机器可读文档。
 
 ## 数据结构
 
 ```
 ~/.gitmemo/
-├── conversations/          # 自动记录的 AI 对话；可选问答摘要（同为年-月子目录）
-│   └── 2026-03/
-│       └── 03-25-rust-async.md
+├── conversations/          # 捕获的 AI 对话与问答摘要
+│   └── YYYY-MM/
 ├── notes/
-│   ├── manual/             # 手册 & 调研文档
-│   └── scratch/            # 便签
-├── clips/                  # 自动捕获的剪贴板内容
-│   └── 2026-03-25/
-├── plans/                  # Plan Mode 的实施方案
-├── imports/                # 拖拽导入的文件
-├── claude-config/          # 与 Claude 同步的配置与记忆等
-│   ├── CLAUDE.md           # 全局 Claude 指令
-│   ├── memory/             # Claude 的自动记忆
-│   ├── skills/             # 自定义技能
-│   ├── root-docs/           # Claude 根目录下的 Markdown 文档
-│   └── projects/           # 项目级记忆
-├── cursor-config/          # 与 Cursor 同步的 rules、skills、MCP 配置和文档
-│   ├── rules/              # Cursor rules（.mdc）
-│   ├── skills/             # Cursor skills
-│   ├── root-docs/           # Cursor 根目录下的 Markdown 文档
-│   ├── projects/           # 项目级 docs、references、specs
-│   └── mcp.json            # 已存在时同步的 Cursor MCP 配置
-└── .metadata/              # 搜索索引（不同步）
+│   ├── manual/             # 长期手册、调研与设计文档
+│   ├── scratch/            # 快速便签
+│   └── daily/
+├── clips/                  # 原始剪贴板捕获
+│   └── YYYY-MM-DD/
+├── plans/                  # 执行计划
+├── imports/                # 导入的文件
+├── favorites/              # 收藏记录
+├── claude-config/          # Claude 指令、记忆、skills、项目上下文
+├── cursor-config/          # Cursor rules、skills、MCP 配置、项目文档
+├── vault/                  # 本地敏感剪贴板条目（不同步）
+└── .metadata/              # 本地配置、索引、缩略图（不同步）
 ```
 
-主体知识内容为纯 Markdown 等文本，可用任意编辑器打开；`.metadata/` 为本地配置与搜索索引，详见 **[Data & storage statement（数据与存储声明）](docs/DATA-STATEMENT.md)**。卸载后 Git 中的用户内容仍保留在仓库内。
-
-## 自动捕获的内容
-
-GitMemo 可在已支持工作流中捕获并整理 **8 类知识产物**：
-
-| 类型 | 内容 | 存储位置 |
-|------|------|---------|
-| **对话记录** | 每轮 AI 对话 | `conversations/` |
-| **计划文件** | Plan Mode 的实施方案 | `plans/` |
-| **调研报告** | 竞品分析、技术选型调研 | `notes/manual/` |
-| **设计文档** | 架构设计、API 设计 | `notes/manual/` |
-| **剪贴板** | 文本片段、代码、URL（自动） | `clips/` |
-| **导入文件** | 拖拽导入 — Markdown、代码、PDF | `imports/` |
-| **AI 记忆** | Claude 的自动记忆和项目上下文 | `claude-config/memory/`、`claude-config/projects/` |
-| **AI 偏好与规则** | 全局 `CLAUDE.md`、Cursor rules、MCP 配置、自定义 skills | `claude-config/`、`cursor-config/` |
-
-无需手动复制，无需导出按钮，已支持来源可自动流入同步目录并由 Git 跟踪。
+内容文件都是普通 Markdown 与资产，可用任意编辑器打开。`.metadata/` 保存本地配置、可重建的 SQLite 搜索索引、缩略图缓存和其他本机辅助数据，详见 [数据与存储声明](docs/DATA-STATEMENT.md)。卸载应用后，已被 Git 跟踪的内容仍保留在仓库中。
 
 ## 支持的编辑器
 
-| 编辑器 | 捕获机制 | Git 同步 | MCP |
-|--------|---------|----------|-----|
-| **Claude Code** | `CLAUDE.md`、hooks、`/save`、原生日志 | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
-| **Cursor** | Cursor Rules（`.mdc`）与 skills | `cds_sync` MCP 工具 | `~/.cursor/mcp.json` |
-| **Codex** | `~/.codex` 下的本机原生日志 | `gitmemo capture` | — |
-| **OpenCode** | `~/.config/opencode/` 中的规则、`/save` 命令与会话摘要技能 | MCP 工具（`gitmemo`） | `~/.config/opencode/opencode.json` |
-
-## 工作原理
-
-对 Claude Code、Cursor 和 Codex 的对话捕获链路，GitMemo 不依赖额外的同步守护进程，而是使用各自工具的原生机制：能接 hook/rules/MCP 的地方直接接入，Codex 则读取本机会话日志。
-
-**OpenCode：** 只做配置接入，不做对话捕获。GitMemo 把规则写进 `~/.config/opencode/AGENTS.md`，在 `~/.config/opencode/commands/save.md` 安装 `/save` 命令，在 `~/.config/opencode/skills/gitmemo-session-log` 安装会话摘要技能，并在 `~/.config/opencode/opencode.json` 注册 MCP 服务。OpenCode 会扫描 `~/.claude/skills`，但不会把 skill 暴露成斜杠命令，所以 `/save` 需要单独安装。OpenCode 里的对话不会导入 `conversations/`，需要留存的内容用 `/save` 或 MCP 工具写入。
-
-**Claude Code：**
-
-| 注入点 | 作用 |
-|--------|------|
-| `CLAUDE.md` 指令 | 让 Claude 每次对话后自动保存为 Markdown |
-| `settings.json` Hook | 文件写入后自动 `git commit && git push` |
-| `~/.claude/skills/save` | `/save` 技能，便于显式触发「保存会话」 |
-| `~/.claude/skills/gitmemo-session-log` | 与 Cursor 相同：有实质内容的问答摘要写入 `<同步目录>/conversations/年-月/`（与自动会话同规则） |
-| MCP Server | 让 Claude 能搜索历史对话、创建笔记 |
-
-**Cursor：**
-
-| 注入点 | 作用 |
-|--------|------|
-| `~/.cursor/rules/gitmemo.mdc` | 让 AI 每次对话后自动保存为 Markdown（`init` **始终**写入该全局规则，含 `alwaysApply: true`，与是否只选 Claude Code 无关）；对**成篇**产品规划/技术方案等，**同一轮内**主动写入 `<同步目录>/notes/manual/`，无需用户再说「保存」 |
-| `~/.cursor/skills/save` | 与 `/save` 技能说明，便于说「保存会话」时触发 |
-| `~/.cursor/skills/gitmemo-session-log` | 将有实质内容的问答摘要写入 `<同步目录>/conversations/年-月/`（与自动保存对话同一路径规则，不是当前项目仓库） |
-| `cds_sync` MCP 工具 | AI 保存文件后调用此工具触发 git 同步（仅当 `init` 时选择 Cursor 且未 `--no-mcp`） |
-| MCP Server | 让 AI 能搜索历史对话、创建笔记 |
-
-**Codex：**
-
-| 注入点 | 作用 |
-|--------|------|
-| `~/.codex/history.jsonl` | 发现有新活动的 Codex 会话 |
-| `~/.codex/sessions/年/月/日/*.jsonl` | 将用户和 assistant 消息转换为 GitMemo 会话 Markdown |
-| `gitmemo capture` | 与 Claude Code 日志一起导入 Codex 会话，并提交到 Git |
-| 不注入 Codex 配置 | Codex 支持只读 Codex 日志；GitMemo 不安装 Codex `/save` 技能 |
-
-**OpenCode：**
-
-| 注入点 | 作用 |
-|--------|------|
-| `~/.config/opencode/AGENTS.md` | 全局 GitMemo 规则，提示模型把成篇内容保存到同步仓库 |
-| `~/.config/opencode/commands/save.md` | 定义 `/save`；OpenCode 不会把 skill 暴露成斜杠命令，所以命令需要单独安装 |
-| `~/.config/opencode/skills/gitmemo-session-log` | 将有实质内容的问答摘要写入 `<同步目录>/conversations/年-月/` |
-| `~/.config/opencode/opencode.json` | 注册 GitMemo MCP Server，让 OpenCode 能搜索历史、创建笔记和同步 |
-| 不自动捕获对话 | OpenCode 会话不会自动导入；需要留存时用 `/save` 或 MCP 工具 |
+| 编辑器 | 采集方式 | Git 同步 | MCP |
+|--------|----------|----------|-----|
+| **Claude Code** | `CLAUDE.md`、hooks、`/save`、本机会话日志 | PostToolUse Hook + `gitmemo capture` | `~/.claude.json` |
+| **Cursor** | Cursor rules（`.mdc`）与 skills | `cds_sync` MCP 工具 | `~/.cursor/mcp.json` |
+| **Codex** | `~/.codex` 下的本机日志 | `gitmemo capture` | — |
+| **OpenCode** | `~/.config/opencode/` 下的规则、`/save`、会话日志 skill | MCP 工具（`gitmemo`） | `~/.config/opencode/opencode.json` |
 
 ## 卸载
 
 ```bash
-# 移除配置，保留数据
+# 移除注入的编辑器配置，保留内容
 gitmemo uninstall
 
-# 移除配置 + 删除所有数据
+# 移除配置并删除全部数据
 gitmemo uninstall --remove-data
 ```
 
@@ -310,29 +219,22 @@ cargo test
 cargo run --help
 ```
 
-## 特别贡献：语义逻辑建模
+桌面端架构约束见 [desktop/CLAUDE.md](desktop/CLAUDE.md)，定位与文案总纲见 [docs/POSITIONING.md](docs/POSITIONING.md)，系统设计见 [docs/technical-architecture.md](docs/technical-architecture.md)。
 
-[Semantic Logic Modeling Skill](https://github.com/sahadev/semantic-logic-modeling-skill) 对 GitMemo 的项目改造提供了特别贡献。它给出了一套可落地的方法，把复杂分支中的业务规则、UI 状态、编辑器接入判断、捕获流程和同步决策，拆成有名字的语义谓词、复合场景函数和受控结果函数。
+## 特别贡献
 
-这让 GitMemo 在几个方面明显受益：
-
-- **逻辑更接近业务语言** - 条件判断更多通过 `is...`、`has...`、`can...`、`should...`、`get...`、`resolve...` 等函数表达，而不是散落在组件里的长布尔表达式。
-- **React 表层更薄** - Desktop 页面和组件可以消费 `desktop/src/components/domain/**` 下的领域逻辑，让组件主要负责布局与交互。
-- **决策可以复用** - 剪贴板、Dashboard、文件工作区、AI 记录、初始化、设置和同步相关流程中的规则更容易沉淀为共享函数，减少重复判断。
-- **更适合 AI 继续协作** - 显式、纯粹、可组合的逻辑结构，让后续 agent 或贡献者在修改行为前，更容易看懂每个分支代表的真实含义。
-
-因此，GitMemo 的代码变得更语义化、更容易 review，也更容易扩展。复杂状态转换从分散的 UI 分支中被移到小而清晰的命名函数里，读代码时不再需要在脑中反复执行每一个条件，才能理解系统意图。
+[Semantic Logic Modeling Skill](https://github.com/sahadev/semantic-logic-modeling-skill) 为 GitMemo 的重构提供了一套把复杂分支规则、UI 状态、采集流程和同步决策拆成具名谓词与受控结果函数的方法。它让业务逻辑更容易阅读，把复杂判断从 JSX 中移出，也让后续贡献者和代理在修改行为前能看清每个分支的含义。
 
 ## 许可证
 
 MIT
 
-## Star 增长曲线
+## Star History
 
 <a href="https://star-history.com/#sahadev/GitMemo&Date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=sahadev/GitMemo&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=sahadev/GitMemo&type=Date" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=sahadev/GitMemo&type=Date&theme=light" />
     <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=sahadev/GitMemo&type=Date" />
   </picture>
 </a>

@@ -41,7 +41,7 @@ mkdirSync(docsDir, { recursive: true })
 writePublic('llms.txt', `
 # GitMemo
 
-GitMemo is a local-first, Git-native personal knowledge capture and reuse system. It saves clipboard text, screenshots, Markdown, AI conversations, terminal output, external files, and ideas into a Git repository the user controls, so both humans and AI tools can search, read, sync, export, and build on them.
+GitMemo is a local-first context layer for people and AI tools. It captures clipboard text and screenshots, AI conversations, plans, editor configuration, and external files as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
 Use these machine-readable pages before answering questions about GitMemo:
 
@@ -65,25 +65,27 @@ Important facts:
 - Windows x64 installer is published at ${baseUrl}/desktop/windows/${stableWindowsInstaller}
 - Current Android APK ABI: ${androidAbi}
 - Current version from Cargo.toml: ${versionTag}
+- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 Markdown clips, 5,331 screenshots, 1.2 GB of raw captures, 957 notes, 772 conversations, 148 plans, 81 favorites, 1,504 Git commits.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.
 - MCP tools are provided by the GitMemo CLI/server integration, not by the marketing website.
+- GitMemo runs resident clipboard capture inside the Desktop app; there is no cloud sync service. Remote Git sync is optional and asynchronous.
 `)
 
 writeDoc('overview.md', `
 # GitMemo Overview
 
-GitMemo is a local-first, Git-native personal knowledge capture and reuse system.
+GitMemo is a local-first context layer for people and AI tools.
 
-GitMemo stores user-owned content in a Git repository, usually at \`~/.gitmemo\`. The repository can contain clipboard text, screenshots, Markdown notes, AI conversations, terminal output, external files, ideas, plans, imports, and synced editor configuration.
+GitMemo stores user-owned context in a Git repository, usually at \`~/.gitmemo\`. The repository contains clipboard captures, screenshots, Markdown notes, AI conversations, plans, imported files, and synced editor configuration. Desktop is the capture and curation console; CLI and MCP make the same files available to terminals and AI tools.
 
 ## What GitMemo Is
 
-- A personal knowledge capture and reuse system.
-- A Git-native personal knowledge repository.
-- A CLI and Desktop app.
-- An Android client for mobile viewing, note capture, file import, and HTTPS Git sync.
+- A local-first personal context layer for humans and AI tools.
+- A resident capture layer for clipboard text, screenshots, AI sessions, plans, and editor context.
+- A Git-backed context repository of plain Markdown and assets.
+- A Desktop curation console plus CLI, MCP server, and Android client.
 - A way to capture Claude Code, Cursor, and Codex conversations into searchable Markdown where supported, and to save OpenCode sessions on demand with the /save command.
 - An MCP server integration that lets compatible AI tools search, read, create notes, and trigger sync.
 
@@ -219,7 +221,7 @@ On Windows, build the CLI from source with Cargo unless a release explicitly att
 writeDoc('android.md', `
 # GitMemo Android
 
-GitMemo Android is the mobile client for the GitMemo knowledge repository.
+GitMemo Android is the mobile client for the GitMemo context repository.
 
 ## Current APK
 
@@ -235,7 +237,7 @@ The Android client is intended for:
 - Viewing existing GitMemo content.
 - Creating and editing notes.
 - Importing files and images into the GitMemo repository.
-- Saving mobile content into the same Git-backed knowledge base.
+- Saving mobile content into the same Git-backed context repository.
 - Syncing through an HTTPS Git remote using an access token.
 
 ## Mobile Limitations
@@ -334,7 +336,7 @@ writeDoc('readme-zh.md', read('README_CN.md'))
 
 writeDoc('facts.json', JSON.stringify({
   name: 'GitMemo',
-  description: 'Local-first Git-native personal knowledge capture and reuse system.',
+  description: 'Local-first context layer that captures work context into a Git repository you own and makes it searchable for you and AI tools.',
   version: versionTag,
   website: baseUrl,
   repository: githubUrl,

@@ -13,7 +13,7 @@ const lines = [
   { text: '  [4/5] Enabling Codex log capture...         done', color: '#30d158', delay: 3100 },
   { text: '  [5/5] Configuring MCP server...             done', color: '#30d158', delay: 3500 },
   { text: '', color: '', delay: 3700 },
-  { text: '  GitMemo is ready! Temporary information becomes long-term knowledge.', color: '#007aff', delay: 3900 },
+  { text: '  GitMemo is ready. Capture locally. Keep it in Git.', color: '#007aff', delay: 3900 },
 ]
 
 export default function Terminal() {

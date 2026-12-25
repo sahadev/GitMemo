@@ -1,67 +1,78 @@
 # Data & Storage Statement（数据与存储声明）
 
-This document clarifies what GitMemo stores **in Git** versus what stays under **local `.metadata/`**, so expectations align with how retention works.
+This document explains what GitMemo keeps in Git, what stays local under `.metadata/` or other ignored paths, and how the new context-layer positioning maps to storage on disk.
 
 ---
 
 ## English
 
-### 1. Content retained in Git
+### 1. Content in Git
 
-Markdown and other tracked files under paths such as `conversations/`, `notes/`, `clips/`, `plans/`, `imports/`, and `claude-config/` are **your knowledge assets**. They are **version-controlled with Git** and, when you use a remote, are pushed there. Git is the source of truth for that content. Layout matches the “Data structure” section in [README.md](../README.md) / [README_CN.md](../README_CN.md).
+Plain files under paths such as `conversations/`, `notes/`, `clips/`, `plans/`, `favorites/`, `imports/`, `claude-config/`, and `cursor-config/` are the tracked context repository. They are version-controlled with Git and pushed when you configure a remote. Git is the source of truth for tracked content. Layout matches the "Data structure" section in [README.md](../README.md) / [README_CN.md](../README_CN.md).
+
+Not every capture has to reach the remote: clipboard screenshots stay out of Git by default and can be synced manually from their detail view. Sensitive clipboard entries sent to the local Vault are not part of the synced content.
 
 ### 2. What `.metadata/` is
 
-Under the sync root (often `~/.gitmemo/`), **`.metadata/`** holds **local app data**, including:
+Under the sync root (usually `~/.gitmemo/`), `.metadata/` holds device-local data that supports the app rather than user-authored content:
 
 | Path | Purpose |
 |------|---------|
-| `.metadata/config.toml` | GitMemo runtime configuration (sync path, remote-related settings, etc.) |
-| `.metadata/index.db` | **Full-text search index** (SQLite), built from your Markdown and other files to speed up `gitmemo search` and Desktop search |
+| `.metadata/config.toml` | GitMemo runtime configuration (sync path, remote-related settings) |
+| `.metadata/desktop_settings.toml` | Desktop preferences (clipboard capture, shortcuts, proxy, sensitive-content action) |
+| `.metadata/index.db` | SQLite full-text search index and document metadata, rebuildable with `gitmemo reindex` |
+| `.metadata/thumbnails/` | Local thumbnail cache generated for clipboard screenshots; safe to delete |
+| `.metadata/pending_sync_images.json` | Local registry of screenshots waiting for manual sync |
+| `.metadata/git-network.lock` | Cross-process Git network serialization helper |
 
-`.metadata/` is listed in the repo’s **`.gitignore`**, so it is **not committed** and **not pushed** to your remote (same idea as “search index (not synced)” in the README tree).
+`.metadata/` is ignored by the repository `.gitignore`; it is not committed and not pushed.
 
-### 3. Relation to “complete retention”
+Desktop also stores local-only state outside the sync repo, such as `unread-state.json` under the app data directory. That state describes which files changed on this machine and never syncs.
 
-**“Complete retention”** refers to **files that participate in your Git workflow**—persisted and auditable via Git—not every file on disk under `~/.gitmemo/`. The search index is **regenerable** with **`gitmemo reindex`**; it is auxiliary, not a substitute for content in Git.
+### 3. Relation to "complete retention"
+
+Complete retention refers to files that participate in your Git workflow: persisted, versioned, and auditable through Git. The search index and thumbnail cache are local helpers rebuilt from content; they are not the source of truth.
 
 ### 4. Other ignored paths
 
-Paths such as `.ssh/` and `.backups/` may also be ignored by design (see `create_directory_structure` in the repo). They are **not** user knowledge content in the Git sense.
+Paths such as `.ssh/`, `.backups/`, and `vault/` are ignored by design. Vault entries are local sensitive clipboard records and are not pushed. Treat these paths as local-only, not as tracked context.
 
 ---
 
 ## 中文
 
-### 1. 由 Git 管理、用于「完整保留」的内容
+### 1. 由 Git 管理的内容
 
-以下目录中的文件（以 Markdown 等纯文本为主）属于 **GitMemo 面向用户的内容资产**，随你在 `gitmemo init` 中配置的仓库 **提交并推送**（若已配置远程）：
+以下目录中的普通文件属于被跟踪的上下文仓库：`conversations/`、`notes/`、`clips/`、`plans/`、`favorites/`、`imports/`、`claude-config/`、`cursor-config/`。它们由 Git 版本化管理；配置远程仓库后会随 `push` 上传。Git 是这些内容的真实来源。目录结构见 [README_CN.md](../README_CN.md)「数据结构」。
 
-- `conversations/`、`notes/`、`clips/`、`plans/`、`imports/`、`claude-config/` 等（与 [README_CN.md](../README_CN.md)「数据结构」一致）。
+不是所有捕获都必须进入远端：剪贴板截图默认不提交到 Git，可以在详情页手动同步；进入本地 Vault 的敏感剪贴板条目不参与同步。
 
-这些内容由 **Git 版本化管理**；在正常使用 Git（含按需 `push`、远程备份）的前提下，不会因 GitMemo 应用卸载而单独「锁死」在专有数据库中——**持久性与可追溯性由 Git 承担**。
+### 2. `.metadata/` 是什么
 
-### 2. `.metadata/` 是什么（与上述内容不同类）
-
-在同步根目录（通常为 `~/.gitmemo/`）下的 **`.metadata/`** 文件夹由 GitMemo **在本机创建与维护**，主要包括：
+在同步根目录（通常是 `~/.gitmemo/`）下，`.metadata/` 保存本机运行辅助数据，而不是用户主动编写的内容：
 
 | 路径 | 用途 |
 |------|------|
-| `.metadata/config.toml` | GitMemo 运行配置（如同步路径、远程相关设置等） |
-| `.metadata/index.db` | **全文搜索索引**（SQLite），由程序根据上述 Markdown 等文件构建，用于加速 `gitmemo search` 与桌面端搜索 |
+| `.metadata/config.toml` | GitMemo 运行配置（同步路径、远程相关设置） |
+| `.metadata/desktop_settings.toml` | Desktop 偏好设置（剪贴板监听、快捷键、代理、敏感内容处理方式） |
+| `.metadata/index.db` | SQLite 全文搜索索引与文档元数据，可用 `gitmemo reindex` 重建 |
+| `.metadata/thumbnails/` | 为剪贴板截图生成的本地缩略图缓存，可安全删除 |
+| `.metadata/pending_sync_images.json` | 待手动同步截图的本地登记表 |
+| `.metadata/git-network.lock` | 跨进程 Git 网络操作串行化锁文件 |
 
-根目录的 `.gitignore` 中包含 **`.metadata/`**，因此该目录 **默认不会进入你的 Git 提交**，也 **不会随 `push` 上传到远程仓库**（与 README 中「搜索索引（不同步）」的表述一致）。
+`.metadata/` 已写入仓库的 `.gitignore`，不会提交，也不会推送到远程。
 
-### 3. 与「完整保留」表述的关系
+Desktop 还会在应用数据目录保存本地状态，例如 `unread-state.json`，只记录本机文件的新旧变化，不同步。
 
-- **「完整保留」所指**：GitMemo **纳入 Git 工作流管理** 的文件，其长期保存与历史追溯由 **Git** 保障；应用侧不替代 Git 成为唯一数据源。
-- **`.metadata/` 的定位**：本机 **性能与配置辅助数据**；其中搜索索引在丢失或损坏时，可通过 **`gitmemo reindex`** 依据现有内容 **重新生成**，不属于与用户笔记/对话同级的「必须随仓库同步的资产」。
+### 3. 与「完整保留」的关系
 
-### 4. 其他被 `.gitignore` 排除的目录（简述）
+「完整保留」指纳入 Git 工作流、由 Git 持久化并可追溯的文件。搜索索引和缩略图缓存是由内容重新生成的本地辅助数据，不承担真实来源的角色。
 
-同步根目录默认还会在 `.gitignore` 中忽略例如 `.ssh/`、`.backups/` 等（详见仓库内 `create_directory_structure` 实现），多为 **密钥或本地备份**，同样 **不进入 Git**；请勿将此类路径与「用户知识内容是否进仓库」混为一谈。
+### 4. 其他被忽略的目录
+
+`.ssh/`、`.backups/`、`vault/` 等路径按设计不进入 Git。Vault 保存本地敏感剪贴板记录，不会推送。请把这些路径视为本机数据，不要当作已同步的上下文内容。
 
 ---
 
-*This statement may change as the product evolves; the repository code and READMEs are authoritative.*  
+*This statement may change as the product evolves; the repository code and READMEs are authoritative.*
 *本声明随产品实现演进可能更新；以当前仓库代码与 README 为准。*

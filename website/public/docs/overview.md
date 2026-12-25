@@ -1,15 +1,15 @@
 # GitMemo Overview
 
-GitMemo is a local-first, Git-native personal knowledge capture and reuse system.
+GitMemo is a local-first context layer for people and AI tools.
 
-GitMemo stores user-owned content in a Git repository, usually at `~/.gitmemo`. The repository can contain clipboard text, screenshots, Markdown notes, AI conversations, terminal output, external files, ideas, plans, imports, and synced editor configuration.
+GitMemo stores user-owned context in a Git repository, usually at `~/.gitmemo`. The repository contains clipboard captures, screenshots, Markdown notes, AI conversations, plans, imported files, and synced editor configuration. Desktop is the capture and curation console; CLI and MCP make the same files available to terminals and AI tools.
 
 ## What GitMemo Is
 
-- A personal knowledge capture and reuse system.
-- A Git-native personal knowledge repository.
-- A CLI and Desktop app.
-- An Android client for mobile viewing, note capture, file import, and HTTPS Git sync.
+- A local-first personal context layer for humans and AI tools.
+- A resident capture layer for clipboard text, screenshots, AI sessions, plans, and editor context.
+- A Git-backed context repository of plain Markdown and assets.
+- A Desktop curation console plus CLI, MCP server, and Android client.
 - A way to capture Claude Code, Cursor, and Codex conversations into searchable Markdown where supported, and to save OpenCode sessions on demand with the /save command.
 - An MCP server integration that lets compatible AI tools search, read, create notes, and trigger sync.
 

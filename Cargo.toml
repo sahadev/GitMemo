@@ -3,7 +3,7 @@ name = "gitmemo"
 
 version = "1.0.137"
 edition = "2021"
-description = "Local-first Git-native personal knowledge capture and reuse system"
+description = "Local-first context layer: resident capture, Git-backed context repository, and retrieval for people and AI tools"
 license = "MIT"
 repository = "https://github.com/sahadev/GitMemo"
 

@@ -6,19 +6,22 @@ frontend implementation plans.
 
 ## Product Identity
 
-GitMemo is a local-first, Git-native personal knowledge capture and reuse
-system for humans and AI tools. It captures clipboard content, screenshots,
-Markdown, AI conversations, terminal output, external files, ideas, plans, and
-editor preferences into a user-controlled Git repository.
+GitMemo is a local-first context layer that captures work context on your
+machine, keeps it in a Git repository you own, and makes it retrievable for
+you and your AI tools. The product runs as a resident capture layer; Desktop is
+the control surface for reviewing captures, searching, curating, and managing
+privacy and sync.
 
 The product should feel like a quiet professional tool: durable, inspectable,
 fast, local, and trustworthy. It should not feel like a consumer note app, a
-marketing dashboard, or a decorative AI toy.
+marketing dashboard, or a decorative AI toy. Copy and UI text follow
+docs/POSITIONING.md: concrete behavior first, no cloud hype, no invented
+retention features.
 
 ## Audience
 
-- Developers and AI-heavy makers who use Claude Code, Cursor, Codex, terminal
-  sessions, screenshots, and local files as part of daily work.
+- Developers and AI-heavy makers who use Claude Code, Cursor, Codex, OpenCode,
+  terminal sessions, screenshots, and local files as part of daily work.
 - Users who care about ownership, portability, Git history, and being able to
   resume work across tools and time.
 - Power users who prefer dense but legible interfaces over empty presentation
@@ -26,8 +29,10 @@ marketing dashboard, or a decorative AI toy.
 
 ## Core Promise
 
-Turn temporary context into long-term knowledge that is searchable, syncable,
-versioned, and reusable by both people and AI tools.
+Capture locally. Keep it in Git. Let you and your AI remember.
+
+Resident capture saves the raw context; local indexing, CLI, and MCP make it
+retrievable; Desktop and Git let you curate and own the part that matters.
 
 ## Design Principles
 

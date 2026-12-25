@@ -21,7 +21,7 @@ const steps = [
     num: '03',
     titleKey: 'how.step3.title',
     descKey: 'how.step3.desc',
-    code: '$ gitmemo search "async Rust"\n\nconversations/2026-05/...\nsource: codex-capture',
+    code: '$ gitmemo search "async Rust"\n\nconversations/2026-05/...\nnotes/manual/...\nclips/...',
   },
 ]
 
