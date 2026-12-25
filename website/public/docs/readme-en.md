@@ -18,9 +18,9 @@ It does three things:
 2. **Find it** — a local SQLite FTS5 search index, CLI, and an MCP server that lets Claude Code, Cursor, Codex, OpenCode, and other MCP-capable tools read and write the same memory library.
 3. **Own it** — GitMemo Desktop is where you check what was remembered, filter and favorite items, turn clips into notes or plans, manage privacy, and sync through Git when you want it. Everything lives in plain files in a Git repository you control.
 
-## One real machine, nine months in
+## Nine months in a real user's memory library
 
-This is a snapshot from the author's own daily machine on 2026-12-25 18:26 (+08:00), with Desktop clipboard monitoring enabled. It shows what a memory library actually collects in the AI era:
+This is a real snapshot of the author's GitMemo memory library on 2026-12-25 18:26 (+08:00), after nine months of daily use with Desktop clipboard monitoring enabled. It shows what a memory library actually collects in the AI era:
 
 | What it remembers | Volume | Breakdown |
 |------|--------|----------|
