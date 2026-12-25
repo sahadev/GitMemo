@@ -1,4 +1,4 @@
-import { BarChart3, Clipboard, Star, Camera, FileText, MessageSquare, Settings2, Target, Database, Wrench } from 'lucide-react'
+import { BarChart3 } from 'lucide-react'
 import FadeIn from '../components/FadeIn'
 import { useI18n } from '../i18n/useI18n'
 
@@ -18,17 +18,6 @@ const monthlyCaptures = [
 const maxCaptures = Math.max(...monthlyCaptures.map((item) => item.count))
 
 
-const stats = [
-  { icon: Clipboard, value: '15,673', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
-  { icon: Camera, value: '5,334', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
-  { icon: Database, value: '1.2 GB', titleKey: 'realcase.stat.size', unitKey: 'realcase.stat.sizeUnit' },
-  { icon: Settings2, value: '1,007', titleKey: 'realcase.stat.configs', unitKey: 'realcase.stat.configsUnit' },
-  { icon: FileText, value: '958', titleKey: 'realcase.stat.notes', unitKey: 'realcase.stat.notesUnit' },
-  { icon: MessageSquare, value: '772', titleKey: 'realcase.stat.conversations', unitKey: 'realcase.stat.conversationsUnit' },
-  { icon: Target, value: '148', titleKey: 'realcase.stat.plans', unitKey: 'realcase.stat.plansUnit' },
-  { icon: Star, value: '81', titleKey: 'realcase.stat.favorites', unitKey: 'realcase.stat.favoritesUnit' },
-  { icon: Wrench, value: '46', titleKey: 'realcase.stat.skills', unitKey: 'realcase.stat.skillsUnit' },
-]
 
 const detailRows = [
   { categoryKey: 'realcase.table.clips', countKey: 'realcase.table.clipsCount', itemsKey: 'realcase.table.clipsItems' },
@@ -63,24 +52,6 @@ export default function RealCase() {
             <p className="mt-3 inline-flex items-center rounded-full border border-border bg-surface-2/50 px-3 py-1 font-mono text-xs text-text-secondary">
               {t('realcase.snapshot')}
             </p>
-          </div>
-        </FadeIn>
-
-        <FadeIn delay={0.08}>
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {stats.map((stat) => {
-              const Icon = stat.icon
-              return (
-                <div key={stat.titleKey} className="rounded-lg border border-border bg-bg-card p-5">
-                  <div className="flex items-center gap-2 text-accent">
-                    <Icon size={15} />
-                    <span className="text-xs font-medium text-text-secondary">{t(stat.titleKey)}</span>
-                  </div>
-                  <p className="mt-3 font-mono text-2xl font-bold text-text">{stat.value}</p>
-                  <p className="mt-1 text-xs leading-5 text-text-secondary">{t(stat.unitKey)}</p>
-                </div>
-              )
-            })}
           </div>
         </FadeIn>
 
