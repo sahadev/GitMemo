@@ -514,6 +514,7 @@ pub fn run() {
 
             // Store app handle for background git sync events
             notes::set_app_handle(app.handle().clone());
+            commands::git_queue::init(app.handle().clone());
 
             // Start file system watcher
             watcher::start_file_watcher(app.handle().clone());

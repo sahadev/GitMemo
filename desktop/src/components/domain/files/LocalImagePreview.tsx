@@ -34,7 +34,11 @@ export function LocalImagePreview({
   useEffect(() => {
     let cancelled = false;
     const cached = getCachedLocalImageDataUrl(relPath);
-    setSrc(cached);
+    if (cached) {
+      setSrc(cached);
+      return;
+    }
+    setSrc(null);
     invoke<string>("read_file_base64", { filePath: relPath })
       .then((b64) => {
         if (!cancelled) setSrc(cacheLocalImageDataUrl(relPath, b64));

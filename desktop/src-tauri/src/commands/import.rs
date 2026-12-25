@@ -1,6 +1,6 @@
 use super::markdown::{frontmatter_value, markdown_body};
 use super::settings;
-use gitmemo_core::storage::{files, git};
+use gitmemo_core::storage::files;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -687,10 +687,8 @@ fn commit_imports_in_background(sync_dir: &Path, imported: &[ImportedFile]) {
     } else {
         format!("import: {} files", imported.len())
     };
-    let dir = sync_dir.to_path_buf();
-    std::thread::spawn(move || {
-        let _ = git::commit_and_push(&dir, &msg);
-    });
+    let _ = sync_dir;
+    super::git_queue::enqueue(msg);
 }
 
 fn file_name_for_rejection(path: &Path, fallback: &str) -> String {

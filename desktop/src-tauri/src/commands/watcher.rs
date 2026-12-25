@@ -163,87 +163,133 @@ pub fn start_file_watcher(app_handle: AppHandle) {
         return;
     }
 
-    std::thread::spawn(move || {
-        let (tx, rx) = mpsc::channel::<Event>();
-
-        let mut watcher = match RecommendedWatcher::new(
-            move |res: Result<Event, notify::Error>| {
-                if let Ok(event) = res {
-                    let _ = tx.send(event);
+    let spawn_result = std::thread::Builder::new()
+        .name("gitmemo-file-watcher".into())
+        .spawn(move || {
+            struct RunningGuard;
+            impl Drop for RunningGuard {
+                fn drop(&mut self) {
+                    WATCHER_RUNNING.store(false, Ordering::SeqCst);
                 }
-            },
-            Config::default(),
-        ) {
-            Ok(w) => w,
-            Err(e) => {
-                eprintln!("[gitmemo] Failed to create file watcher: {}", e);
-                WATCHER_RUNNING.store(false, Ordering::SeqCst);
+            }
+            let _running_guard = RunningGuard;
+
+            let (tx, rx) = mpsc::channel::<Event>();
+
+            let mut watcher = match RecommendedWatcher::new(
+                move |res: Result<Event, notify::Error>| {
+                    if let Ok(event) = res {
+                        let _ = tx.send(event);
+                    }
+                },
+                Config::default(),
+            ) {
+                Ok(w) => w,
+                Err(e) => {
+                    eprintln!("[gitmemo] Failed to create file watcher: {}", e);
+                    return;
+                }
+            };
+
+            if let Err(e) = watcher.watch(&sync_dir, RecursiveMode::Recursive) {
+                eprintln!("[gitmemo] Failed to watch {}: {}", sync_dir.display(), e);
                 return;
             }
-        };
 
-        if let Err(e) = watcher.watch(&sync_dir, RecursiveMode::Recursive) {
-            eprintln!("[gitmemo] Failed to watch {}: {}", sync_dir.display(), e);
-            WATCHER_RUNNING.store(false, Ordering::SeqCst);
-            return;
-        }
+            // Trailing throttle per folder: emit promptly when idle, but never drop the
+            // last change of a burst — schedule a follow-up emit at last_emit + debounce.
+            let mut last_emit: std::collections::HashMap<String, Instant> =
+                std::collections::HashMap::new();
+            let mut pending_emit: std::collections::HashMap<String, Instant> =
+                std::collections::HashMap::new();
+            let debounce = Duration::from_millis(500);
 
-        // Debounce: collect events, emit at most once per folder per 500ms
-        let mut last_emit: std::collections::HashMap<String, Instant> =
-            std::collections::HashMap::new();
-        let debounce = Duration::from_millis(500);
+            let flush_due = |last_emit: &mut std::collections::HashMap<String, Instant>,
+                             pending_emit: &mut std::collections::HashMap<String, Instant>| {
+                let now = Instant::now();
+                let due: Vec<String> = pending_emit
+                    .iter()
+                    .filter(|(_, deadline)| now >= **deadline)
+                    .map(|(folder, _)| folder.clone())
+                    .collect();
+                for folder in due {
+                    pending_emit.remove(&folder);
+                    last_emit.insert(folder.clone(), now);
+                    let _ = app_handle.emit("files-changed", FilesChangedEvent { folder });
+                }
+            };
 
-        loop {
-            match rx.recv_timeout(Duration::from_secs(1)) {
-                Ok(event) => {
-                    // Only react to create/modify/remove events
-                    let dominated = matches!(
-                        event.kind,
-                        EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-                    );
-                    if !dominated {
-                        continue;
-                    }
+            loop {
+                flush_due(&mut last_emit, &mut pending_emit);
+                let wait = pending_emit
+                    .values()
+                    .map(|deadline| deadline.saturating_duration_since(Instant::now()))
+                    .min()
+                    .map(|duration| duration.min(Duration::from_secs(1)))
+                    .unwrap_or_else(|| Duration::from_secs(1));
 
-                    for path in &event.paths {
-                        // Skip .git and .metadata internal changes
-                        if is_internal_path(path, &sync_dir) {
+                match rx.recv_timeout(wait) {
+                    Ok(event) => {
+                        // Only react to create/modify/remove events
+                        let dominated = matches!(
+                            event.kind,
+                            EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
+                        );
+                        if !dominated {
                             continue;
                         }
 
-                        if let Some(folder) = classify_path(path, &sync_dir) {
-                            update_index_for_path(
-                                path,
-                                &sync_dir,
-                                matches!(event.kind, EventKind::Remove(_)),
-                            );
+                        for path in &event.paths {
+                            // Skip .git and .metadata internal changes
+                            if is_internal_path(path, &sync_dir) {
+                                continue;
+                            }
 
-                            let now = Instant::now();
-                            let should_emit = last_emit
-                                .get(&folder)
-                                .map(|t| now.duration_since(*t) >= debounce)
-                                .unwrap_or(true);
+                            if let Some(folder) = classify_path(path, &sync_dir) {
+                                update_index_for_path(
+                                    path,
+                                    &sync_dir,
+                                    matches!(event.kind, EventKind::Remove(_)),
+                                );
 
-                            if should_emit {
-                                last_emit.insert(folder.clone(), now);
-                                let _ =
-                                    app_handle.emit("files-changed", FilesChangedEvent { folder });
+                                let now = Instant::now();
+                                let last = last_emit.get(&folder).copied();
+                                let recently_emitted = last
+                                    .map(|t| now.duration_since(t) < debounce)
+                                    .unwrap_or(false);
+                                if !recently_emitted {
+                                    pending_emit.remove(&folder);
+                                    last_emit.insert(folder.clone(), now);
+                                    let _ = app_handle
+                                        .emit("files-changed", FilesChangedEvent { folder });
+                                } else {
+                                    let deadline = last.unwrap_or(now) + debounce;
+                                    pending_emit
+                                        .entry(folder)
+                                        .and_modify(|existing| {
+                                            if deadline > *existing {
+                                                *existing = deadline;
+                                            }
+                                        })
+                                        .or_insert(deadline);
+                                }
                             }
                         }
                     }
-                }
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    // Keep the loop alive
-                    continue;
-                }
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    break;
+                    Err(mpsc::RecvTimeoutError::Timeout) => {
+                        flush_due(&mut last_emit, &mut pending_emit);
+                    }
+                    Err(mpsc::RecvTimeoutError::Disconnected) => {
+                        break;
+                    }
                 }
             }
-        }
+        });
 
+    if let Err(e) = spawn_result {
+        eprintln!("[gitmemo] Failed to spawn file watcher thread: {}", e);
         WATCHER_RUNNING.store(false, Ordering::SeqCst);
-    });
+    }
 }
 
 #[cfg(not(desktop))]

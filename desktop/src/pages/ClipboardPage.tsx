@@ -67,6 +67,7 @@ import {
   getEmptyClipsMessageKey,
   getNewClipEntries,
   getSelectedClipDeletionPath,
+  mergeRefreshedClipEntries,
   getVisibleClipEntries,
   isCurrentClipLoadScope,
   normalizeClipImageLinks,
@@ -92,6 +93,7 @@ import { LoadMoreRow } from "../components/domain/files/LoadMoreRow";
 import { ClipImageThumb } from "../components/domain/files/ClipImageThumb";
 import ClipCleaner from "../components/domain/clip-cleaner/ClipCleaner";
 import { writeTextWithClipboardWatchPaused } from "../utils/clipboard";
+import { invokeWithTimeout } from "../utils/invoke";
 import { replaceMarkdownBody, stripMarkdownFrontmatter } from "../utils/markdown";
 import type { Page } from "../App";
 
@@ -326,17 +328,34 @@ export default function ClipboardPage({
     if (reset) setLoadingMore(false);
     else setLoadingMore(true);
     try {
-      if (reset) {
-        const initialTargetCount = Math.max(
-          FILE_PAGE_SIZE,
-          preserveScroll ? savedClipsLengthRef.current + FILE_PAGE_SIZE : FILE_PAGE_SIZE,
+      if (reset && preserveScroll) {
+        // Auto refresh must stay O(1) in the number of loaded rows: fetch the latest
+        // window and merge it with what is already on screen instead of re-reading
+        // every loaded page (and every server-side index sync) again.
+        const page = await invokeWithTimeout<FilePage>("list_files_page", {
+          folder: "clips",
+          offset: 0,
+          limit: CLIP_REFRESH_PAGE_SIZE,
+          clipKind: clipFilter,
+        });
+        if (!isCurrentRequest()) return;
+        const merged = mergeRefreshedClipEntries(
+          savedClipsRef.current,
+          page.entries,
+          deletedClipPathsRef.current,
         );
+        setSavedClips((prev) => areClipEntriesEquivalent(prev, merged) ? prev : merged);
+        setClipTotal(page.total);
+        setHasMore(merged.length < page.total);
+        restoreScrollAnchor(anchor, isCurrentRequest);
+      } else if (reset) {
+        const initialTargetCount = Math.max(FILE_PAGE_SIZE, 0);
         const entries: FileEntry[] = [];
         let total = 0;
 
-        while (entries.length < initialTargetCount || (preserveScroll && anchor?.path && !entries.some((entry) => entry.path === anchor.path))) {
+        while (entries.length < initialTargetCount) {
           if (entries.length >= CLIP_REFRESH_MAX_PRESERVED_ITEMS) break;
-          const page = await invoke<FilePage>("list_files_page", {
+          const page = await invokeWithTimeout<FilePage>("list_files_page", {
             folder: "clips",
             offset: entries.length,
             limit: Math.min(
@@ -355,9 +374,8 @@ export default function ClipboardPage({
         setSavedClips((prev) => areClipEntriesEquivalent(prev, visibleEntries) ? prev : visibleEntries);
         setClipTotal(total);
         setHasMore(entries.length < total);
-        if (preserveScroll) restoreScrollAnchor(anchor, isCurrentRequest);
       } else {
-        const page = await invoke<FilePage>("list_files_page", {
+        const page = await invokeWithTimeout<FilePage>("list_files_page", {
           folder: "clips",
           offset: savedClipsLengthRef.current,
           limit: FILE_PAGE_SIZE,

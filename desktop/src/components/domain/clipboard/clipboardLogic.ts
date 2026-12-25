@@ -65,6 +65,19 @@ export function getNewClipEntries(prev: FileEntry[], entries: FileEntry[], delet
   return entries.filter((clip) => !seen.has(clip.path) && !deletedPaths.has(clip.path));
 }
 
+export function mergeRefreshedClipEntries(
+  previous: FileEntry[],
+  fresh: FileEntry[],
+  deletedPaths: Set<string>,
+) {
+  const freshVisible = getVisibleClipEntries(fresh, deletedPaths);
+  const freshPaths = new Set(freshVisible.map((clip) => clip.path));
+  const keptPrevious = previous.filter(
+    (clip) => !freshPaths.has(clip.path) && !deletedPaths.has(clip.path),
+  );
+  return [...freshVisible, ...keptPrevious];
+}
+
 export function resolveAdjacentClipAfterDelete(
   clipsBeforeDelete: FileEntry[],
   deletedPaths: string[],

@@ -1,7 +1,5 @@
 use super::markdown::markdown_body;
-use super::sync_log;
-use gitmemo_core::storage::{files, git};
-use gitmemo_core::utils::sanitize::git_error_for_user;
+use gitmemo_core::storage::files;
 use gitmemo_core::utils::title::extract_display_title;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,12 +13,6 @@ const LEGACY_SYNC_FAVORITES_FILE: &str = "index.json";
 const LEGACY_FAVORITES_FILE: &str = "favorites.json";
 const FAVORITE_VIEW_BYTES: u64 = 8 * 1024 * 1024;
 const FAVORITE_PREVIEW_BYTES: usize = 64 * 1024;
-
-#[derive(Debug, Serialize)]
-struct GitSyncEvent {
-    ok: bool,
-    message: String,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FavoriteRecord {
@@ -399,45 +391,8 @@ fn remove_legacy_records(target_id: &str) -> Result<(), String> {
     remove_legacy_record(target_id, &legacy_sync_favorites_path())
 }
 
-fn bg_commit_and_push(app: AppHandle, msg: String) {
-    let _ = app.emit("git-sync-start", ());
-    std::thread::spawn(move || {
-        let dir = sync_dir();
-        let sync_event = match git::commit_and_push(&dir, &msg) {
-            Ok(result) if result.push_error.is_some() => GitSyncEvent {
-                ok: false,
-                message: git_error_for_user(
-                    result.push_error.unwrap_or_else(|| "push failed".into()),
-                ),
-            },
-            Ok(result) if !git::has_remote(&dir) => GitSyncEvent {
-                ok: true,
-                message: if result.committed {
-                    "Saved locally".into()
-                } else {
-                    "No changes".into()
-                },
-            },
-            Ok(result) => GitSyncEvent {
-                ok: true,
-                message: if result.committed {
-                    "Synced".into()
-                } else if result.pushed {
-                    "Pushed".into()
-                } else {
-                    "No changes".into()
-                },
-            },
-            Err(e) => GitSyncEvent {
-                ok: false,
-                message: git_error_for_user(e.to_string()),
-            },
-        };
-        let _ = app.emit("git-sync-end", &sync_event);
-        if !sync_event.ok {
-            sync_log::write_sync_log("background sync", false, &sync_event.message, None);
-        }
-    });
+fn bg_commit_and_push(_app: AppHandle, msg: String) {
+    super::git_queue::enqueue(msg);
 }
 
 fn entry_from_record(record: FavoriteRecord) -> FavoriteEntry {

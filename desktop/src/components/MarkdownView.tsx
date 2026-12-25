@@ -256,6 +256,10 @@ function LocalImage({ src, alt, filePath, ...rest }: ComponentProps<"img"> & { f
 
     const cached = getCachedLocalImageDataUrl(imgRelPath);
     setDataUrl(cached);
+    if (cached) {
+      setLocalImageState("ready");
+      return;
+    }
     setLocalImageState("loading");
     invoke<string>("read_file_base64", { filePath: imgRelPath })
       .then((b64) => {

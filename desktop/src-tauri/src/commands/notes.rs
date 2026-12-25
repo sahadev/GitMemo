@@ -10,12 +10,32 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::Read;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
-use std::time::SystemTime;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
+
+static LAST_FOLDER_SYNC: OnceLock<Mutex<HashMap<String, Instant>>> = OnceLock::new();
+
+/// Avoid rescanning the whole folder through SQLite on every pagination request.
+/// The OS file watcher and write paths update the index incrementally; this only
+/// acts as a safety net for missed events.
+fn should_sync_index_folder(folder: &str) -> bool {
+    const MIN_SYNC_INTERVAL: Duration = Duration::from_millis(1500);
+    let now = Instant::now();
+    let cache = LAST_FOLDER_SYNC.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = cache.lock().unwrap_or_else(|err| err.into_inner());
+    match guard.get(folder) {
+        Some(last) if now.duration_since(*last) < MIN_SYNC_INTERVAL => false,
+        _ => {
+            guard.insert(folder.to_string(), now);
+            true
+        }
+    }
+}
 
 /// Content folders that the frontend watches for changes.
 const CONTENT_FOLDERS: &[&str] = &[
@@ -693,51 +713,11 @@ fn emit_files_changed() {
     emit_files_changed_for_folders(CONTENT_FOLDERS);
 }
 
-/// Spawn git commit+push in background so the UI isn't blocked.
-/// Emits "git-sync-start" and "git-sync-end" events for the frontend.
+/// Queue a git commit+push in the background so the UI isn't blocked and rapid
+/// edits/clipboard captures are batched into a single sync cycle.
+/// The queue emits "git-sync-start" and "git-sync-end" events for the frontend.
 fn bg_commit_and_push(msg: String) {
-    if let Some(handle) = APP_HANDLE.get() {
-        let _ = handle.emit("git-sync-start", ());
-    }
-    std::thread::spawn(move || {
-        let dir = sync_dir();
-        let sync_event = match git::commit_and_push(&dir, &msg) {
-            Ok(result) if result.push_error.is_some() => GitSyncEvent {
-                ok: false,
-                message: git_error_for_user(
-                    result.push_error.unwrap_or_else(|| "push failed".into()),
-                ),
-            },
-            Ok(result) if !git::has_remote(&dir) => GitSyncEvent {
-                ok: true,
-                message: if result.committed {
-                    "Saved locally".into()
-                } else {
-                    "No changes".into()
-                },
-            },
-            Ok(result) => GitSyncEvent {
-                ok: true,
-                message: if result.committed {
-                    "Synced".into()
-                } else if result.pushed {
-                    "Pushed".into()
-                } else {
-                    "No changes".into()
-                },
-            },
-            Err(e) => GitSyncEvent {
-                ok: false,
-                message: git_error_for_user(e.to_string()),
-            },
-        };
-        if let Some(handle) = APP_HANDLE.get() {
-            let _ = handle.emit("git-sync-end", &sync_event);
-        }
-        if !sync_event.ok {
-            sync_log::write_sync_log("background sync", false, &sync_event.message, None);
-        }
-    });
+    super::git_queue::enqueue(msg);
 }
 
 #[cfg(not(target_os = "android"))]
@@ -790,7 +770,14 @@ fn run_full_sync(dir: &std::path::Path) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn create_note(content: String) -> Result<NoteResult, String> {
+pub async fn create_note(content: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || create_note_sync(content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn create_note_sync(content: String) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     if !dir.exists() {
         return Err("GitMemo not initialized".into());
@@ -874,7 +861,14 @@ fn save_dashboard_quick_note_sync(
 }
 
 #[tauri::command]
-pub fn create_manual(title: String, content: String, append: bool) -> Result<NoteResult, String> {
+pub async fn create_manual(title: String, content: String, append: bool) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || create_manual_sync(title, content, append))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn create_manual_sync(title: String, content: String, append: bool) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     if !dir.exists() {
         return Err("GitMemo not initialized".into());
@@ -895,14 +889,28 @@ pub fn create_manual(title: String, content: String, append: bool) -> Result<Not
 }
 
 #[tauri::command]
-pub fn read_file(file_path: String) -> Result<String, String> {
+pub async fn read_file(file_path: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || read_file_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn read_file_sync(file_path: String) -> Result<String, String> {
+
     let dir = sync_dir();
     let full_path = dir.join(&file_path);
     std::fs::read_to_string(&full_path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn read_file_base64(file_path: String) -> Result<String, String> {
+pub async fn read_file_base64(file_path: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || read_file_base64_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn read_file_base64_sync(file_path: String) -> Result<String, String> {
+
     use std::io::Read;
     let dir = sync_dir();
     let full_path = dir.join(&file_path);
@@ -1291,20 +1299,19 @@ fn list_files_page_sync(
     let requested_offset = offset.unwrap_or(0);
     let clip_kind_filter = parse_clip_kind_filter(clip_kind.as_deref());
 
-    if should_filter_clip_kind(&folder, clip_kind_filter) {
-        return list_files_page_from_filesystem(
-            &dir,
-            &folder,
-            requested_offset,
-            limit,
-            clip_kind_filter,
-        );
-    }
-
-    match list_files_page_from_index(&dir, &folder, requested_offset, limit) {
+    match list_files_page_from_index(
+        &dir,
+        &folder,
+        requested_offset,
+        limit,
+        clip_kind_filter,
+    ) {
         Ok(page) => {
             let expected_entries = page.total.saturating_sub(page.offset).min(page.limit);
-            if page.entries.len() >= expected_entries || !folder_has_listed_files(&dir, &folder) {
+            if page.entries.len() >= expected_entries
+                || should_filter_clip_kind(&folder, clip_kind_filter)
+                || !folder_has_listed_files(&dir, &folder)
+            {
                 Ok(page)
             } else {
                 list_files_page_from_filesystem(
@@ -1372,16 +1379,32 @@ fn list_files_page_from_index(
     folder: &str,
     requested_offset: usize,
     limit: usize,
+    clip_kind_filter: ClipKindFilter,
 ) -> Result<FilePage, String> {
     let db_path = dir.join(".metadata").join("index.db");
     let conn = database::open_or_create(&db_path).map_err(|e| e.to_string())?;
     if !database::index_is_ready(&conn).map_err(|e| e.to_string())? {
         database::build_index(&conn, &dir).map_err(|e| e.to_string())?;
-    } else {
-        database::sync_index_folder(&conn, &dir, &folder).map_err(|e| e.to_string())?;
+    } else if should_sync_index_folder(folder) {
+        database::sync_index_folder(&conn, &dir, folder).map_err(|e| e.to_string())?;
     }
-    let page = database::list_documents_page(&conn, folder, requested_offset, limit)
-        .map_err(|e| e.to_string())?;
+    let clip_kind = if should_filter_clip_kind(folder, clip_kind_filter) {
+        Some(match clip_kind_filter {
+            ClipKindFilter::Image => "image",
+            ClipKindFilter::Text => "text",
+            ClipKindFilter::All => "all",
+        })
+    } else {
+        None
+    };
+    let page = database::list_documents_page_with_clip_kind(
+        &conn,
+        folder,
+        requested_offset,
+        limit,
+        clip_kind,
+    )
+    .map_err(|e| e.to_string())?;
 
     let total = page.total;
     let offset = requested_offset.min(total);
@@ -1424,7 +1447,14 @@ fn list_files_page_from_index(
 }
 
 #[tauri::command]
-pub fn update_note(file_path: String, content: String) -> Result<NoteResult, String> {
+pub async fn update_note(file_path: String, content: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || update_note_sync(file_path, content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn update_note_sync(file_path: String, content: String) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     let full_path = dir.join(&file_path);
     if !full_path.exists() {
@@ -1445,7 +1475,14 @@ pub fn update_note(file_path: String, content: String) -> Result<NoteResult, Str
 }
 
 #[tauri::command]
-pub fn delete_note(file_path: String) -> Result<NoteResult, String> {
+pub async fn delete_note(file_path: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_note_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_note_sync(file_path: String) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     let full_path = dir.join(&file_path);
     if !full_path.exists() {
@@ -1477,7 +1514,14 @@ pub fn delete_note(file_path: String) -> Result<NoteResult, String> {
 }
 
 #[tauri::command]
-pub fn delete_clip(file_path: String) -> Result<NoteResult, String> {
+pub async fn delete_clip(file_path: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_clip_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_clip_sync(file_path: String) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     let norm = remove_clip_file(&dir, &file_path)?;
     remove_index_file(&dir, &norm);
@@ -1491,7 +1535,14 @@ pub fn delete_clip(file_path: String) -> Result<NoteResult, String> {
 }
 
 #[tauri::command]
-pub fn delete_clips(file_paths: Vec<String>) -> Result<NoteResult, String> {
+pub async fn delete_clips(file_paths: Vec<String>) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_clips_sync(file_paths))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_clips_sync(file_paths: Vec<String>) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     if file_paths.is_empty() {
         return Err("No clips selected".into());
@@ -1556,7 +1607,14 @@ fn remove_clip_file(dir: &Path, file_path: &str) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn delete_plan(file_path: String, delete_source: Option<bool>) -> Result<NoteResult, String> {
+pub async fn delete_plan(file_path: String, delete_source: Option<bool>) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_plan_sync(file_path, delete_source))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_plan_sync(file_path: String, delete_source: Option<bool>) -> Result<NoteResult, String> {
+
     let dir = sync_dir();
     let norm = file_path
         .replace('\\', "/")
@@ -1640,11 +1698,22 @@ fn ext_from_mime(mime: &str) -> &'static str {
 }
 
 #[tauri::command]
-pub fn save_pasted_attachment(
+pub async fn save_pasted_attachment(
     base64_data: String,
     mime_type: String,
     file_name: Option<String>,
 ) -> Result<SavedAttachment, String> {
+    tokio::task::spawn_blocking(move || save_pasted_attachment_sync(base64_data, mime_type, file_name))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn save_pasted_attachment_sync(
+    base64_data: String,
+    mime_type: String,
+    file_name: Option<String>,
+) -> Result<SavedAttachment, String> {
+
     let sync_dir = sync_dir();
     if !sync_dir.exists() {
         return Err("GitMemo not initialized".into());
@@ -2320,7 +2389,13 @@ pub async fn list_clip_images() -> Result<Vec<ClipImageEntry>, String> {
 /// companion `.md` is removed together with the image. Files are moved to a
 /// trash folder first so the last deletion can be undone.
 #[tauri::command]
-pub fn delete_clip_image(image_path: String) -> Result<NoteResult, String> {
+pub async fn delete_clip_image(image_path: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_clip_image_sync(image_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_clip_image_sync(image_path: String) -> Result<NoteResult, String> {
     let dir = sync_dir();
     let norm = normalize_clip_image_path(&image_path)?;
     let full = dir.join(&norm);
@@ -2506,7 +2581,13 @@ fn is_restored_clip_image(dir: &Path, rel: &str) -> bool {
 
 /// Restore the most recently deleted clip image (and its companion md).
 #[tauri::command]
-pub fn undo_last_image_delete() -> Result<NoteResult, String> {
+pub async fn undo_last_image_delete() -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || undo_last_image_delete_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn undo_last_image_delete_sync() -> Result<NoteResult, String> {
     let dir = sync_dir();
     let trash = dir.join(TRASH_DIR_NAME);
     let Some(rel_paths) = read_trash_manifest(&dir) else {

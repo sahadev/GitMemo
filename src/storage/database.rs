@@ -122,6 +122,8 @@ fn index_lock_path(sync_dir: &Path) -> PathBuf {
 }
 
 fn acquire_index_file_lock(lock_path: PathBuf) -> Result<IndexWriteLockGuard> {
+    const LOCK_TIMEOUT: Duration = Duration::from_secs(15);
+    const LOCK_RETRY: Duration = Duration::from_millis(25);
     if let Some(dir) = lock_path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -131,8 +133,19 @@ fn acquire_index_file_lock(lock_path: PathBuf) -> Result<IndexWriteLockGuard> {
         .create(true)
         .truncate(false)
         .open(&lock_path)?;
-    file.lock_exclusive()?;
-    Ok(IndexWriteLockGuard { file })
+    let started = std::time::Instant::now();
+    loop {
+        if file.try_lock_exclusive()? {
+            return Ok(IndexWriteLockGuard { file });
+        }
+        if started.elapsed() >= LOCK_TIMEOUT {
+            return Err(anyhow::anyhow!(
+                "Timed out waiting for index write lock {}",
+                lock_path.display()
+            ));
+        }
+        std::thread::sleep(LOCK_RETRY);
+    }
 }
 
 fn acquire_index_write_lock(sync_dir: &Path) -> Result<IndexWriteLockGuard> {
@@ -827,38 +840,75 @@ pub fn list_documents_page(
     offset: usize,
     limit: usize,
 ) -> Result<DocumentListPage> {
-    let folder_prefix = format!("{}/%", folder.trim_matches('/'));
+    list_documents_page_with_clip_kind(conn, folder, offset, limit, None)
+}
+
+/// Like [`list_documents_page`], but can filter clip documents by kind using the
+/// established filename convention: clipboard-image companions end in
+/// `-screenshot.md`, text clips do not. This lets filtered clipboard pages stay
+/// O(page size) instead of reading every clip file's head on each request.
+pub fn list_documents_page_with_clip_kind(
+    conn: &Connection,
+    folder: &str,
+    offset: usize,
+    limit: usize,
+    clip_kind: Option<&str>,
+) -> Result<DocumentListPage> {
+    let folder_trimmed = folder.trim_matches('/');
+    let folder_prefix = format!("{}/%", folder_trimmed);
     let source_type = source_type_for_folder(folder);
-    let total_sql = if source_type.is_some() {
-        "SELECT COUNT(*) FROM documents WHERE file_path LIKE ?1 AND source_type = ?2"
+    let clip_condition = if folder_trimmed == "clips" {
+        match clip_kind {
+            Some("image") => " AND file_path LIKE '%-screenshot.md'",
+            Some("text") => " AND file_path NOT LIKE '%-screenshot.md'",
+            _ => "",
+        }
     } else {
-        "SELECT COUNT(*) FROM documents WHERE file_path LIKE ?1"
+        ""
+    };
+
+    let total_sql = if source_type.is_some() {
+        format!(
+            "SELECT COUNT(*) FROM documents WHERE file_path LIKE ?1 AND source_type = ?2{}",
+            clip_condition
+        )
+    } else {
+        format!(
+            "SELECT COUNT(*) FROM documents WHERE file_path LIKE ?1{}",
+            clip_condition
+        )
     };
     let total: usize = if let Some(source_type) = source_type {
-        conn.query_row(total_sql, params![folder_prefix, source_type], |row| {
+        conn.query_row(&total_sql, params![folder_prefix, source_type], |row| {
             row.get(0)
         })?
     } else {
-        conn.query_row(total_sql, params![folder_prefix], |row| row.get(0))?
+        conn.query_row(&total_sql, params![folder_prefix], |row| row.get(0))?
     };
     let offset = offset.min(total);
 
     let list_sql = if source_type.is_some() {
-        "SELECT file_path, activity_ts
-         FROM documents
-         WHERE file_path LIKE ?1 AND source_type = ?2
-         ORDER BY activity_ts DESC, file_path ASC
-         LIMIT ?3 OFFSET ?4"
+        format!(
+            "SELECT file_path, activity_ts
+             FROM documents
+             WHERE file_path LIKE ?1 AND source_type = ?2{}
+             ORDER BY activity_ts DESC, file_path ASC
+             LIMIT ?3 OFFSET ?4",
+            clip_condition
+        )
     } else {
-        "SELECT file_path, activity_ts
-         FROM documents
-         WHERE file_path LIKE ?1
-         ORDER BY activity_ts DESC, file_path ASC
-         LIMIT ?2 OFFSET ?3"
+        format!(
+            "SELECT file_path, activity_ts
+             FROM documents
+             WHERE file_path LIKE ?1{}
+             ORDER BY activity_ts DESC, file_path ASC
+             LIMIT ?2 OFFSET ?3",
+            clip_condition
+        )
     };
 
     let items = if let Some(source_type) = source_type {
-        let mut stmt = conn.prepare(list_sql)?;
+        let mut stmt = conn.prepare(&list_sql)?;
         let rows = stmt.query_map(params![folder_prefix, source_type, limit, offset], |row| {
             Ok(DocumentListItem {
                 file_path: row.get(0)?,
@@ -867,7 +917,7 @@ pub fn list_documents_page(
         })?;
         rows.filter_map(|r| r.ok()).collect()
     } else {
-        let mut stmt = conn.prepare(list_sql)?;
+        let mut stmt = conn.prepare(&list_sql)?;
         let rows = stmt.query_map(params![folder_prefix, limit, offset], |row| {
             Ok(DocumentListItem {
                 file_path: row.get(0)?,
@@ -878,6 +928,21 @@ pub fn list_documents_page(
     };
 
     Ok(DocumentListPage { items, total })
+}
+
+/// Recent non-screenshot clip markdown paths, newest activity first.
+pub fn recent_clip_paths(conn: &Connection, limit: usize) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT file_path
+         FROM documents
+         WHERE source_type = 'clip'
+           AND file_path LIKE 'clips/%'
+           AND file_path NOT LIKE '%-screenshot.md'
+         ORDER BY activity_ts DESC, file_path ASC
+         LIMIT ?1",
+    )?;
+    let rows = stmt.query_map(params![limit], |row| row.get::<_, String>(0))?;
+    Ok(rows.filter_map(|row| row.ok()).collect())
 }
 
 #[allow(dead_code)]

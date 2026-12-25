@@ -193,7 +193,16 @@ fn snapshot_folder(state: &mut UnreadState, dir: &Path, folder: &str) -> (usize,
 }
 
 #[tauri::command]
-pub fn unread_snapshot(
+pub async fn unread_snapshot(
+    app: tauri::AppHandle,
+    folders: Vec<String>,
+) -> Result<UnreadSnapshot, String> {
+    tokio::task::spawn_blocking(move || unread_snapshot_sync(app, folders))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn unread_snapshot_sync(
     app: tauri::AppHandle,
     folders: Vec<String>,
 ) -> Result<UnreadSnapshot, String> {
@@ -222,7 +231,13 @@ pub fn unread_snapshot(
 }
 
 #[tauri::command]
-pub fn mark_file_read(app: tauri::AppHandle, file_path: String) -> Result<(), String> {
+pub async fn mark_file_read(app: tauri::AppHandle, file_path: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || mark_file_read_sync(app, file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn mark_file_read_sync(app: tauri::AppHandle, file_path: String) -> Result<(), String> {
     let dir = files::sync_dir();
     let path = state_path(&app);
     let _guard = STATE_LOCK.lock().map_err(|err| err.to_string())?;
@@ -255,7 +270,13 @@ pub fn mark_file_read(app: tauri::AppHandle, file_path: String) -> Result<(), St
 }
 
 #[tauri::command]
-pub fn mark_folder_read(app: tauri::AppHandle, folder: String) -> Result<(), String> {
+pub async fn mark_folder_read(app: tauri::AppHandle, folder: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || mark_folder_read_sync(app, folder))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn mark_folder_read_sync(app: tauri::AppHandle, folder: String) -> Result<(), String> {
     if !is_supported_folder(&folder) {
         return Ok(());
     }

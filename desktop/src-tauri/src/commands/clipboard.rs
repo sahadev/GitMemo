@@ -1,13 +1,34 @@
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 #[cfg(desktop)]
 use tauri::Emitter;
 
 use super::settings::{self, SensitiveClipboardAction};
 use super::vault;
 use gitmemo_core::services::secrets;
+use gitmemo_core::storage::database;
 
 static WATCHING: AtomicBool = AtomicBool::new(false);
+static WATCH_RUN_ID: AtomicU64 = AtomicU64::new(1);
+
+#[cfg(desktop)]
+fn clipboard_watch_active(run_id: u64) -> bool {
+    WATCHING.load(Ordering::SeqCst) && WATCH_RUN_ID.load(Ordering::SeqCst) == run_id
+}
+
+fn index_clip_file(sync_dir: &std::path::Path, rel_path: &str) {
+    let db_path = sync_dir.join(".metadata").join("index.db");
+    if let Ok(conn) = gitmemo_core::storage::database::open_or_create(&db_path) {
+        let _ = gitmemo_core::storage::database::index_relative_file(&conn, sync_dir, rel_path);
+    }
+}
+
+fn unindex_clip_file(sync_dir: &std::path::Path, rel_path: &str) {
+    let db_path = sync_dir.join(".metadata").join("index.db");
+    if let Ok(conn) = gitmemo_core::storage::database::open_or_create(&db_path) {
+        let _ = gitmemo_core::storage::database::remove_relative_file(&conn, sync_dir, rel_path);
+    }
+}
 
 #[cfg(desktop)]
 pub fn is_watching() -> bool {
@@ -35,7 +56,13 @@ pub struct ClipboardStatus {
 // ── get_clipboard_status — works on all platforms ──
 
 #[tauri::command]
-pub fn get_clipboard_status() -> Result<ClipboardStatus, String> {
+pub async fn get_clipboard_status() -> Result<ClipboardStatus, String> {
+    tokio::task::spawn_blocking(get_clipboard_status_sync)
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn get_clipboard_status_sync() -> Result<ClipboardStatus, String> {
     let sync_dir = gitmemo_core::storage::files::sync_dir();
     let clips_dir = sync_dir.join("clips");
 
@@ -59,8 +86,10 @@ pub fn get_clipboard_status() -> Result<ClipboardStatus, String> {
 // ── save_clipboard_now — works on all platforms (text only) ──
 
 #[tauri::command]
-pub fn save_clipboard_now(content: String) -> Result<ClipboardEvent, String> {
-    save_clip_content(&content)
+pub async fn save_clipboard_now(content: String) -> Result<ClipboardEvent, String> {
+    tokio::task::spawn_blocking(move || save_clip_content(&content))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
 }
 
 // ── Desktop: full clipboard polling with arboard/image ──
@@ -72,13 +101,16 @@ pub fn start_clipboard_watch(app: tauri::AppHandle) -> Result<String, String> {
     if !sync_dir.exists() {
         return Err("GitMemo not initialized. Run `gitmemo init` first.".into());
     }
-    if WATCHING.load(Ordering::SeqCst) {
+    if WATCHING
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
         return Ok("Clipboard watch already running".into());
     }
-    WATCHING.store(true, Ordering::SeqCst);
+    let run_id = WATCH_RUN_ID.fetch_add(1, Ordering::SeqCst) + 1;
     let _ = app.emit("tray-clipboard-update", ());
     std::thread::spawn(move || {
-        desktop_poll::clipboard_poll_loop(app);
+        desktop_poll::clipboard_poll_loop(app, run_id);
     });
     Ok("Clipboard watch started".into())
 }
@@ -87,6 +119,7 @@ pub fn start_clipboard_watch(app: tauri::AppHandle) -> Result<String, String> {
 #[tauri::command]
 pub fn stop_clipboard_watch(app: tauri::AppHandle) -> Result<String, String> {
     WATCHING.store(false, Ordering::SeqCst);
+    WATCH_RUN_ID.fetch_add(1, Ordering::SeqCst);
     let _ = app.emit("tray-clipboard-update", ());
     Ok("Clipboard watch stopped".into())
 }
@@ -118,33 +151,48 @@ fn remove_duplicate_clips(sync_dir: &std::path::Path, new_content: &str) -> Resu
         return Ok(());
     }
 
-    // Collect all clip files sorted by modification time (newest first)
-    let mut clip_files: Vec<_> = walkdir::WalkDir::new(&clips_dir)
-        .into_iter()
-        .filter_map(|e| e.ok())
-        .filter(|e| {
-            e.path().extension().is_some_and(|ext| ext == "md")
-                && e.path().file_name().is_some_and(|name| {
-                    let name_str = name.to_string_lossy();
-                    !name_str.contains("screenshot")
+    // Prefer the SQLite index for the recent-clip window; walking every clip on
+    // every copy gets linearly slower as the history grows.
+    let indexed: Option<Vec<std::path::PathBuf>> = (|| {
+        let db_path = sync_dir.join(".metadata").join("index.db");
+        let conn = database::open_or_create(&db_path).ok()?;
+        if !database::index_is_ready(&conn).ok()? {
+            return None;
+        }
+        let paths = database::recent_clip_paths(&conn, 100).ok()?;
+        Some(paths.into_iter().map(|rel| sync_dir.join(rel)).collect())
+    })();
+
+    let recent_clips: Vec<std::path::PathBuf> = match indexed {
+        Some(paths) => paths,
+        None => {
+            let mut clip_files: Vec<_> = walkdir::WalkDir::new(&clips_dir)
+                .into_iter()
+                .filter_map(|e| e.ok())
+                .filter(|e| {
+                    e.path().extension().is_some_and(|ext| ext == "md")
+                        && e.path().file_name().is_some_and(|name| {
+                            let name_str = name.to_string_lossy();
+                            !name_str.contains("screenshot")
+                        })
                 })
-        })
-        .filter_map(|e| {
-            let path = e.path().to_path_buf();
-            let metadata = std::fs::metadata(&path).ok()?;
-            let modified = metadata.modified().ok()?;
-            Some((path, modified))
-        })
-        .collect();
-
-    // Sort by modification time, newest first
-    clip_files.sort_by(|a, b| b.1.cmp(&a.1));
-
-    // Only check the most recent 100 clips
-    let recent_clips: Vec<_> = clip_files.into_iter().take(100).collect();
+                .filter_map(|e| {
+                    let path = e.path().to_path_buf();
+                    let metadata = std::fs::metadata(&path).ok()?;
+                    let modified = metadata.modified().ok()?;
+                    Some((path, modified))
+                })
+                .collect();
+            clip_files.sort_by(|a, b| b.1.cmp(&a.1));
+            clip_files.into_iter().take(100).map(|(path, _)| path).collect()
+        }
+    };
 
     // Extract content from markdown files and check for duplicates
-    for (path, _) in recent_clips {
+    for path in recent_clips {
+        if !path.is_file() {
+            continue;
+        }
         if let Ok(file_content) = std::fs::read_to_string(&path) {
             // Extract the actual content after frontmatter
             let content = extract_clip_content(&file_content);
@@ -155,13 +203,10 @@ fn remove_duplicate_clips(sync_dir: &std::path::Path, new_content: &str) -> Resu
                     log::warn!("Failed to remove duplicate clip {:?}: {}", path, e);
                 } else {
                     log::info!("Removed duplicate clip: {:?}", path);
-
-                    // Commit the deletion
-                    let dir = sync_dir.to_path_buf();
-                    let msg = format!("clip: remove duplicate");
-                    std::thread::spawn(move || {
-                        let _ = gitmemo_core::storage::git::commit_and_push(&dir, &msg);
-                    });
+                    if let Ok(rel) = path.strip_prefix(sync_dir) {
+                        unindex_clip_file(sync_dir, &rel.to_string_lossy().replace('\\', "/"));
+                    }
+                    super::git_queue::enqueue("clip: remove duplicate".to_string());
                 }
                 break; // Only remove the first (most recent) duplicate
             }
@@ -204,7 +249,7 @@ fn should_save_sensitive_clipboard_to_vault(
 }
 
 pub(crate) fn save_clip_content(content: &str) -> Result<ClipboardEvent, String> {
-    use gitmemo_core::storage::{files, git};
+    use gitmemo_core::storage::files;
 
     let sync_dir = files::sync_dir();
     if !sync_dir.exists() {
@@ -283,12 +328,10 @@ pub(crate) fn save_clip_content(content: &str) -> Result<ClipboardEvent, String>
         clip_content
     );
     std::fs::write(&full_path, &md).map_err(|e| e.to_string())?;
+    index_clip_file(&sync_dir, &rel_path);
 
-    let dir = sync_dir.clone();
     let msg = format!("clip: {}", title.chars().take(40).collect::<String>());
-    std::thread::spawn(move || {
-        let _ = git::commit_and_push(&dir, &msg);
-    });
+    super::git_queue::enqueue(msg);
 
     let preview: String = clip_content.chars().take(80).collect();
 
@@ -459,10 +502,22 @@ pub(crate) mod desktop_poll {
         events
     }
 
-    pub fn clipboard_poll_loop(app: AppHandle) {
+    fn sleep_while_active(run_id: u64, duration_ms: u64) {
+        let mut remaining = duration_ms;
+        while remaining > 0 && clipboard_watch_active(run_id) {
+            let step = remaining.min(40);
+            std::thread::sleep(std::time::Duration::from_millis(step));
+            remaining -= step;
+        }
+    }
+
+    pub fn clipboard_poll_loop(app: AppHandle, run_id: u64) {
         #[cfg(target_os = "macos")]
         {
             let state = Arc::new(Mutex::new((String::new(), String::new())));
+            if !clipboard_watch_active(run_id) {
+                return;
+            }
             dispatch2::run_on_main(|_mtm| {
                 let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
                 let (ref mut last_text_hash, ref mut last_image_hash) = *guard;
@@ -470,7 +525,9 @@ pub(crate) mod desktop_poll {
                     Ok(cb) => cb,
                     Err(e) => {
                         log::error!("Failed to init clipboard: {}", e);
-                        WATCHING.store(false, Ordering::SeqCst);
+                        if WATCH_RUN_ID.load(Ordering::SeqCst) == run_id {
+                            WATCHING.store(false, Ordering::SeqCst);
+                        }
                         return;
                     }
                 };
@@ -485,7 +542,7 @@ pub(crate) mod desktop_poll {
                     }
                 }
             });
-            while WATCHING.load(Ordering::SeqCst) {
+            while clipboard_watch_active(run_id) {
                 let state_c = Arc::clone(&state);
                 let events = dispatch2::run_on_main(move |_mtm| {
                     let mut guard = state_c.lock().unwrap_or_else(|e| e.into_inner());
@@ -499,11 +556,17 @@ pub(crate) mod desktop_poll {
                     };
                     collect_pending_clips(&mut clipboard, last_text_hash, last_image_hash)
                 });
+                if !clipboard_watch_active(run_id) {
+                    break;
+                }
                 let events = flush_pending_clips(events);
+                if !clipboard_watch_active(run_id) {
+                    break;
+                }
                 for event in events {
                     let _ = app.emit("clipboard-saved", &event);
                 }
-                std::thread::sleep(std::time::Duration::from_millis(POLL_INTERVAL_MS));
+                sleep_while_active(run_id, POLL_INTERVAL_MS);
             }
             return;
         }
@@ -514,7 +577,9 @@ pub(crate) mod desktop_poll {
                 Ok(cb) => cb,
                 Err(e) => {
                     log::error!("Failed to init clipboard: {}", e);
-                    WATCHING.store(false, Ordering::SeqCst);
+                    if WATCH_RUN_ID.load(Ordering::SeqCst) == run_id {
+                        WATCHING.store(false, Ordering::SeqCst);
+                    }
                     return;
                 }
             };
@@ -530,16 +595,19 @@ pub(crate) mod desktop_poll {
                 .filter(|img| img.width > 0 && img.height > 0)
                 .map(|img| image_hash(&img))
                 .unwrap_or_default();
-            while WATCHING.load(Ordering::SeqCst) {
+            while clipboard_watch_active(run_id) {
                 let pending = collect_pending_clips(
                     &mut clipboard,
                     &mut last_text_hash,
                     &mut last_image_hash,
                 );
+                if !clipboard_watch_active(run_id) {
+                    break;
+                }
                 for event in flush_pending_clips(pending) {
                     let _ = app.emit("clipboard-saved", &event);
                 }
-                std::thread::sleep(std::time::Duration::from_millis(POLL_INTERVAL_MS));
+                sleep_while_active(run_id, POLL_INTERVAL_MS);
             }
         }
     }
@@ -628,6 +696,7 @@ pub(crate) mod desktop_poll {
             local_timestamp(&now), width, height, png_filename
         );
         std::fs::write(&md_path, &md).map_err(|e| e.to_string())?;
+        index_clip_file(&sync_dir, &rel_path);
 
         // Keep the image out of git until the user syncs it from its detail
         // page. Both files are registered so the detail page can show the pair,
