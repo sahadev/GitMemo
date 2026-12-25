@@ -1,4 +1,4 @@
-import { BarChart3, Clipboard, GitCommit, Star, Camera, FileText, MessageSquare, Settings2, Target, Database } from 'lucide-react'
+import { BarChart3, Clipboard, GitCommit, Star, Camera, FileText, MessageSquare, Settings2, Target, Database, Wrench } from 'lucide-react'
 import FadeIn from '../components/FadeIn'
 import { useI18n } from '../i18n/useI18n'
 
@@ -12,7 +12,7 @@ const monthlyCaptures = [
   { month: '2026-09', label: '09', count: 1425 },
   { month: '2026-10', label: '10', count: 1080 },
   { month: '2026-11', label: '11', count: 1428 },
-  { month: '2026-12', label: '12', count: 1320 },
+  { month: '2026-12', label: '12', count: 1329 },
 ]
 
 const maxCaptures = Math.max(...monthlyCaptures.map((item) => item.count))
@@ -24,18 +24,21 @@ const records = [
   { icon: FileText, titleKey: 'realcase.record.notes', descKey: 'realcase.record.notesDesc' },
   { icon: Target, titleKey: 'realcase.record.plans', descKey: 'realcase.record.plansDesc' },
   { icon: Settings2, titleKey: 'realcase.record.configs', descKey: 'realcase.record.configsDesc' },
+  { icon: Wrench, titleKey: 'realcase.record.skills', descKey: 'realcase.record.skillsDesc' },
+  { icon: Star, titleKey: 'realcase.record.favorites', descKey: 'realcase.record.favoritesDesc' },
 ]
 
 const stats = [
-  { icon: Clipboard, value: '15,664', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
-  { icon: Camera, value: '5,331', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
+  { icon: Clipboard, value: '15,673', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
+  { icon: Camera, value: '5,334', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
   { icon: Database, value: '1.2 GB', titleKey: 'realcase.stat.size', unitKey: 'realcase.stat.sizeUnit' },
-  { icon: FileText, value: '957', titleKey: 'realcase.stat.notes', unitKey: 'realcase.stat.notesUnit' },
+  { icon: FileText, value: '958', titleKey: 'realcase.stat.notes', unitKey: 'realcase.stat.notesUnit' },
   { icon: MessageSquare, value: '772', titleKey: 'realcase.stat.conversations', unitKey: 'realcase.stat.conversationsUnit' },
   { icon: Target, value: '148', titleKey: 'realcase.stat.plans', unitKey: 'realcase.stat.plansUnit' },
-  { icon: Star, value: '81', titleKey: 'realcase.stat.favorites', unitKey: 'realcase.stat.favoritesUnit' },
+  { icon: Wrench, value: '46', titleKey: 'realcase.stat.skills', unitKey: 'realcase.stat.skillsUnit' },
   { icon: Settings2, value: '1,007', titleKey: 'realcase.stat.configs', unitKey: 'realcase.stat.configsUnit' },
-  { icon: GitCommit, value: '1,504', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
+  { icon: Star, value: '81', titleKey: 'realcase.stat.favorites', unitKey: 'realcase.stat.favoritesUnit' },
+  { icon: GitCommit, value: '1,510', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
 ]
 
 export default function RealCase() {
@@ -62,7 +65,7 @@ export default function RealCase() {
         </FadeIn>
 
         <FadeIn delay={0.08}>
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {stats.map((stat) => {
               const Icon = stat.icon
               return (
@@ -85,7 +88,7 @@ export default function RealCase() {
               <h3 className="text-base font-semibold text-text">{t('realcase.canRecordTitle')}</h3>
               <span className="text-xs text-text-secondary">{t('realcase.canRecordSubtitle')}</span>
             </div>
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {records.map((record) => {
                 const Icon = record.icon
                 return (

@@ -20,20 +20,21 @@ It does three things:
 
 ## One real machine, nine months in
 
-This is a snapshot from the author's own daily machine on 2026-12-25 17:28 (+08:00), with Desktop clipboard monitoring enabled. It shows what a memory library actually collects in the AI era:
+This is a snapshot from the author's own daily machine on 2026-12-25 18:26 (+08:00), with Desktop clipboard monitoring enabled. It shows what a memory library actually collects in the AI era:
 
-| What it remembers | Volume | Examples |
+| What it remembers | Volume | Breakdown |
 |------|--------|----------|
-| Clipboard text | 15,664 Markdown records | Links, code snippets, prompts, error messages, doc excerpts |
-| Screenshots | 5,331 images | AI answers, error dialogs, design mockups, chat screenshots |
-| AI conversations | 772 | Claude Code, Cursor, Codex, and OpenCode sessions or Q&A summaries |
-| Notes | 957 Markdown files | AI drafts, manuals, research notes, meeting records |
+| Clipboard text | 15,673 Markdown records | Links, code snippets, prompts, error messages, doc excerpts |
+| Screenshots | 5,334 PNG files | AI answers, error dialogs, design mockups, chat screenshots, plus 48 other image/icon files |
+| AI conversations | 772 | 319 Claude Code captures, 213 Codex captures, 240 saved Q&A summaries or other records |
+| Notes | 958 Markdown files | 583 manuals, 258 scratch notes, 116 imported notes, 1 daily note |
 | Plans | 148 | Plan-mode output, implementation steps, risks, next actions |
-| Editor AI configs | 1,007 files | 585 Claude files and 422 Cursor files: CLAUDE.md, memory, skills, rules, MCP settings |
-| Favorites | 81 | Items kept deliberately |
-| Git commits | 1,504 | Version history of the memory library |
+| Skills | 46 | 32 Claude skills (531 files) and 14 Cursor skills (420 files) |
+| Editor AI configs | 1,007 files | Claude 585: CLAUDE.md 1, memory 6, project memory 47, skill files 531. Cursor 422: mcp.json 1, rule 1, skill files 420 |
+| Favorites | 81 | 47 notes, 32 clips, 1 conversation, 1 external file |
+| Git commits | 1,510 | Version history of the memory library |
 
-Raw clips take 21,044 files and 1.2 GB. Monthly clipboard records from 2026-03 to 2026-12: 182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320.
+Raw clips take 21,056 files and 1.2 GB. Monthly clipboard records from 2026-03 to 2026-12: 182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,329.
 
 The ratio matters: most files are automatic records, while notes and favorites stay small. GitMemo is built for that shape: recording stays automatic, curation stays selective, and both live in the same memory library.
 

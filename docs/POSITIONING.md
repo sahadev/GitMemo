@@ -61,24 +61,26 @@ English: **GitMemo — your personal memory library for the AI era.**
 - Desktop（macOS、Windows）、Android 客户端、CLI。
 - `clips/` 每月会持续累积自动记录；当前没有内置自动过期或容量配额，不要在现有物料里写成已有功能。若需要，以「路线图 / 设计原则」出现。
 
-真实案例数据（截至 2026-12-25 17:28 +08:00，作者本机）：
+真实案例数据（截至 2026-12-25 18:26 +08:00，作者本机）：
 
-- clips：15,664 个 Markdown 自动记录、5,331 张截图、共 21,044 个文件、1.2 GB。
-- 2026-03 到 2026-12 每月新增 clip：182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320。
-- notes：957 个 Markdown；conversations：772；plans：148；favorites：81；claude-config：585 个文件；cursor-config：422 个文件。
-- Git 提交：1,504 次；`~/.gitmemo` 总大小 2.3 GB。
+- clips：15,673 个 Markdown 自动记录、5,334 张截图、共 21,056 个文件、1.2 GB（另含 38 个 jpg、9 个 svg、1 个 ico）。
+- 2026-03 到 2026-12 每月新增 clip：182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,329。
+- notes：958 个 Markdown（583 manual / 258 scratch / 116 imports / 1 daily）；conversations：772；plans：148；favorites：81；claude-config：585 个文件（含 32 个 skill、531 个 skill 文件）；cursor-config：422 个文件（含 14 个 skill、420 个 skill 文件）。
+- Git 提交：1,510 次；`~/.gitmemo` 总大小 2.3 GB。
 
 这组数据同时说明它能记录哪些 AI 时代内容：
 
-| 类型 | 数量 | 说明 |
+| 类型 | 数量 | 细分 |
 | --- | --- | --- |
-| 剪贴板文字 | 15,664 条 | 链接、代码片段、Prompt、报错信息、文档摘录 |
-| 截图 | 5,331 张 | AI 回答、报错界面、设计稿、聊天截图 |
-| AI 对话 | 772 段 | Claude Code、Cursor、Codex、OpenCode 的会话或问答摘要 |
-| 笔记 | 957 篇 | AI 草稿、手册、调研记录、会议纪要 |
+| 剪贴板文字 | 15,673 条 | 链接、代码片段、Prompt、报错信息、文档摘录 |
+| 截图 | 5,334 张 PNG | AI 回答、报错界面、设计稿、聊天截图；另含 48 个其他图片/图标文件 |
+| AI 对话 | 772 段 | 319 Claude Code、213 Codex、240 保存的问答摘要或其他记录 |
+| 笔记 | 958 篇 | 583 手册、258 便签、116 导入笔记、1 日记 |
 | 计划 | 148 份 | Plan Mode 产出、实施步骤、风险和下一步动作 |
-| 编辑器 AI 配置 | 1,007 个文件 | CLAUDE.md、Claude memory/skills、Cursor rules、OpenCode 配置、MCP 设置 |
-| 收藏与提交 | 81 条收藏、1,504 次提交 | 手动保留的条目与记忆库的版本历史 |
+| Skills | 46 个 | Claude 32 个（531 文件）、Cursor 14 个（420 文件） |
+| 编辑器 AI 配置 | 1,007 个文件 | Claude 585（CLAUDE.md 1、memory 6、项目记忆 47、skills 531）；Cursor 422（mcp.json 1、rule 1、skills 420） |
+| 收藏 | 81 条 | 笔记 47、剪贴板 32、对话 1、外部文件 1 |
+| Git 提交 | 1,510 次 | 记忆库的版本历史 |
 
 引用这组数据时必须带快照时间，并说明这是作者本机的真实使用记录，不是行业统计或基准测试。
 

@@ -24,7 +24,7 @@ Important facts:
 - Windows x64 installer is published at https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe
 - Current Android APK ABI: arm64-v8a
 - Current version from Cargo.toml: v1.0.174
-- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 clipboard text records, 5,331 screenshots, 957 notes, 772 AI conversations, 148 plans, 1,007 editor AI config files, 81 favorites, 1,504 Git commits.
+- Real usage snapshot (author's machine, 2026-12-25 18:26 +08:00): 15,673 clipboard text records, 5,334 screenshots, 958 notes (583 manuals / 258 scratch / 116 imports / 1 daily), 772 AI conversations (319 Claude Code / 213 Codex / 240 saved summaries or other), 148 plans, 46 skills (32 Claude / 14 Cursor), 1,007 editor AI config files (Claude 585 / Cursor 422), 81 favorites, 1,510 Git commits.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.
