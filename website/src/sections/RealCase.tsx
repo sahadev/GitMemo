@@ -17,6 +17,15 @@ const monthlyCaptures = [
 
 const maxCaptures = Math.max(...monthlyCaptures.map((item) => item.count))
 
+const records = [
+  { icon: Clipboard, titleKey: 'realcase.record.clips', descKey: 'realcase.record.clipsDesc' },
+  { icon: Camera, titleKey: 'realcase.record.screenshots', descKey: 'realcase.record.screenshotsDesc' },
+  { icon: MessageSquare, titleKey: 'realcase.record.chats', descKey: 'realcase.record.chatsDesc' },
+  { icon: FileText, titleKey: 'realcase.record.notes', descKey: 'realcase.record.notesDesc' },
+  { icon: Target, titleKey: 'realcase.record.plans', descKey: 'realcase.record.plansDesc' },
+  { icon: Settings2, titleKey: 'realcase.record.configs', descKey: 'realcase.record.configsDesc' },
+]
+
 const stats = [
   { icon: Clipboard, value: '15,664', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
   { icon: Camera, value: '5,331', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
@@ -67,6 +76,31 @@ export default function RealCase() {
                 </div>
               )
             })}
+          </div>
+        </FadeIn>
+
+        <FadeIn delay={0.1}>
+          <div className="mt-8 rounded-lg border border-border bg-bg-card p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-base font-semibold text-text">{t('realcase.canRecordTitle')}</h3>
+              <span className="text-xs text-text-secondary">{t('realcase.canRecordSubtitle')}</span>
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {records.map((record) => {
+                const Icon = record.icon
+                return (
+                  <div key={record.titleKey} className="flex gap-3 rounded-md border border-border/60 bg-surface-2/30 p-4">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[rgba(0,122,255,0.10)] text-accent">
+                      <Icon size={15} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-text">{t(record.titleKey)}</p>
+                      <p className="mt-1 text-xs leading-5 text-text-secondary">{t(record.descKey)}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </FadeIn>
 

@@ -1,6 +1,6 @@
 # GitMemo Technical Architecture
 
-GitMemo is a local-first context layer for people and AI tools. It captures working context from clipboard text and screenshots, AI conversations, plans, editor configuration, external files, and notes into a local Git repository, then exposes it through Desktop, CLI, MCP, and Android. The project is organized as a shared Rust core with multiple entry points: CLI, MCP server, Tauri desktop app, editor integrations, and a marketing website.
+GitMemo is a personal memory library for the AI era. It remembers clipboard text and screenshots, AI conversations, plans, editor configuration, external files, and notes as plain files in a local Git repository, then exposes them through Desktop, CLI, MCP, and Android. The project is organized as a shared Rust core with multiple entry points: CLI, MCP server, Tauri desktop app, editor integrations, and a marketing website.
 
 The core product boundary is the GitMemo sync directory, normally `~/.gitmemo`. User data is stored as Markdown and assets in a Git repository. Search and listing use a local SQLite FTS index under `.metadata/`, which is intentionally not synced.
 

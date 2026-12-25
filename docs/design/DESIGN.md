@@ -6,11 +6,11 @@ frontend implementation plans.
 
 ## Product Identity
 
-GitMemo is a local-first context layer that captures work context on your
-machine, keeps it in a Git repository you own, and makes it retrievable for
-you and your AI tools. The product runs as a resident capture layer; Desktop is
-the control surface for reviewing captures, searching, curating, and managing
-privacy and sync.
+GitMemo is a personal memory library for the AI era. It remembers the text
+you copy, screenshots you take, AI conversations, plans, and notes as plain
+files in a Git repository you own, so both you and your AI tools can find them
+later. Desktop is where you review records, search, curate, and manage privacy
+and sync.
 
 The product should feel like a quiet professional tool: durable, inspectable,
 fast, local, and trustworthy. It should not feel like a consumer note app, a
@@ -29,10 +29,11 @@ retention features.
 
 ## Core Promise
 
-Capture locally. Keep it in Git. Let you and your AI remember.
+Remember it. Find it. Own it.
 
-Resident capture saves the raw context; local indexing, CLI, and MCP make it
-retrievable; Desktop and Git let you curate and own the part that matters.
+GitMemo keeps what you copy, screenshot, chat about, and write in one local
+memory library. Search, CLI, and MCP make it available to you and your AI
+tools; Desktop and Git let you curate and own the part that matters.
 
 ## Design Principles
 

@@ -2,9 +2,9 @@
 version: 1.0
 name: GitMemo Website Design System
 description: |
-  GitMemo's website is a developer-product site for a local-first context layer:
-  resident capture, a Git-backed context repository, and retrieval for people
-  and AI tools. It should feel precise, practical, and
+  GitMemo's website is a developer-product site for a personal memory library
+  for the AI era: automatic local recording, plain personal files, and
+  retrieval for people and AI tools. It should feel precise, practical, and
   credible: terminal-native typography, warm monochrome surfaces, real product
   screenshots, and scenario-led storytelling. The site must not feel like a
   generic SaaS landing page with stacked decorative cards. It should first show

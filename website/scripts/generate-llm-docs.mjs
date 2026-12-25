@@ -41,7 +41,7 @@ mkdirSync(docsDir, { recursive: true })
 writePublic('llms.txt', `
 # GitMemo
 
-GitMemo is a local-first context layer for people and AI tools. It captures clipboard text and screenshots, AI conversations, plans, editor configuration, and external files as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
+GitMemo is a personal memory library for the AI era. It remembers the text you copy, screenshots you take, AI conversations, plans, notes, and editor configuration as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
 Use these machine-readable pages before answering questions about GitMemo:
 
@@ -65,7 +65,7 @@ Important facts:
 - Windows x64 installer is published at ${baseUrl}/desktop/windows/${stableWindowsInstaller}
 - Current Android APK ABI: ${androidAbi}
 - Current version from Cargo.toml: ${versionTag}
-- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 Markdown clips, 5,331 screenshots, 1.2 GB of raw captures, 957 notes, 772 conversations, 148 plans, 81 favorites, 1,504 Git commits.
+- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 clipboard text records, 5,331 screenshots, 957 notes, 772 AI conversations, 148 plans, 1,007 editor AI config files, 81 favorites, 1,504 Git commits.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.
@@ -76,15 +76,15 @@ Important facts:
 writeDoc('overview.md', `
 # GitMemo Overview
 
-GitMemo is a local-first context layer for people and AI tools.
+GitMemo is a personal memory library for the AI era.
 
-GitMemo stores user-owned context in a Git repository, usually at \`~/.gitmemo\`. The repository contains clipboard captures, screenshots, Markdown notes, AI conversations, plans, imported files, and synced editor configuration. Desktop is the capture and curation console; CLI and MCP make the same files available to terminals and AI tools.
+GitMemo stores user-owned memory in a Git repository, usually at \`~/.gitmemo\`. The repository contains clipboard records, screenshots, Markdown notes, AI conversations, plans, imported files, and synced editor configuration. Desktop is where you review and tidy records; CLI and MCP make the same files available to terminals and AI tools.
 
 ## What GitMemo Is
 
-- A local-first personal context layer for humans and AI tools.
-- A resident capture layer for clipboard text, screenshots, AI sessions, plans, and editor context.
-- A Git-backed context repository of plain Markdown and assets.
+- A personal memory library for the AI era.
+- An always-on memory recorder for clipboard text, screenshots, AI sessions, plans, and editor rules.
+- A local Git repository of plain Markdown and assets.
 - A Desktop curation console plus CLI, MCP server, and Android client.
 - A way to capture Claude Code, Cursor, and Codex conversations into searchable Markdown where supported, and to save OpenCode sessions on demand with the /save command.
 - An MCP server integration that lets compatible AI tools search, read, create notes, and trigger sync.
@@ -221,7 +221,7 @@ On Windows, build the CLI from source with Cargo unless a release explicitly att
 writeDoc('android.md', `
 # GitMemo Android
 
-GitMemo Android is the mobile client for the GitMemo context repository.
+GitMemo Android is the mobile client for the GitMemo personal memory library.
 
 ## Current APK
 
@@ -237,7 +237,7 @@ The Android client is intended for:
 - Viewing existing GitMemo content.
 - Creating and editing notes.
 - Importing files and images into the GitMemo repository.
-- Saving mobile content into the same Git-backed context repository.
+- Saving mobile content into the same Git-backed memory library.
 - Syncing through an HTTPS Git remote using an access token.
 
 ## Mobile Limitations
@@ -336,7 +336,7 @@ writeDoc('readme-zh.md', read('README_CN.md'))
 
 writeDoc('facts.json', JSON.stringify({
   name: 'GitMemo',
-  description: 'Local-first context layer that captures work context into a Git repository you own and makes it searchable for you and AI tools.',
+  description: 'Personal memory library for the AI era: remembers clipboard text, screenshots, AI conversations, plans, notes, and editor configuration as local plain files for people and AI tools.',
   version: versionTag,
   website: baseUrl,
   repository: githubUrl,

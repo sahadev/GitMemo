@@ -124,7 +124,7 @@ gitmemo/
 name = "gitmemo"
 version = "0.1.0"
 edition = "2021"
-description = "Local-first context layer with resident capture, a Git-backed context repository, and retrieval for people and AI tools"
+description = "Personal memory library for the AI era: automatically remembers clipboard, screenshots, AI chats, plans, and notes as local plain files"
 license = "MIT"
 repository = "https://github.com/sahadev/GitMemo"
 

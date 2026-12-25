@@ -61,7 +61,7 @@ export default function Hero() {
         className="relative z-10 mt-8"
       >
         <img
-          alt="GitMemo - local-first context layer for people and AI tools. | Product Hunt"
+          alt="GitMemo - personal memory library for the AI era. | Product Hunt"
           width="250"
           height="54"
           src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1125906&theme=${theme === 'dark' ? 'dark' : 'light'}`}

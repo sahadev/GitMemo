@@ -1,6 +1,6 @@
 {
   "name": "GitMemo",
-  "description": "Local-first context layer that captures work context into a Git repository you own and makes it searchable for you and AI tools.",
+  "description": "Personal memory library for the AI era: remembers clipboard text, screenshots, AI conversations, plans, notes, and editor configuration as local plain files for people and AI tools.",
   "version": "v1.0.174",
   "website": "https://gitmemo.kakacut.cn",
   "repository": "https://github.com/sahadev/GitMemo",

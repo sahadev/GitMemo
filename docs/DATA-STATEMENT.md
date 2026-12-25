@@ -1,6 +1,6 @@
 # Data & Storage Statement（数据与存储声明）
 
-This document explains what GitMemo keeps in Git, what stays local under `.metadata/` or other ignored paths, and how the new context-layer positioning maps to storage on disk.
+This document explains what GitMemo keeps in Git, what stays local under `.metadata/` or other ignored paths, and how the personal memory library positioning maps to storage on disk.
 
 ---
 
@@ -8,7 +8,7 @@ This document explains what GitMemo keeps in Git, what stays local under `.metad
 
 ### 1. Content in Git
 
-Plain files under paths such as `conversations/`, `notes/`, `clips/`, `plans/`, `favorites/`, `imports/`, `claude-config/`, and `cursor-config/` are the tracked context repository. They are version-controlled with Git and pushed when you configure a remote. Git is the source of truth for tracked content. Layout matches the "Data structure" section in [README.md](../README.md) / [README_CN.md](../README_CN.md).
+Plain files under paths such as `conversations/`, `notes/`, `clips/`, `plans/`, `favorites/`, `imports/`, `claude-config/`, and `cursor-config/` are the tracked memory library. They are version-controlled with Git and pushed when you configure a remote. Git is the source of truth for tracked content. Layout matches the "Data structure" section in [README.md](../README.md) / [README_CN.md](../README_CN.md).
 
 Not every capture has to reach the remote: clipboard screenshots stay out of Git by default and can be synced manually from their detail view. Sensitive clipboard entries sent to the local Vault are not part of the synced content.
 
@@ -35,7 +35,7 @@ Complete retention refers to files that participate in your Git workflow: persis
 
 ### 4. Other ignored paths
 
-Paths such as `.ssh/`, `.backups/`, and `vault/` are ignored by design. Vault entries are local sensitive clipboard records and are not pushed. Treat these paths as local-only, not as tracked context.
+Paths such as `.ssh/`, `.backups/`, and `vault/` are ignored by design. Vault entries are local sensitive clipboard records and are not pushed. Treat these paths as local-only, not as tracked memory-library content.
 
 ---
 
@@ -43,7 +43,7 @@ Paths such as `.ssh/`, `.backups/`, and `vault/` are ignored by design. Vault en
 
 ### 1. 由 Git 管理的内容
 
-以下目录中的普通文件属于被跟踪的上下文仓库：`conversations/`、`notes/`、`clips/`、`plans/`、`favorites/`、`imports/`、`claude-config/`、`cursor-config/`。它们由 Git 版本化管理；配置远程仓库后会随 `push` 上传。Git 是这些内容的真实来源。目录结构见 [README_CN.md](../README_CN.md)「数据结构」。
+以下目录中的普通文件属于被跟踪的记忆库：`conversations/`、`notes/`、`clips/`、`plans/`、`favorites/`、`imports/`、`claude-config/`、`cursor-config/`。它们由 Git 版本化管理；配置远程仓库后会随 `push` 上传。Git 是这些内容的真实来源。目录结构见 [README_CN.md](../README_CN.md)「数据结构」。
 
 不是所有捕获都必须进入远端：剪贴板截图默认不提交到 Git，可以在详情页手动同步；进入本地 Vault 的敏感剪贴板条目不参与同步。
 
@@ -70,7 +70,7 @@ Desktop 还会在应用数据目录保存本地状态，例如 `unread-state.jso
 
 ### 4. 其他被忽略的目录
 
-`.ssh/`、`.backups/`、`vault/` 等路径按设计不进入 Git。Vault 保存本地敏感剪贴板记录，不会推送。请把这些路径视为本机数据，不要当作已同步的上下文内容。
+`.ssh/`、`.backups/`、`vault/` 等路径按设计不进入 Git。Vault 保存本地敏感剪贴板记录，不会推送。请把这些路径视为本机数据，不要当作已同步的记忆库内容。
 
 ---
 

@@ -1,6 +1,6 @@
 # GitMemo Android
 
-GitMemo Android is the mobile client for the GitMemo context repository.
+GitMemo Android is the mobile client for the GitMemo personal memory library.
 
 ## Current APK
 
@@ -16,7 +16,7 @@ The Android client is intended for:
 - Viewing existing GitMemo content.
 - Creating and editing notes.
 - Importing files and images into the GitMemo repository.
-- Saving mobile content into the same Git-backed context repository.
+- Saving mobile content into the same Git-backed memory library.
 - Syncing through an HTTPS Git remote using an access token.
 
 ## Mobile Limitations

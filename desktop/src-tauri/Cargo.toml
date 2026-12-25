@@ -2,7 +2,7 @@
 name = "gitmemo-desktop"
 
 version = "1.0.175"
-description = "GitMemo Desktop - local-first context capture and curation console"
+description = "GitMemo Desktop - personal memory library for the AI era"
 authors = ["GitMemo Team"]
 edition = "2021"
 

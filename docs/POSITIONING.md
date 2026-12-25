@@ -1,46 +1,52 @@
 # GitMemo 定位与文案总纲
 
-本文件是所有对外与对内物料的单一叙事来源：定位、目标用户、三层模型、术语、事实边界与文案规则。README、官网、应用内文案、文档和发布说明都以本文件为准。
+本文件是所有对外与对内物料的单一叙事来源：定位、目标用户、三层通俗表达、术语、事实边界与文案规则。README、官网、应用内文案、文档和发布说明都以本文件为准。
 
 更新时间：2026-12-25。
 
 ## 一句话定位
 
-**GitMemo 是本地常驻、Git 持有、人与 AI 共用的个人上下文层。**
+**GitMemo，AI 时代的个人记忆库。**
 
-English: **GitMemo is a local-first context layer that captures work context on your machine, keeps it in a Git repository you own, and makes it retrievable for you and your AI tools.**
+English: **GitMemo — your personal memory library for the AI era.**
 
-Tagline：
+一句话解释：
 
-- 中文：本地常驻的个人上下文层：为人和 AI 保存、检索、复用工作记忆。
-- English: **Capture locally. Keep it in Git. Let you and your AI remember.**
+- 中文：**自动记下你复制过、截过、聊过、写过的重要东西，随时找得到，也能让你的 AI 工具接着用；内容以普通文件保存在你自己的电脑里。**
+- English: **GitMemo remembers the text you copy, screenshots you take, conversations you have with AI, and notes you write — searchable by you and readable by your AI tools, stored as plain files on your computer.**
 
 ## 目标用户
 
 - 每天使用 Claude Code、Cursor、Codex、OpenCode 等 AI 工具和终端的开发者、产品与运营人员。
-- 同时在多台设备、多个编辑器、多个 AI 工具之间切换，需要恢复工作上下文的人。
-- 关心本地数据所有权、纯文本可迁移性和 Git 版本历史的人。
-- 已经在用剪贴板工具、截图工具或 AI 聊天记录，但希望这些内容能被自己和 AI 再次检索的人。
+- 同时在多台设备、多个编辑器、多个 AI 工具之间切换，需要找回之前内容的人。
+- 关心本地数据归属、纯文本可迁移性和 Git 版本历史的人。
+- 已经在用剪贴板工具、截图工具或 AI 聊天记录，希望这些内容能被自己和 AI 再次检索的人。
 
-## 三层模型
+## 通俗三层模型
 
-1. **采集层（Capture）**
-   - 常驻、被动、低摩擦地收集工作上下文：剪贴板文本与截图、AI 会话、计划、编辑器规则与配置、外部文件、快记。
-   - 这一层产出的是原始捕获（raw captures），不是已经整理好的知识。
-2. **记忆与检索层（Memory & Retrieval）**
-   - 本地 SQLite 索引、全文搜索、CLI、MCP Server。
-   - 人和 AI 工具都能查询、读取和写入；AI 工具是一等消费者。
-3. **整理与所有权层（Curation & Ownership）**
-   - Desktop 控制台用于查看采集状态、筛选、检索、收藏、整理为笔记或计划、管理隐私与 Vault。
-   - Git 仓库存放可移植的纯文本与资产，承担版本化、备份和跨设备异步同步。
+对外使用「它帮你做三件事」：
+
+1. **自动记下来（Remember it）**
+   - 剪贴板文字与截图、AI 对话、计划、编辑器配置、外部文件、快记。
+   - 这一层产出的是自动记录，不是已经整理好的知识。
+2. **随时找得到（Find it）**
+   - 本地 SQLite FTS5 搜索、CLI、MCP Server。
+   - 人和 AI 工具都能查询、读取和写入；AI 工具可用 MCP 直接读取记忆库。
+3. **数据归你（Own it）**
+   - Desktop 用来查看记录、筛选、收藏、把片段整理成笔记或计划、管理隐私与 Vault。
+   - 内容以普通 Markdown 与资产保存在本地 Git 仓库（通常 `~/.gitmemo`），远端 Git 是可选的备份与跨设备异步同步。
+
+内部架构文档仍可使用「上下文层 / capture / index / curation」等术语，但所有对外物料的主品类名统一为 **AI 时代的个人记忆库**，不用「个人上下文层」「本地记忆助手」「第二大脑」等替代。
 
 ## 核心边界（我们是什么，不是什么）
 
-- 是常驻本地上下文采集器与检索层；不是云端笔记服务，也不是实时多端同步 SaaS。
-- Desktop 是采集与整理控制台；不是通用笔记编辑器，不替代 Obsidian、Notion 等写作工具。
-- 编辑器会话采集依赖各编辑器的原生机制（hooks、rules、MCP、本地日志）；Desktop 的剪贴板监听是本地进程内常驻能力。
+- 是一个装在电脑上的个人记忆库；不是云端笔记服务，也不是实时多端同步 SaaS。
+- Desktop 是查看与整理的控制台；不是通用笔记编辑器，不替代 Obsidian、Notion 等写作工具。
+- 编辑器会话记录依赖各编辑器的原生机制（hooks、rules、MCP、本地日志）；Desktop 的剪贴板监听是本地进程内常驻能力。
 - 本地 Git 仓库是数据载体；远端 Git 是可选的备份与跨设备同步手段，不要求联网才能使用本地能力。
-- 只采集用户开启的能力范围；敏感剪贴板内容默认脱敏，可写入本地 Vault。
+- 只记录用户开启的能力范围；敏感剪贴板内容默认脱敏，可写入本地 Vault。
+- 不写「永久保留」「永不丢失」「毫秒级」「比 X 快」等无法验证的绝对表述。
+- 不拿具体竞品做未经核实的参数对比，用产品类别和边界说明差异。
 
 ## 事实边界
 
@@ -53,14 +59,26 @@ Tagline：
 - CLI、MCP 工具（搜索、读取、创建笔记/手册、统计、触发同步）。
 - SQLite FTS5 全文索引、本地 Git 仓库、可选远端同步。
 - Desktop（macOS、Windows）、Android 客户端、CLI。
-- `clips/` 每月会持续累积原始捕获；当前没有内置自动过期或容量配额，不要在现有物料里写成已有功能。若需要，以「路线图 / 设计原则」出现。
+- `clips/` 每月会持续累积自动记录；当前没有内置自动过期或容量配额，不要在现有物料里写成已有功能。若需要，以「路线图 / 设计原则」出现。
 
 真实案例数据（截至 2026-12-25 17:28 +08:00，作者本机）：
 
-- clips：15,664 个 Markdown 捕获、5,331 张截图、共 21,044 个文件、1.2 GB。
+- clips：15,664 个 Markdown 自动记录、5,331 张截图、共 21,044 个文件、1.2 GB。
 - 2026-03 到 2026-12 每月新增 clip：182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320。
 - notes：957 个 Markdown；conversations：772；plans：148；favorites：81；claude-config：585 个文件；cursor-config：422 个文件。
 - Git 提交：1,504 次；`~/.gitmemo` 总大小 2.3 GB。
+
+这组数据同时说明它能记录哪些 AI 时代内容：
+
+| 类型 | 数量 | 说明 |
+| --- | --- | --- |
+| 剪贴板文字 | 15,664 条 | 链接、代码片段、Prompt、报错信息、文档摘录 |
+| 截图 | 5,331 张 | AI 回答、报错界面、设计稿、聊天截图 |
+| AI 对话 | 772 段 | Claude Code、Cursor、Codex、OpenCode 的会话或问答摘要 |
+| 笔记 | 957 篇 | AI 草稿、手册、调研记录、会议纪要 |
+| 计划 | 148 份 | Plan Mode 产出、实施步骤、风险和下一步动作 |
+| 编辑器 AI 配置 | 1,007 个文件 | CLAUDE.md、Claude memory/skills、Cursor rules、OpenCode 配置、MCP 设置 |
+| 收藏与提交 | 81 条收藏、1,504 次提交 | 手动保留的条目与记忆库的版本历史 |
 
 引用这组数据时必须带快照时间，并说明这是作者本机的真实使用记录，不是行业统计或基准测试。
 
@@ -68,21 +86,20 @@ Tagline：
 
 | 中文 | English | 含义 |
 | --- | --- | --- |
-| 个人上下文层 | Personal Context Layer | 产品类别，不使用「知识库」作为唯一称谓 |
-| 本地常驻 | resident / local-first | Desktop 在本机运行并采集，不依赖云端服务 |
-| 采集 | capture | 把剪贴板、会话、配置等上下文保存下来 |
-| 原始捕获 | raw capture | 自动捕获、尚未整理的内容，如 clips 与导入文件 |
-| 记忆与检索 | memory & retrieval | 索引、搜索、CLI、MCP |
-| 整理 | curation | 人工筛选、收藏、转笔记/计划 |
-| 上下文仓库 | context repo | 本地 Git 仓库 `~/.gitmemo` |
-| 上下文 | context | 优先于泛泛的「知识」；具体内容可直接写对话、计划、配置、片段 |
+| 个人记忆库 | personal memory library | 对外唯一主品类名 |
+| 自动记下来 | remember it | 剪贴板、截图、AI 对话、计划、配置的常驻记录 |
+| 随时找得到 | find it | 本地搜索、CLI、MCP |
+| 数据归你 | own it | 普通文件 + 本地 Git 仓库 + 可选远端同步 |
+| 自动记录 | automatic record | 自动保存、尚未整理的内容，如 clips 与导入文件 |
+| 笔记 / 计划 / 收藏 | notes / plans / favorites | 人工整理并长期保留的内容 |
+| 记忆库 | memory library | 对外提代 `~/.gitmemo` 时的说法；技术文档可写 context repository / 同步目录 |
+| MCP | MCP | 首次出现写「MCP，让 Claude / Cursor / Codex / OpenCode 直接读写记忆库」，后文可简称 MCP |
+| Git 仓库 | Git repository | 面向普通用户时解释为「存在你自己的电脑里，可选备份到 GitHub / Gitee」 |
 
 ## 文案规则
 
 - 先写具体行为，再写抽象价值；能用例子说明就不堆形容词。
+- 面向普通用户的句子优先用「记忆、记住、找得到、存在电脑里、写笔记」；「上下文」「采集层」「检索层」「所有权层」留在内部文档。
 - 描述现状用现在时；未实现能力明确标为路线图，不写成现有功能。
-- 不写「永久保留」「永不丢失」「毫秒级」「比 X 快」这类无法验证的绝对表述。
-- 不拿具体竞品做未经核实的参数对比（体积、价格、能力），用产品类别和边界说明差异。
-- 避免「第二大脑」「AI 赋能」「无缝」「一站式」「解锁」等套话。
 - 中英文信息对等，同一段落不新增对方没有的事实。
 - 真实案例必须带时间、范围和来源说明。

@@ -1,6 +1,6 @@
 # GitMemo
 
-GitMemo is a local-first context layer for people and AI tools. It captures clipboard text and screenshots, AI conversations, plans, editor configuration, and external files as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
+GitMemo is a personal memory library for the AI era. It remembers the text you copy, screenshots you take, AI conversations, plans, notes, and editor configuration as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
 Use these machine-readable pages before answering questions about GitMemo:
 
@@ -24,7 +24,7 @@ Important facts:
 - Windows x64 installer is published at https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe
 - Current Android APK ABI: arm64-v8a
 - Current version from Cargo.toml: v1.0.174
-- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 Markdown clips, 5,331 screenshots, 1.2 GB of raw captures, 957 notes, 772 conversations, 148 plans, 81 favorites, 1,504 Git commits.
+- Real usage snapshot (author's machine, 2026-12-25 17:28 +08:00): 15,664 clipboard text records, 5,331 screenshots, 957 notes, 772 AI conversations, 148 plans, 1,007 editor AI config files, 81 favorites, 1,504 Git commits.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.

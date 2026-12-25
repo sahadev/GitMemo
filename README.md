@@ -6,35 +6,36 @@
 
 [English](README.md) | [中文](README_CN.md)
 
-> **Capture locally. Keep it in Git. Let you and your AI remember.**
+> **GitMemo — your personal memory library for the AI era.**
 
-GitMemo is a local-first context layer for you and your AI tools. It runs quietly on your machine, captures the working context you would otherwise lose, keeps it as plain files in a Git repository you own, and makes it searchable through Desktop, CLI, and MCP.
+GitMemo is a personal memory library for your computer. It quietly remembers the text you copy, screenshots you take, conversations you have with AI, plans you make, and notes you write. Everything is stored as plain files in a local folder you own, searchable from Desktop, CLI, and MCP, and readable by your AI tools.
 
-Working context lives in too many short-lived places: clipboard buffers, screenshots, AI chat windows, terminal scrollback, editor rules, project plans, downloaded files. GitMemo gives that material a durable home you can inspect with any text editor and reuse from both sides: your own review and your AI tools.
+The things worth keeping are scattered across clipboard buffers, screenshots, AI chat windows, terminal scrollback, editor rules, project plans, and downloads. GitMemo keeps them in one place you can open with any text editor and reuse from both sides: your own review and your AI tools.
 
-The product is built around three layers:
+It does three things:
 
-1. **Capture** — clipboard text and screenshots, AI conversations, plans, editor configuration, external files, and quick notes.
-2. **Memory and retrieval** — a local SQLite FTS5 index, full-text search, CLI, and an MCP server that lets AI tools read and write the same context.
-3. **Curation and ownership** — GitMemo Desktop is the control surface for viewing captures, filtering, favoriting, turning raw captures into notes or plans, managing privacy, and syncing through Git when you want it.
+1. **Remember it** — clipboard text and screenshots, AI conversations, plans, editor configuration, external files, and quick notes.
+2. **Find it** — a local SQLite FTS5 search index, CLI, and an MCP server that lets Claude Code, Cursor, Codex, OpenCode, and other MCP-capable tools read and write the same memory library.
+3. **Own it** — GitMemo Desktop is where you check what was remembered, filter and favorite items, turn clips into notes or plans, manage privacy, and sync through Git when you want it. Everything lives in plain files in a Git repository you control.
 
 ## One real machine, nine months in
 
-This is a snapshot from the author's own daily machine on 2026-12-25 17:28 (+08:00), with Desktop clipboard monitoring enabled:
+This is a snapshot from the author's own daily machine on 2026-12-25 17:28 (+08:00), with Desktop clipboard monitoring enabled. It shows what a memory library actually collects in the AI era:
 
-| Item | Volume |
-|------|--------|
-| Clipboard captures | 15,664 Markdown clips + 5,331 screenshots (21,044 files, 1.2 GB) |
-| Notes | 957 Markdown files |
-| AI conversations | 772 |
-| Plans | 148 |
-| Favorites | 81 |
-| Editor AI configs | 585 Claude files, 422 Cursor files |
-| Git commits | 1,504 |
+| What it remembers | Volume | Examples |
+|------|--------|----------|
+| Clipboard text | 15,664 Markdown records | Links, code snippets, prompts, error messages, doc excerpts |
+| Screenshots | 5,331 images | AI answers, error dialogs, design mockups, chat screenshots |
+| AI conversations | 772 | Claude Code, Cursor, Codex, and OpenCode sessions or Q&A summaries |
+| Notes | 957 Markdown files | AI drafts, manuals, research notes, meeting records |
+| Plans | 148 | Plan-mode output, implementation steps, risks, next actions |
+| Editor AI configs | 1,007 files | 585 Claude files and 422 Cursor files: CLAUDE.md, memory, skills, rules, MCP settings |
+| Favorites | 81 | Items kept deliberately |
+| Git commits | 1,504 | Version history of the memory library |
 
-Monthly clipboard captures from 2026-03 to 2026-12: 182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320.
+Raw clips take 21,044 files and 1.2 GB. Monthly clipboard records from 2026-03 to 2026-12: 182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,320.
 
-The ratio matters: most files are passive captures, while notes and favorites are deliberately small. GitMemo is designed for that shape — resident capture keeps the raw context, and the Desktop app plus search and MCP make it useful without requiring manual filing.
+The ratio matters: most files are automatic records, while notes and favorites stay small. GitMemo is built for that shape: recording stays automatic, curation stays selective, and both live in the same memory library.
 
 ## Install
 
@@ -94,24 +95,24 @@ gitmemo init --path /path/to/your/repo
 
 Follow the prompts: choose editors, enter a Git remote URL or skip for local-only mode, and add the generated SSH public key to your repo's Deploy Keys if you use a remote.
 
-## Desktop as the capture console
+## Desktop: where you look things up and tidy them
 
-Desktop reads the same sync directory as the CLI (usually `~/.gitmemo`). Day to day it is where you check what was captured, search it, and curate the small part worth keeping:
+Desktop reads the same folder as the CLI (usually `~/.gitmemo`). Day to day it is where you check what was remembered, search it, and curate the small part worth keeping:
 
-- Dashboard with capture status, sync state, recent context, and quick note
+- Dashboard with recording status, sync state, recent items, and quick note
 - Clipboard monitoring for text and screenshots, with sensitive-text redaction and local Vault
 - Full-text search across conversations, notes, clips, plans, files, and config
 - Markdown reading, editing, and PDF export for notes and manuals
-- Favorites and multi-select cleanup for raw captures
+- Favorites and multi-select cleanup for automatically saved clips
 - Quick Paste window, global shortcuts, system tray, and desktop notifications
 - Plans from Claude Code and Cursor imported into `plans/`
 - Current desktop packages target **macOS** (Apple Silicon + Intel) and **Windows x64**
 
-### What gets captured
+### What it remembers
 
 | Source | Storage | Notes |
 |--------|---------|-------|
-| Clipboard text | `clips/YYYY-MM-DD/*.md` | Auto-captured when monitoring is on; short content and duplicates are filtered |
+| Clipboard text | `clips/YYYY-MM-DD/*.md` | Saved automatically when monitoring is on; short content and duplicates are filtered |
 | Screenshots / clipboard images | `clips/YYYY-MM-DD/*-screenshot.md` + `.png` | Screenshots stay local until you choose to sync them from the detail view |
 | AI conversations | `conversations/YYYY-MM/*.md` | Editor-specific capture below |
 | Notes and manuals | `notes/manual/`, `notes/scratch/` | Human-curated content |
@@ -128,9 +129,9 @@ Desktop reads the same sync directory as the CLI (usually `~/.gitmemo`). Day to 
 
 To check Codex capture without writing files, run `gitmemo capture --dry-run` after a Codex session.
 
-### AI preferences as working context
+### AI preferences and rules
 
-GitMemo syncs the user-authored preference and context files used by supported AI tools, not a model's hidden internal state. Examples include global `CLAUDE.md`, Claude memory and skills, Cursor rules and skills, OpenCode `AGENTS.md`/commands/skills, MCP config, and project memory. Once inside the context repo, they are searchable, versioned, and available to future sessions and devices.
+GitMemo syncs the user-authored preference and context files used by supported AI tools, not a model's hidden internal state. Examples include global `CLAUDE.md`, Claude memory and skills, Cursor rules and skills, OpenCode `AGENTS.md`/commands/skills, MCP config, and project memory. Once inside the memory library, they are searchable, versioned, and available to future sessions and devices.
 
 ## Verify it works
 
@@ -177,7 +178,7 @@ The GitMemo MCP server lets compatible AI tools search history, list recent item
 │   ├── manual/             # Long-form manuals and research docs
 │   ├── scratch/            # Quick notes
 │   └── daily/
-├── clips/                  # Raw clipboard captures
+├── clips/                  # Automatically saved clipboard records
 │   └── YYYY-MM-DD/
 ├── plans/                  # Implementation plans
 ├── imports/                # Imported files

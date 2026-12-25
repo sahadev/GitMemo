@@ -12,11 +12,11 @@ production without adapting them to the existing GitMemo stacks:
 
 ## Shared Context
 
-GitMemo is a local-first context layer that captures work context on your
-machine, keeps it in a Git repository you own, and makes it retrievable for
-you and your AI tools. Resident capture covers clipboard text and screenshots,
-AI conversations, plans, external files, and editor configuration; Desktop is
-the curation console, while CLI and MCP serve terminals and AI tools.
+GitMemo is a personal memory library for the AI era. It remembers clipboard
+text and screenshots, AI conversations, plans, external files, notes, and
+editor configuration as plain files in a Git repository you own. Desktop is
+where you review and tidy records; CLI and MCP make the same memory library
+available to terminals and AI tools.
 
 Design personality:
 
