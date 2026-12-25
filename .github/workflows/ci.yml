@@ -162,9 +162,6 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: gitmemo-macos-aarch64
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            artifact: gitmemo-macos-x86_64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -204,9 +201,6 @@ jobs:
           - os: macos-latest
             args: --target aarch64-apple-darwin
             artifact_suffix: macos-aarch64
-          - os: macos-latest
-            args: --target x86_64-apple-darwin
-            artifact_suffix: macos-x86_64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -215,7 +209,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: aarch64-apple-darwin
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -344,8 +338,7 @@ jobs:
           }
 
           has_required_signed_dmgs() {
-            grep -Eq '^GitMemo_v?.+_aarch64\.dmg$' release-asset-names.txt &&
-            grep -Eq '^GitMemo_v?.+_(x86_64|x64)\.dmg$' release-asset-names.txt
+            grep -Eq '^GitMemo_v?.+_aarch64\.dmg$' release-asset-names.txt
           }
 
           download_signed_dmgs() {
@@ -401,8 +394,7 @@ jobs:
             sleep "$SIGNED_DMG_POLL_SECONDS"
           done
 
-          if ! find release-assets -maxdepth 1 -type f -name 'GitMemo_*_aarch64.dmg' -print -quit | grep -q . ||
-             ! find release-assets -maxdepth 1 -type f \( -name 'GitMemo_*_x86_64.dmg' -o -name 'GitMemo_*_x64.dmg' \) -print -quit | grep -q .; then
+          if ! find release-assets -maxdepth 1 -type f -name 'GitMemo_*_aarch64.dmg' -print -quit | grep -q .; then
             echo "Timed out waiting for signed GitHub release DMGs for $VERSION_TAG" >&2
             echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$VERSION_TAG" >&2
             echo "Last observed assets:" >&2
@@ -440,7 +432,6 @@ jobs:
         run: |
           ls -lh release-assets
           test -n "$(find release-assets -maxdepth 1 -type f -name 'GitMemo_*_aarch64.dmg' -print -quit)"
-          test -n "$(find release-assets -maxdepth 1 -type f \( -name 'GitMemo_*_x86_64.dmg' -o -name 'GitMemo_*_x64.dmg' \) -print -quit)"
 
       - name: Download CLI artifacts
         if: needs.check-version.outputs.cli_changed == 'true'
@@ -494,13 +485,10 @@ jobs:
           }
 
           aarch64_dmg="$(find release-assets -maxdepth 1 -type f -name 'GitMemo_*_aarch64.dmg' -print -quit)"
-          x86_64_dmg="$(find release-assets -maxdepth 1 -type f \( -name 'GitMemo_*_x86_64.dmg' -o -name 'GitMemo_*_x64.dmg' \) -print -quit)"
 
           test -n "$aarch64_dmg"
-          test -n "$x86_64_dmg"
 
           repack_updater_archive aarch64 "$aarch64_dmg"
-          repack_updater_archive x86_64 "$x86_64_dmg"
 
           ls -lh release-assets
 
@@ -526,14 +514,11 @@ jobs:
           assets=(
             release-assets/GitMemo-desktop-macos-aarch64.app.tar.gz \
             release-assets/GitMemo-desktop-macos-aarch64.app.tar.gz.sig \
-            release-assets/GitMemo-desktop-macos-x86_64.app.tar.gz \
-            release-assets/GitMemo-desktop-macos-x86_64.app.tar.gz.sig \
             release-assets/latest.json
           )
           if [ "${{ needs.check-version.outputs.cli_changed }}" = "true" ]; then
             assets+=(
               release-assets/gitmemo-macos-aarch64
-              release-assets/gitmemo-macos-x86_64
             )
           fi
           assets+=(release-assets/cli-latest.json)

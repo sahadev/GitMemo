@@ -165,17 +165,19 @@ def build_downloads_manifest(version_tag: str, prefix: str, base_url: str) -> di
         return sorted(set(matches), key=asset_priority)[0]
 
     aarch64_dmg = find_one(r"^GitMemo_v?.+_aarch64\.dmg$")
-    x86_64_dmg = find_one(r"^GitMemo_v?.+_(?:x86_64|x64)\.dmg$")
     assets = {
         "macosAppleSilicon": {
             "name": aarch64_dmg,
             "url": object_url(base_url, f"{prefix}/{version_tag}/{aarch64_dmg}"),
         },
-        "macosIntel": {
+    }
+
+    x86_64_dmg = find_optional([r"^GitMemo_v?.+_(?:x86_64|x64)\.dmg$"])
+    if x86_64_dmg:
+        assets["macosIntel"] = {
             "name": x86_64_dmg,
             "url": object_url(base_url, f"{prefix}/{version_tag}/{x86_64_dmg}"),
-        },
-    }
+        }
 
     windows_installer = find_optional(
         [

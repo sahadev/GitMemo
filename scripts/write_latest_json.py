@@ -38,20 +38,27 @@ def main() -> None:
         "macOS Apple Silicon updater archive",
         ["GitMemo-desktop-macos-aarch64.app.tar.gz", "GitMemo.app.tar.gz"],
     )
-    x86_64_tar, s86 = required_signed_asset(
+
+    platforms = {
+        "darwin-aarch64": {"signature": s64, "url": f"{base}/{aarch64_tar}"},
+    }
+
+    x86_64 = optional_exact_signed_asset(
         root,
-        "macOS Intel updater archive",
-        ["GitMemo-desktop-macos-x86_64.app.tar.gz", "GitMemo.app.tar.gz"],
+        ["GitMemo-desktop-macos-x86_64.app.tar.gz"],
     )
+    if x86_64 is not None:
+        x86_64_tar, s86 = x86_64
+        platforms["darwin-x86_64"] = {
+            "signature": s86,
+            "url": f"{base}/{x86_64_tar}",
+        }
 
     payload = {
         "version": version_num,
         "notes": "See release notes on GitHub",
         "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "platforms": {
-            "darwin-aarch64": {"signature": s64, "url": f"{base}/{aarch64_tar}"},
-            "darwin-x86_64": {"signature": s86, "url": f"{base}/{x86_64_tar}"},
-        },
+        "platforms": platforms,
     }
 
     windows = optional_signed_asset(
@@ -94,6 +101,25 @@ def required_signed_asset(
 
     print(f"ERROR: missing {label} in {root}", file=sys.stderr)
     sys.exit(1)
+
+
+def optional_exact_signed_asset(
+    root: pathlib.Path,
+    names: Iterable[str],
+) -> tuple[str, str] | None:
+    for name in names:
+        asset = root / name
+        if not asset.is_file():
+            continue
+        signature = read_signature(root, name)
+        if not signature:
+            print(
+                f"ERROR: empty minisign signature for {name}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        return name, signature
+    return None
 
 
 def optional_signed_asset(
