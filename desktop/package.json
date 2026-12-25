@@ -1,6 +1,6 @@
 {
   "name": "gitmemo-desktop",
-  "version": "1.0.174",
+  "version": "1.0.175",
   "private": true,
   "type": "module",
   "pnpm": {
