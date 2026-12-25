@@ -26,7 +26,6 @@ This is a real snapshot of the author's GitMemo memory library on 2026-12-25 18:
 |------|--------|----------|
 | Clipboard text | 15,673 Markdown records | Links, code snippets, prompts, error messages, doc excerpts |
 | Screenshots | 5,334 PNG files | AI answers, error dialogs, design mockups, chat screenshots |
-| Git commits | 1,510 | Version history of the memory library |
 | Editor AI configs | 1,007 files | Claude 585: skills 531, project memory 47, memory 6, CLAUDE.md 1. Cursor 422: skills 420, rule 1, mcp.json 1 |
 | Notes | 958 Markdown files | 583 manuals, 258 scratch notes, 116 imported notes, 1 daily note |
 | AI conversations | 772 | 319 Claude Code, 240 saved Q&A summaries/other, 213 Codex |

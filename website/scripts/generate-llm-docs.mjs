@@ -65,7 +65,7 @@ Important facts:
 - Windows x64 installer is published at ${baseUrl}/desktop/windows/${stableWindowsInstaller}
 - Current Android APK ABI: ${androidAbi}
 - Current version from Cargo.toml: ${versionTag}
-- Real usage snapshot (author's memory library, 2026-12-25 18:26 +08:00): 15,673 clipboard text records, 5,334 screenshots, 958 notes (583 manuals / 258 scratch / 116 imports / 1 daily), 772 AI conversations (319 Claude Code / 213 Codex / 240 saved summaries or other), 148 plans, 46 skills (32 Claude / 14 Cursor), 1,007 editor AI config files (Claude 585 / Cursor 422), 81 favorites, 1,510 Git commits.
+- Real usage snapshot (author's memory library, 2026-12-25 18:26 +08:00): 15,673 clipboard text records, 5,334 screenshots, 958 notes (583 manuals / 258 scratch / 116 imports / 1 daily), 772 AI conversations (319 Claude Code / 213 Codex / 240 saved summaries or other), 148 plans, 46 skills (32 Claude / 14 Cursor), 1,007 editor AI config files (Claude 585 / Cursor 422), 81 favorites.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
 - Desktop can use SSH remote URLs. Mobile sync uses HTTPS remote URLs with an access token.

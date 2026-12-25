@@ -66,7 +66,7 @@ English: **GitMemo — your personal memory library for the AI era.**
 - clips：15,673 个 Markdown 自动记录、5,334 张截图、共 21,056 个文件、1.2 GB（另含 38 个 jpg、9 个 svg、1 个 ico）。
 - 2026-03 到 2026-12 每月新增 clip：182 / 1,922 / 1,976 / 1,694 / 2,561 / 2,076 / 1,425 / 1,080 / 1,428 / 1,329。
 - notes：958 个 Markdown（583 manual / 258 scratch / 116 imports / 1 daily）；conversations：772；plans：148；favorites：81；claude-config：585 个文件（含 32 个 skill、531 个 skill 文件）；cursor-config：422 个文件（含 14 个 skill、420 个 skill 文件）。
-- Git 提交：1,510 次；`~/.gitmemo` 总大小 2.3 GB。
+- `~/.gitmemo` 总大小 2.3 GB。
 
 这组数据同时说明它能记录哪些 AI 时代内容：
 
@@ -74,7 +74,6 @@ English: **GitMemo — your personal memory library for the AI era.**
 | --- | --- | --- |
 | 剪贴板文字 | 15,673 条 | 链接、代码片段、Prompt、报错信息、文档摘录 |
 | 截图 | 5,334 张 PNG | AI 回答、报错界面、设计稿、聊天截图 |
-| Git 提交 | 1,510 次 | 记忆库的版本历史 |
 | 编辑器 AI 配置 | 1,007 个文件 | Claude 585（skills 531、项目记忆 47、memory 6、CLAUDE.md 1）；Cursor 422（skills 420、rule 1、mcp.json 1） |
 | 笔记 | 958 篇 | 583 手册、258 便签、116 导入笔记、1 日记 |
 | AI 对话 | 772 段 | 319 Claude Code、240 保存的问答摘要或其他、213 Codex |

@@ -1,4 +1,4 @@
-import { BarChart3, Clipboard, GitCommit, Star, Camera, FileText, MessageSquare, Settings2, Target, Database, Wrench } from 'lucide-react'
+import { BarChart3, Clipboard, Star, Camera, FileText, MessageSquare, Settings2, Target, Database, Wrench } from 'lucide-react'
 import FadeIn from '../components/FadeIn'
 import { useI18n } from '../i18n/useI18n'
 
@@ -22,7 +22,6 @@ const stats = [
   { icon: Clipboard, value: '15,673', titleKey: 'realcase.stat.clips', unitKey: 'realcase.stat.clipsUnit' },
   { icon: Camera, value: '5,334', titleKey: 'realcase.stat.screenshots', unitKey: 'realcase.stat.screenshotsUnit' },
   { icon: Database, value: '1.2 GB', titleKey: 'realcase.stat.size', unitKey: 'realcase.stat.sizeUnit' },
-  { icon: GitCommit, value: '1,510', titleKey: 'realcase.stat.commits', unitKey: 'realcase.stat.commitsUnit' },
   { icon: Settings2, value: '1,007', titleKey: 'realcase.stat.configs', unitKey: 'realcase.stat.configsUnit' },
   { icon: FileText, value: '958', titleKey: 'realcase.stat.notes', unitKey: 'realcase.stat.notesUnit' },
   { icon: MessageSquare, value: '772', titleKey: 'realcase.stat.conversations', unitKey: 'realcase.stat.conversationsUnit' },
@@ -34,7 +33,6 @@ const stats = [
 const detailRows = [
   { categoryKey: 'realcase.table.clips', countKey: 'realcase.table.clipsCount', itemsKey: 'realcase.table.clipsItems' },
   { categoryKey: 'realcase.table.screenshots', countKey: 'realcase.table.screenshotsCount', itemsKey: 'realcase.table.screenshotsItems' },
-  { categoryKey: 'realcase.table.commits', countKey: 'realcase.table.commitsCount', itemsKey: 'realcase.table.commitsItems' },
   { categoryKey: 'realcase.table.configs', countKey: 'realcase.table.configsCount', itemsKey: 'realcase.table.configsItems' },
   { categoryKey: 'realcase.table.notes', countKey: 'realcase.table.notesCount', itemsKey: 'realcase.table.notesItems' },
   { categoryKey: 'realcase.table.chats', countKey: 'realcase.table.chatsCount', itemsKey: 'realcase.table.chatsItems' },
