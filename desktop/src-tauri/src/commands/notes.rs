@@ -2654,3 +2654,221 @@ fn undo_last_image_delete_sync() -> Result<NoteResult, String> {
         message: format!("Restored {} file(s)", restored.len()),
     })
 }
+
+
+// ---------------------------------------------------------------------------
+// Undoable single-item delete (clips / notes)
+// ---------------------------------------------------------------------------
+
+const UNDO_DIR_NAME: &str = ".backups/undo";
+const UNDO_MANIFEST_NAME: &str = ".backups/undo-manifest.json";
+
+fn clear_undo_dir(dir: &Path) {
+    let undo = dir.join(UNDO_DIR_NAME);
+    if undo.exists() {
+        let _ = std::fs::remove_dir_all(&undo);
+    }
+    let _ = std::fs::create_dir_all(&undo);
+    let _ = std::fs::remove_file(dir.join(UNDO_MANIFEST_NAME));
+}
+
+fn normalize_undo_rel_path(file_path: &str) -> Result<String, String> {
+    let norm = file_path.replace('\\', "/").trim_start_matches('/').to_string();
+    if norm.is_empty() || norm.contains("..") {
+        return Err("Invalid path".into());
+    }
+    Ok(norm)
+}
+
+fn move_file_to_undo(dir: &Path, undo_dir: &Path, rel_path: &str) -> Result<(), String> {
+    let src = dir.join(rel_path);
+    if !src.is_file() {
+        return Ok(());
+    }
+    let dst = undo_dir.join(rel_path);
+    if let Some(parent) = dst.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    std::fs::rename(&src, &dst).map_err(|e| format!("Failed to move {}: {e}", rel_path))?;
+    Ok(())
+}
+
+fn write_undo_manifest(dir: &Path, rel_paths: &[String]) {
+    if let Ok(json) = serde_json::to_string_pretty(rel_paths) {
+        let _ = std::fs::write(dir.join(UNDO_MANIFEST_NAME), json);
+    }
+}
+
+fn read_undo_manifest(dir: &Path) -> Option<Vec<String>> {
+    let content = std::fs::read_to_string(dir.join(UNDO_MANIFEST_NAME)).ok()?;
+    serde_json::from_str::<Vec<String>>(&content).ok()
+}
+
+/// Delete a single note by moving it to an undo folder so the toast can restore it.
+#[tauri::command]
+pub async fn delete_note_undoable(file_path: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_note_undoable_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_note_undoable_sync(file_path: String) -> Result<NoteResult, String> {
+    let dir = sync_dir();
+    let norm = normalize_undo_rel_path(&file_path)?;
+    if !norm.starts_with("notes/") || !norm.ends_with(".md") {
+        return Err("Invalid note path".into());
+    }
+    if !dir.join(&norm).is_file() {
+        return Err(format!("File not found: {file_path}"));
+    }
+
+    clear_undo_dir(&dir);
+    let undo = dir.join(UNDO_DIR_NAME);
+    move_file_to_undo(&dir, &undo, &norm)?;
+    write_undo_manifest(&dir, &[norm.clone()]);
+    remove_index_file(&dir, &norm);
+    bg_commit_and_push(format!("delete note: {}", norm));
+    emit_files_changed_for_folders(&["notes"]);
+
+    Ok(NoteResult {
+        success: true,
+        path: norm,
+        message: "Note deleted".into(),
+    })
+}
+
+/// Delete a single clip (and its companion image, if any) into the undo folder.
+#[tauri::command]
+pub async fn delete_clip_undoable(file_path: String) -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(move || delete_clip_undoable_sync(file_path))
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn delete_clip_undoable_sync(file_path: String) -> Result<NoteResult, String> {
+    let dir = sync_dir();
+    let norm = file_path.replace('\\', "/").trim_start_matches('/').to_string();
+    if !norm.starts_with("clips/") || norm.contains("..") || !norm.ends_with(".md") {
+        return Err("Invalid clip path".into());
+    }
+    let full_path = dir.join(&norm);
+    if !full_path.is_file() {
+        return Err(format!("File not found: {file_path}"));
+    }
+
+    clear_undo_dir(&dir);
+    let undo = dir.join(UNDO_DIR_NAME);
+    let mut moved: Vec<String> = Vec::new();
+
+    if let Ok(content) = std::fs::read_to_string(&full_path) {
+        if is_clipboard_image_content(&content) {
+            let body = if content.starts_with("---") {
+                content[3..]
+                    .find("---")
+                    .map(|end| content[3 + end + 3..].trim_start())
+                    .unwrap_or(content.as_str())
+            } else {
+                content.as_str()
+            };
+            if let Some(img_name) = extract_markdown_image_path(body) {
+                if !img_name.contains("..") && !img_name.contains('/') {
+                    let parent = Path::new(&norm)
+                        .parent()
+                        .map(|p| p.to_string_lossy().to_string())
+                        .filter(|s| !s.is_empty());
+                    let img_rel = match parent {
+                        Some(p) => format!("{p}/{img_name}"),
+                        None => img_name,
+                    };
+                    if dir.join(&img_rel).is_file() {
+                        move_file_to_undo(&dir, &undo, &img_rel)?;
+                        moved.push(img_rel);
+                    }
+                }
+            }
+        }
+    }
+
+    move_file_to_undo(&dir, &undo, &norm)?;
+    moved.push(norm.clone());
+    write_undo_manifest(&dir, &moved);
+    remove_index_file(&dir, &norm);
+    bg_commit_and_push(format!("delete clip: {}", norm));
+    emit_files_changed_for_folders(&["clips"]);
+
+    Ok(NoteResult {
+        success: true,
+        path: norm,
+        message: "Clip deleted".into(),
+    })
+}
+
+/// Restore the last item moved by `delete_clip_undoable` / `delete_note_undoable`.
+#[tauri::command]
+pub async fn undo_last_delete() -> Result<NoteResult, String> {
+    tokio::task::spawn_blocking(|| undo_last_delete_sync())
+        .await
+        .map_err(|e| format!("Task join error: {e}"))?
+}
+
+fn undo_last_delete_sync() -> Result<NoteResult, String> {
+    let dir = sync_dir();
+    let undo = dir.join(UNDO_DIR_NAME);
+    let Some(rel_paths) = read_undo_manifest(&dir) else {
+        return Err("Nothing to undo".into());
+    };
+    if rel_paths.is_empty() {
+        return Err("Nothing to undo".into());
+    }
+
+    let mut restored: Vec<String> = Vec::new();
+    for rel_path in &rel_paths {
+        if rel_path.contains("..") || rel_path.starts_with('/') {
+            continue;
+        }
+        let src = undo.join(rel_path);
+        if !src.is_file() {
+            continue;
+        }
+        let dst = dir.join(rel_path);
+        if let Some(parent) = dst.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if std::fs::rename(&src, &dst).is_ok() {
+            if rel_path.ends_with(".md") {
+                refresh_index_file(&dir, rel_path);
+            }
+            restored.push(rel_path.clone());
+        }
+    }
+
+    if undo.exists() {
+        let _ = std::fs::remove_dir_all(&undo);
+    }
+    let _ = std::fs::remove_file(dir.join(UNDO_MANIFEST_NAME));
+    if restored.is_empty() {
+        return Err("Nothing to undo".into());
+    }
+
+    if !settings::current_settings().commit_clipboard_images {
+        let pending: Vec<String> = restored
+            .iter()
+            .filter(|rel| rel.starts_with("clips/") && is_restored_clip_image(&dir, rel))
+            .cloned()
+            .collect();
+        if !pending.is_empty() {
+            let refs: Vec<&str> = pending.iter().map(|s| s.as_str()).collect();
+            if let Err(e) = gitmemo_core::storage::pending_images::add(&dir, &refs) {
+                log::warn!("Failed to mark restored clip as pending sync: {}", e);
+            }
+        }
+    }
+
+    bg_commit_and_push(format!("undo delete: {}", restored.join(", ")));
+    emit_files_changed();
+    Ok(NoteResult {
+        success: true,
+        path: restored.join(","),
+        message: format!("Restored {} file(s)", restored.len()),
+    })
+}

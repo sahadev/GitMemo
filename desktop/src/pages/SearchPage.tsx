@@ -14,6 +14,7 @@ import { FileWorkspace } from "../components/domain/files/FileWorkspace";
 import { getDocumentTitle } from "../components/domain/files/fileWorkspaceLogic";
 import { SearchInput } from "../components/domain/search/SearchInput";
 import { SearchResults } from "../components/domain/search/SearchResults";
+import { getSearchRescueSuggestions } from "../components/domain/search/searchRescueLogic";
 import {
   canDeleteSearchSource,
   canEditSearchSource,
@@ -57,6 +58,7 @@ export default function SearchPage({
   entryTrigger,
   openFilePath,
   onFileOpened,
+  onNavigate,
   registerMobileBackHandler,
 }: {
   active?: boolean;
@@ -64,6 +66,7 @@ export default function SearchPage({
   entryTrigger?: number;
   openFilePath?: string | null;
   onFileOpened?: () => void;
+  onNavigate?: (page: "clipboard" | "notes" | "ai-records") => void;
   registerMobileBackHandler?: (handler: (() => boolean) | null) => void;
 }) {
   const { t } = useI18n();
@@ -181,8 +184,8 @@ export default function SearchPage({
     }
   }, [clearDetail, isMobile]);
 
-  const handleSearch = async () => {
-    const searchQuery = query.trim();
+  const handleSearch = async (rawQuery?: string) => {
+    const searchQuery = (rawQuery ?? query).trim();
     if (!searchQuery) return;
     const requestId = searchRequestRef.current + 1;
     searchRequestRef.current = requestId;
@@ -213,6 +216,20 @@ export default function SearchPage({
       if (searchRequestRef.current === requestId) setLoading(false);
     }
   };
+
+  const clearSearch = useCallback(() => {
+    setQuery("");
+    setResults([]);
+    setSearched(false);
+    setSearchError(null);
+    closeDetail();
+    inputRef.current?.focus();
+  }, [closeDetail]);
+
+  const rescueSuggestions = useMemo(
+    () => (searched && !loading && !searchError && results.length === 0 ? getSearchRescueSuggestions(query) : []),
+    [loading, query, results.length, searchError, searched],
+  );
 
   const openSearchResult = useCallback((path: string) => {
     navigationFileRef.current = path;
@@ -383,6 +400,13 @@ export default function SearchPage({
       selectedFile={selectedFile}
       onOpen={openSearchResult}
       onRetry={() => void handleSearch()}
+      suggestions={rescueSuggestions}
+      onSuggestion={(nextQuery) => {
+        setQuery(nextQuery);
+        void handleSearch(nextQuery);
+      }}
+      onClearQuery={clearSearch}
+      onOpenSource={onNavigate}
     />
   );
   const detail = selectedFile ? (

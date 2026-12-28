@@ -5,6 +5,7 @@ import { DetailIconButton } from "./DetailIconButton";
 import { ExportPdfButton } from "./ExportPdfButton";
 import { AppIcon } from "./base/AppIcon";
 import { useI18n } from "../hooks/useI18n";
+import { useMenuKeyboardNav } from "../hooks/useMenuKeyboardNav";
 import { usePlatformFlags } from "../hooks/usePlatform";
 import { useToast } from "../hooks/useToast";
 import { useTimedCopy } from "../hooks/useTimedCopy";
@@ -59,6 +60,7 @@ export function FileMoreActionsMenu({
   }, [controlledOpen, onOpenChange, open]);
   const { copied: pathCopied, copyText } = useTimedCopy<boolean>({ successMessage: t("common.pathCopied") });
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useMenuKeyboardNav(open, () => setOpen(false));
 
   const resolvePath = useCallback(async () => {
     const abs = absolutePath ?? (relPath ? await invoke<string>("resolve_sync_path", { relPath }) : "");
@@ -139,16 +141,19 @@ export function FileMoreActionsMenu({
 
       {open ? (
         <div
+          ref={menuRef}
+          role="menu"
+          tabIndex={-1}
           className="gm-menu-popover gm-file-menu-popover"
         >
           {showReveal ? (
-            <button type="button" onClick={() => void handleReveal()} className="gm-menu-item">
+            <button type="button" role="menuitem" onClick={() => void handleReveal()} className="gm-menu-item">
               <AppIcon icon={FolderOpen} size="xs" />
               {revealLabel}
             </button>
           ) : null}
           {showCopyPath ? (
-            <button type="button" onClick={() => void handleCopyPath()} className="gm-menu-item">
+            <button type="button" role="menuitem" onClick={() => void handleCopyPath()} className="gm-menu-item">
               <AppIcon icon={pathCopied ? Check : Link2} size="xs" tone={pathCopied ? "success" : "current"} />
               {t("common.copyPath")}
             </button>

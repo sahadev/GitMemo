@@ -129,6 +129,46 @@ export function isMobileBackSwipeGesture(start: MobileTouchPoint, end: MobileTou
   return start.x <= 36 && deltaX >= 72 && Math.abs(deltaY) <= 60 && elapsed <= 800;
 }
 
+export type MobileBackSwipeAxis = "pending" | "horizontal" | "vertical";
+
+/** Decide axis once the finger leaves the touch-slop radius, then keep it locked. */
+export function resolveMobileBackSwipeAxis(
+  start: MobileTouchPoint,
+  current: MobileTouchPoint,
+  slop = 10,
+): MobileBackSwipeAxis {
+  const deltaX = current.x - start.x;
+  const deltaY = current.y - start.y;
+  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < slop) return "pending";
+  return Math.abs(deltaX) > Math.abs(deltaY) * 1.15 ? "horizontal" : "vertical";
+}
+
+/** Slide distance for the live edge-swipe affordance, damped after the comfortable range. */
+export function getMobileBackSwipeOffset(startX: number, currentX: number, viewportWidth: number) {
+  const raw = Math.max(0, currentX - startX);
+  const threshold = Math.max(72, viewportWidth * 0.28);
+  if (raw <= threshold) return raw;
+  const extra = raw - threshold;
+  return threshold + extra * 0.25;
+}
+
+/** Complete on a long enough drag, or a short flick with enough release velocity. */
+export function shouldCompleteMobileBackSwipe(input: {
+  start: MobileTouchPoint;
+  current: MobileTouchPoint;
+  velocityX: number;
+  viewportWidth: number;
+}) {
+  const { start, current, velocityX, viewportWidth } = input;
+  if (start.x > 36) return false;
+  const deltaX = current.x - start.x;
+  const deltaY = Math.abs(current.y - start.y);
+  if (deltaX <= 0 || deltaY > 60) return false;
+  const distanceThreshold = Math.min(96, Math.max(56, viewportWidth * 0.22));
+  if (deltaX >= distanceThreshold) return true;
+  return velocityX >= 0.35 && deltaX >= 24;
+}
+
 export function resolveQuickPasteOpenPage(page: string | null | undefined): Extract<Page, "settings" | "clipboard" | "search"> | null {
   if (page === "settings" || page === "clipboard" || page === "search") return page;
   return null;

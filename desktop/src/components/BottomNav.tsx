@@ -15,6 +15,7 @@ import {
 import type { Page } from "../App";
 import { useI18n } from "../hooks/useI18n";
 import { AppIcon } from "./base/AppIcon";
+import { useMenuKeyboardNav } from "../hooks/useMenuKeyboardNav";
 
 type NavItem = { id: Page; icon: typeof LayoutDashboard; labelKey: string };
 
@@ -45,6 +46,7 @@ export default function BottomNav({ currentPage, onNavigate }: BottomNavProps) {
   const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useMenuKeyboardNav(moreOpen, () => setMoreOpen(false));
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -95,7 +97,7 @@ export default function BottomNav({ currentPage, onNavigate }: BottomNavProps) {
           <span className="gm-bottom-nav-label">{t("nav.more")}</span>
         </button>
         {moreOpen ? (
-          <div className="gm-menu-popover gm-bottom-nav-sheet" role="menu">
+          <div ref={menuRef} tabIndex={-1} className="gm-menu-popover gm-bottom-nav-sheet" role="menu">
             {moreItems.map((item) => {
               const Icon = item.icon;
               return (

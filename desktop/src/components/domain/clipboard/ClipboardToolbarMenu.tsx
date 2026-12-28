@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { AppIcon, type AppIconTone } from "../../base/AppIcon";
 import { ClipboardToolbarButton } from "./ClipboardComponents";
+import { useMenuKeyboardNav } from "../../../hooks/useMenuKeyboardNav";
 
 export interface ClipboardToolbarMenuItem {
   key: string;
@@ -30,6 +31,7 @@ export function ClipboardToolbarMenu({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useMenuKeyboardNav(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +61,7 @@ export function ClipboardToolbarMenu({
         aria-expanded={open}
       />
       {open ? (
-        <div className="gm-menu-popover gm-clipboard-menu-popover" role="menu">
+        <div ref={menuRef} className="gm-menu-popover gm-clipboard-menu-popover" role="menu" tabIndex={-1}>
           {items.map((item) => (
             <button
               key={item.key}

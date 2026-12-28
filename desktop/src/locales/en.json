@@ -322,7 +322,10 @@
     "noResults": "No results for \"{0}\"",
     "noResultsHint": "Try a shorter keyword, or drop the punctuation and quotes",
     "results": "{0} results",
-    "searchFailed": "Search failed: {0}"
+    "searchFailed": "Search failed: {0}",
+    "tryInstead": "Try a shorter query",
+    "clearQuery": "Clear query",
+    "searchIn": "Browse a section directly"
   },
   "plans": {
     "empty": "No plans yet",
@@ -572,7 +575,12 @@
     "hideSplitPreview": "Hide split preview",
     "loading": "Loading...",
     "loadMore": "Load more",
-    "close": "Close"
+    "close": "Close",
+    "resizePane": "Resize list pane",
+    "resizePaneHint": "Drag to resize; arrow keys adjust; double-click to reset",
+    "expandList": "Expand list",
+    "collapseList": "Collapse list",
+    "undoRestored": "Restored"
   },
   "clipCleaner": {
     "title": "Image Cleanup",

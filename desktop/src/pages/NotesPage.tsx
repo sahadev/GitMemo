@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
 import { Loading } from "../components/Loading";
 import { Plus, FileText, Trash2, RefreshCw } from "lucide-react";
 import MarkdownView from "../components/MarkdownView";
@@ -265,13 +264,26 @@ export default function NotesPage({
 
   const handleDelete = async () => {
     if (!selectedFile) return;
-    const confirmed = await ask(t("notes.deleteConfirm"), { title: t("common.confirm"), kind: "warning" });
-    if (!confirmed) return;
+    const deletedPath = selectedFile;
     try {
-      await invoke<NoteResult>("delete_note", { filePath: selectedFile });
+      await invoke<NoteResult>("delete_note_undoable", { filePath: deletedPath });
       clearDetail();
-      showToast(t("notes.noteDeleted"));
       loadFiles();
+      showToast(t("notes.noteDeleted"), false, {
+        autoClose: 6000,
+        action: {
+          label: t("common.undo"),
+          onClick: async () => {
+            try {
+              await invoke<NoteResult>("undo_last_delete");
+              loadFiles();
+              showToast(t("common.undoRestored"));
+            } catch (e) {
+              showToast(`Error: ${e}`, true);
+            }
+          },
+        },
+      });
     } catch (e) { showToast(`Error: ${e}`, true); }
   };
 

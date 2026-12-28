@@ -38,12 +38,14 @@ import {
 } from "./utils/notificationNavigation";
 import {
   getAppPageOrder,
+  getMobileBackSwipeOffset,
   getNextMobilePageStack,
-  isMobileBackSwipeGesture,
   resolveExternalSyncRoute,
+  resolveMobileBackSwipeAxis,
   resolveMobileBackNavigation,
   resolveQuickPasteOpenPage,
   shouldInstallMobileHistoryGuard,
+  shouldCompleteMobileBackSwipe,
   shouldPushMobilePageStack,
   shouldResetUnsupportedMobilePage,
   shouldStartMobileBackGesture,
@@ -134,7 +136,13 @@ function App() {
   const initializedRef = useRef<boolean | null>(initialized);
   const routeExternalFileRef = useRef<(filePath: string) => Promise<boolean>>(async () => false);
   const externalFileOpenRequestIdRef = useRef(0);
-  const mobileTouchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const mobileSwipeRef = useRef<{
+    start: { x: number; y: number; time: number };
+    axis: "pending" | "horizontal" | "vertical";
+    last: { x: number; y: number; time: number };
+    velocityX: number;
+  } | null>(null);
 
   useEffect(() => {
     applyMobileExtraTopSafeArea({ isMobile, enabled: loadMobileExtraTopSafeArea() });
@@ -263,23 +271,79 @@ function App() {
     };
   }, [ensureMobileHistoryGuard, initialized, isMobile]);
 
+  const resetMobileSwipeVisual = useCallback(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    delete shell.dataset.swiping;
+    shell.style.setProperty("--gm-mobile-swipe-x", "0px");
+  }, []);
+
   const handleMobileTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
-    if (!shouldStartMobileBackGesture(isMobile, initialized, e.touches.length)) return;
+    if (!shouldStartMobileBackGesture(isMobile, initialized, e.touches.length)) {
+      mobileSwipeRef.current = null;
+      return;
+    }
     const touch = e.touches[0];
-    mobileTouchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    // Only an edge-originating drag can become a back gesture.
+    if (touch.clientX > 36) {
+      mobileSwipeRef.current = null;
+      return;
+    }
+    const point = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    mobileSwipeRef.current = { start: point, axis: "pending", last: point, velocityX: 0 };
   }, [initialized, isMobile]);
 
+  const handleMobileTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    const session = mobileSwipeRef.current;
+    if (!session || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const point = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+
+    if (session.axis === "pending") {
+      const axis = resolveMobileBackSwipeAxis(session.start, point);
+      if (axis === "vertical") {
+        mobileSwipeRef.current = null;
+        resetMobileSwipeVisual();
+        return;
+      }
+      session.axis = axis;
+    }
+    if (session.axis !== "horizontal") return;
+
+    const elapsed = Math.max(1, point.time - session.last.time);
+    session.velocityX = (point.x - session.last.x) / elapsed;
+    session.last = point;
+    const offset = getMobileBackSwipeOffset(session.start.x, point.x, window.innerWidth);
+    const shell = shellRef.current;
+    if (shell) {
+      shell.dataset.swiping = "true";
+      shell.style.setProperty("--gm-mobile-swipe-x", `${Math.round(offset)}px`);
+    }
+  }, [resetMobileSwipeVisual]);
+
   const handleMobileTouchEnd = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
-    const start = mobileTouchStartRef.current;
-    mobileTouchStartRef.current = null;
-    if (!shouldStartMobileBackGesture(isMobile, initialized, e.changedTouches.length) || !start) return;
-
+    const session = mobileSwipeRef.current;
+    mobileSwipeRef.current = null;
+    resetMobileSwipeVisual();
+    if (!session || !shouldStartMobileBackGesture(isMobile, initialized, e.changedTouches.length)) return;
     const touch = e.changedTouches[0];
+    if (!touch) return;
     const end = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-    if (!isMobileBackSwipeGesture(start, end)) return;
+    const axis = session.axis === "pending" ? resolveMobileBackSwipeAxis(session.start, end) : session.axis;
+    if (axis !== "horizontal") return;
+    const complete = shouldCompleteMobileBackSwipe({
+      start: session.start,
+      current: end,
+      velocityX: session.velocityX,
+      viewportWidth: window.innerWidth,
+    });
+    if (complete && performMobileBack()) ensureMobileHistoryGuard();
+  }, [ensureMobileHistoryGuard, initialized, isMobile, performMobileBack, resetMobileSwipeVisual]);
 
-    if (performMobileBack()) ensureMobileHistoryGuard();
-  }, [ensureMobileHistoryGuard, initialized, isMobile, performMobileBack]);
+  const handleMobileTouchCancel = useCallback(() => {
+    mobileSwipeRef.current = null;
+    resetMobileSwipeVisual();
+  }, [resetMobileSwipeVisual]);
 
   const navigateAndFocus = useCallback((page: Page) => {
     setCurrentPage(page);
@@ -548,18 +612,21 @@ function App() {
       {mountedPages.includes("imports") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "imports" ? "true" : "false"}><ErrorBoundary compact scope="导入" resetKey={currentPage}><ImportsPage onFocusSidebar={focusSidebar} enterTrigger={enterContentTrigger} active={currentPage === "imports"} registerMobileBackHandler={(handler) => registerMobileBackHandler("imports", handler)} /></ErrorBoundary></div>}
       {isDesktop && mountedPages.includes("editor-home") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "editor-home" ? "true" : "false"}><ErrorBoundary compact scope="本机目录" resetKey={currentPage}><EditorHomePage active={currentPage === "editor-home"} openTarget={editorOpenTarget} onOpenTargetConsumed={() => setEditorOpenTarget(null)} /></ErrorBoundary></div>}
       {isDesktop && mountedPages.includes("external-files") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "external-files" ? "true" : "false"}><ErrorBoundary compact scope="外部文件" resetKey={currentPage}><ExternalFilesPage active={currentPage === "external-files"} openTarget={externalFileOpenTarget} onOpenTargetConsumed={handleExternalFileTargetConsumed} onImportResult={handleExternalImportResult} /></ErrorBoundary></div>}
-      {mountedPages.includes("search") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "search" ? "true" : "false"}><ErrorBoundary compact scope="搜索" resetKey={currentPage}><SearchPage active={currentPage === "search"} focusTrigger={focusTrigger} entryTrigger={searchEntryTrigger} openFilePath={openFilePath} onFileOpened={() => setOpenFilePath(null)} registerMobileBackHandler={(handler) => registerMobileBackHandler("search", handler)} /></ErrorBoundary></div>}
+      {mountedPages.includes("search") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "search" ? "true" : "false"}><ErrorBoundary compact scope="搜索" resetKey={currentPage}><SearchPage active={currentPage === "search"} focusTrigger={focusTrigger} entryTrigger={searchEntryTrigger} openFilePath={openFilePath} onFileOpened={() => setOpenFilePath(null)} onNavigate={navigatePage} registerMobileBackHandler={(handler) => registerMobileBackHandler("search", handler)} /></ErrorBoundary></div>}
       {mountedPages.includes("settings") && <div className="gm-app-page-mount" data-markdown-visibility-mount="true" data-active={currentPage === "settings" ? "true" : "false"}><ErrorBoundary compact scope="设置" resetKey={currentPage}><SettingsPage onNavigate={navigatePage} active={currentPage === "settings"} registerMobileBackHandler={(handler) => registerMobileBackHandler("settings", handler)} /></ErrorBoundary></div>}
     </>
   );
 
   return (
     <div
+      ref={shellRef}
       className="gm-app-shell"
       data-mobile={isMobile ? "true" : "false"}
       data-mobile-editor-chrome={mobileEditorActive ? "true" : "false"}
       onTouchStart={handleMobileTouchStart}
+      onTouchMove={handleMobileTouchMove}
       onTouchEnd={handleMobileTouchEnd}
+      onTouchCancel={handleMobileTouchCancel}
     >
       {isDesktop && initialized !== false && (
         <div className="gm-app-sidebar-shell" data-collapsed={sidebarCollapsed ? "true" : "false"}>

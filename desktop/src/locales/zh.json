@@ -322,7 +322,10 @@
     "noResults": "未找到「{0}」的结果",
     "noResultsHint": "换个更短的关键词，或去掉标点和引号再试",
     "results": "{0} 条结果",
-    "searchFailed": "搜索失败：{0}"
+    "searchFailed": "搜索失败：{0}",
+    "tryInstead": "试试这些更短的关键词",
+    "clearQuery": "清空关键词",
+    "searchIn": "直接去栏目里找"
   },
   "plans": {
     "empty": "还没有计划",
@@ -572,7 +575,12 @@
     "hideSplitPreview": "关闭分屏预览",
     "loading": "加载中...",
     "loadMore": "加载更多",
-    "close": "关闭"
+    "close": "关闭",
+    "resizePane": "调整列表宽度",
+    "resizePaneHint": "拖动调整宽度；方向键微调；双击恢复默认",
+    "expandList": "展开列表",
+    "collapseList": "收起列表",
+    "undoRestored": "已恢复"
   },
   "clipCleaner": {
     "title": "图片清理",

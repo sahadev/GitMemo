@@ -39,6 +39,10 @@ interface SearchResultsProps {
   selectedFile: string | null;
   onOpen: (path: string) => void;
   onRetry?: () => void;
+  suggestions?: string[];
+  onSuggestion?: (query: string) => void;
+  onClearQuery?: () => void;
+  onOpenSource?: (page: "clipboard" | "notes" | "ai-records") => void;
 }
 
 export function SearchResults({
@@ -54,6 +58,10 @@ export function SearchResults({
   onOpen,
   error,
   onRetry,
+  suggestions = [],
+  onSuggestion,
+  onClearQuery,
+  onOpenSource,
 }: SearchResultsProps) {
   const { t } = useI18n();
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -103,7 +111,42 @@ export function SearchResults({
       iconSize="empty-lg"
       title={t("search.noResults", query)}
       description={t("search.noResultsHint")}
-    />
+    >
+      <div className="gm-search-rescue">
+        {suggestions.length > 0 && onSuggestion ? (
+          <div className="gm-search-rescue-group">
+            <span className="gm-search-rescue-label">{t("search.tryInstead")}</span>
+            <div className="gm-search-rescue-chips">
+              {suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  className="gm-search-rescue-chip"
+                  onClick={() => onSuggestion(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <div className="gm-search-rescue-actions">
+          {onClearQuery ? (
+            <button type="button" className="gm-toolbar-button" onClick={onClearQuery}>
+              {t("search.clearQuery")}
+            </button>
+          ) : null}
+          {onOpenSource ? (
+            <>
+              <span className="gm-search-rescue-label">{t("search.searchIn")}</span>
+              <button type="button" className="gm-toolbar-button" onClick={() => onOpenSource("notes")}>{t("nav.notes")}</button>
+              <button type="button" className="gm-toolbar-button" onClick={() => onOpenSource("clipboard")}>{t("nav.clipboard")}</button>
+              <button type="button" className="gm-toolbar-button" onClick={() => onOpenSource("ai-records")}>{t("nav.aiRecords")}</button>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </EmptyState>
   ) : (
     <>
       <p className="gm-search-result-count">{t("search.results", String(results.length))}</p>

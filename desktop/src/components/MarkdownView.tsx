@@ -10,6 +10,8 @@ import { isShortcutEditableTarget, shortcutMatches, withDefaultShortcuts } from 
 import { cacheLocalImageDataUrl, getCachedLocalImageDataUrl } from "../utils/localImages";
 import { AppIcon } from "./base/AppIcon";
 import { ImageContextMenu } from "./domain/files/ImageContextMenu";
+import { InteractiveSpecimen } from "./domain/markdown-interactive/InteractiveSpecimen";
+import { normalizeInteractiveFences, parseInteractiveFence } from "./domain/markdown-interactive/interactiveBlockLogic";
 
 export interface MarkdownViewProps {
   content: string;
@@ -126,7 +128,7 @@ function preserveParagraphLineIndents(markdown: string) {
 }
 
 function prepareMarkdown(markdown: string) {
-  return preserveParagraphLineIndents(stripFrontmatter(markdown));
+  return preserveParagraphLineIndents(normalizeInteractiveFences(stripFrontmatter(markdown)));
 }
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
@@ -325,6 +327,15 @@ export function MarkdownContent({ content, filePath }: MarkdownViewProps) {
         h5: renderHeading("h5"),
         h6: renderHeading("h6"),
         img: (props) => <LocalImage {...props} filePath={filePath} />,
+        pre: ({ children, node: _node, ...rest }) => {
+          if (isValidElement<{ className?: string; children?: ReactNode }>(children)) {
+            const fence = parseInteractiveFence(children.props.className, textFromReactNode(children.props.children));
+            if (fence) {
+              return <InteractiveSpecimen rawId={fence.id ?? fence.rawId} />;
+            }
+          }
+          return <pre {...rest}>{children}</pre>;
+        },
         a: ({ href, children, ...rest }) => (
           <a
             {...rest}

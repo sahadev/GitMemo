@@ -21,6 +21,7 @@ import {
   getQuickPasteFooterActionLabel,
   getQuickPasteMode,
   getQuickPasteQueryValue,
+  getQuickPasteRescueQueries,
   getQuickPasteVisibleItems,
   getSelectedQuickPasteItem,
   isQuickPasteCommandMode,
@@ -141,6 +142,16 @@ export default function QuickPaste() {
   const visibleItems = useMemo(() => {
     return getQuickPasteVisibleItems({ mode, commandResults, fileResults, searchResults });
   }, [mode, commandResults, fileResults, searchResults]);
+
+  const rescueQueries = useMemo(
+    () => (!loading && visibleItems.length === 0 && modeQuery ? getQuickPasteRescueQueries(query, mode) : []),
+    [loading, mode, modeQuery, query, visibleItems.length],
+  );
+
+  const applyQuery = useCallback((nextQuery: string) => {
+    setQuery(nextQuery);
+    focusInput();
+  }, [focusInput]);
 
   const executeCommand = useCallback(async (command: CommandItem) => {
     try {
@@ -268,12 +279,40 @@ export default function QuickPaste() {
         <div ref={listRef} className="gm-quick-paste-list">
           {!loading && visibleItems.length === 0 ? (
             <div className="gm-quick-paste-empty">
-              {getQuickPasteEmptyState(modeQuery) === "no-results" ? "No results" : (
+              {getQuickPasteEmptyState(modeQuery) === "no-results" ? (
+                <div className="gm-quick-paste-empty-stack">
+                  <span>No results</span>
+                  {rescueQueries.length > 0 ? (
+                    <div className="gm-quick-paste-rescue">
+                      <span className="gm-quick-paste-muted">Try one of these:</span>
+                      <div className="gm-quick-paste-empty-shortcuts">
+                        {rescueQueries.map((candidate) => (
+                          <button
+                            key={candidate}
+                            type="button"
+                            className="gm-quick-paste-suggestion"
+                            onClick={() => applyQuery(candidate)}
+                          >
+                            {candidate}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  <button type="button" className="gm-quick-paste-suggestion" onClick={() => applyQuery("")}>
+                    Clear search
+                  </button>
+                </div>
+              ) : (
                 <div className="gm-quick-paste-empty-stack">
                   <span>Type to search</span>
                   <div className="gm-quick-paste-muted gm-quick-paste-empty-shortcuts">
-                    <span><Kbd>&gt;</Kbd> commands</span>
-                    <span><Kbd>@</Kbd> files</span>
+                    <button type="button" className="gm-quick-paste-suggestion" onClick={() => applyQuery(">")}>
+                      <Kbd>&gt;</Kbd> commands
+                    </button>
+                    <button type="button" className="gm-quick-paste-suggestion" onClick={() => applyQuery("@")}>
+                      <Kbd>@</Kbd> files
+                    </button>
                   </div>
                 </div>
               )}

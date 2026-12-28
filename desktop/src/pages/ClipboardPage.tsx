@@ -706,20 +706,36 @@ export default function ClipboardPage({
   }, [creatingNote, deletingSelected, openAdjacentClipAfterDeletion, refreshClipboardStatus, selectedClipPaths, selectedFile, showToast, suppressClipWatcherRefresh, t]);
 
   const confirmDeleteClip = async (path: string) => {
-    const ok = await ask(t("clipboard.deleteConfirm"), { title: t("common.confirm"), kind: "warning" });
-    if (!ok) return;
     suppressClipWatcherRefresh(2500);
     try {
-      await invoke<NoteResult>("delete_clip", { filePath: path });
-      showToast(t("clipboard.clipDeleted"));
-      deletedClipPathsRef.current.add(path);
+      await invoke<NoteResult>("delete_clip_undoable", { filePath: path });
       setSavedClips((prev) => prev.filter((clip) => clip.path !== path));
       setClipTotal((prev) => updateClipTotalAfterDelete(prev, 1));
       setSelectedClipPaths((prev) => prev.filter((p) => p !== path));
       openAdjacentClipAfterDeletion([path], selectedFile === path ? path : null);
       void refreshClipboardStatus();
+      // Undo rests in the toast; no confirmation dialog interrupts a recoverable delete.
+      showToast(t("clipboard.clipDeleted"), false, {
+        autoClose: 6000,
+        action: {
+          label: t("common.undo"),
+          onClick: async () => {
+            try {
+              await invoke<NoteResult>("undo_last_delete");
+              deletedClipPathsRef.current.delete(path);
+              suppressClipWatcherRefresh(2500);
+              await loadSavedClips({ preserveScroll: true });
+              void refreshClipboardStatus();
+              showToast(t("common.undoRestored"));
+            } catch (e) {
+              showToast(String(e), true);
+            }
+          },
+        },
+      });
+      deletedClipPathsRef.current.add(path);
     } catch (e) {
-      showToast(String(e));
+      showToast(String(e), true);
     }
   };
 

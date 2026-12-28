@@ -115,6 +115,26 @@ export function getQuickPasteEmptyState(modeQuery: string) {
   return modeQuery ? "no-results" : "idle";
 }
 
+export function getQuickPasteRescueQueries(query: string, mode: QuickPasteMode) {
+  const value = getQuickPasteQueryValue(query, mode);
+  if (!value) return [];
+  const prefix = mode === "command" ? ">" : mode === "file" ? "@" : "";
+  const cleaned = value.replace(/["'“”‘’「」『』【】《》()（）[\]{}<>，,。.、；;：:！!？?]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const candidates: string[] = [];
+  if (cleaned && cleaned !== value) candidates.push(cleaned);
+  const tokens = cleaned.split(" ").filter(Boolean);
+  if (tokens.length > 1) {
+    const longest = [...tokens].sort((a, b) => b.length - a.length)[0];
+    if (longest && longest !== value) candidates.push(longest);
+  }
+  if (value.length > 4) candidates.push(value.slice(0, Math.max(2, Math.ceil(value.length / 2))));
+  return Array.from(new Set(candidates.filter((item) => item.length > 0 && item !== value)))
+    .slice(0, 3)
+    .map((item) => `${prefix}${item}`);
+}
+
 export function getQuickPasteFooterActionLabel(mode: QuickPasteMode) {
   if (isQuickPasteSearchMode(mode)) return "copy";
   if (isQuickPasteFileMode(mode)) return "open";

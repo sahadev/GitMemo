@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useResizablePanel } from "../hooks/useResizablePanel";
 import { usePlatform } from "../hooks/usePlatform";
+import { useI18n } from "../hooks/useI18n";
 
 const splitPanelStorageKey = "desktop-split";
 const splitPanelDefaultWidthFallback = 320;
@@ -33,6 +34,7 @@ export function DesktopSplitPane({
   narrowDetailThreshold?: number;
 }) {
   const isMobile = usePlatform() === "mobile";
+  const { t } = useI18n();
   const splitPaneRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const defaultWidth = readRootPxToken("--gm-size-split-pane-left-default", splitPanelDefaultWidthFallback);
@@ -98,20 +100,35 @@ export function DesktopSplitPane({
       <div className="gm-split-pane-left" aria-hidden={collapsed ? "true" : undefined}>
         {!collapsed && left}
       </div>
-      <div onMouseDown={collapsed ? undefined : panel.onMouseDown} className="gm-split-resizer" data-collapsed={collapsed ? "true" : "false"}>
+      <div
+        role={collapsed ? undefined : "separator"}
+        aria-orientation={collapsed ? undefined : "vertical"}
+        aria-label={collapsed ? undefined : t("common.resizePane")}
+        aria-valuemin={collapsed ? undefined : panel.min}
+        aria-valuemax={collapsed ? undefined : responsiveMaxWidth}
+        aria-valuenow={collapsed ? undefined : Math.round(panel.width)}
+        tabIndex={collapsed ? -1 : 0}
+        title={collapsed ? undefined : t("common.resizePaneHint")}
+        onPointerDown={collapsed ? undefined : panel.onPointerDown}
+        onKeyDown={collapsed ? undefined : panel.onKeyDown}
+        onDoubleClick={collapsed ? undefined : panel.onDoubleClick}
+        className="gm-split-resizer"
+        data-collapsed={collapsed ? "true" : "false"}
+        data-dragging={panel.dragging ? "true" : "false"}
+      >
         <div className="gm-split-resizer-line" />
         <div className="gm-split-resizer-hit" />
         {onCollapsedChange && (
           <button
             type="button"
             className="gm-layout-boundary-toggle gm-split-boundary-toggle"
-            onMouseDown={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
               onCollapsedChange(!collapsed);
             }}
-            title={collapsed ? "展开列表" : "收起列表"}
-            aria-label={collapsed ? "展开列表" : "收起列表"}
+            title={collapsed ? t("common.expandList") : t("common.collapseList")}
+            aria-label={collapsed ? t("common.expandList") : t("common.collapseList")}
           >
             {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
           </button>
