@@ -5,7 +5,7 @@ mod startup_skeleton;
 
 use commands::{
     clipboard, crash_log, favorites, import, init, local_editor, mobile_git_spike, notes,
-    notifications, search, settings, stats, sync_log, thumbnails, unread, vault, watcher,
+    notifications, oauth, search, settings, stats, sync_log, thumbnails, unread, vault, watcher,
 };
 #[cfg(desktop)]
 use gitmemo_core::services::sync::StartupMode;
@@ -483,6 +483,12 @@ pub fn run() {
             init::generate_ssh_key,
             init::init_gitmemo,
             init::sync_remote_init,
+            // OAuth (1.5)
+            oauth::oauth_get_client_status,
+            oauth::oauth_save_client,
+            oauth::oauth_github_start,
+            oauth::oauth_github_poll,
+            oauth::oauth_gitee_login,
             // Mobile Git spike
             mobile_git_spike::mobile_git_spike_sync,
             mobile_git_spike::mobile_git_diagnose_saved_remote,

@@ -27,8 +27,27 @@ pub fn resolve_or_create_repo(
     repo_name: &str,
     create_if_missing: bool,
 ) -> Result<Option<(RepoInfo, bool)>> {
-    if let Some(repo) = client.discover_repo(token.provider, &token.access_token, repo_name)? {
+    let repos = client.list_repos(token.provider, &token.access_token)?;
+    if let Some(repo) = repos.iter().find(|repo| repo.is_match_for(repo_name)).cloned() {
         return Ok(Some((repo, false)));
+    }
+    // Existing GitMemo users may have a 1.0 repo under an older name (e.g. gitmemo-doc-2).
+    // Attach to a single unambiguous private GitHub/Gitee repo containing "gitmemo"
+    // instead of silently creating a second empty repository.
+    let legacy_candidates: Vec<&RepoInfo> = repos
+        .iter()
+        .filter(|repo| {
+            repo.private
+                && (repo.name.to_ascii_lowercase().contains("gitmemo")
+                    || repo
+                        .description
+                        .as_deref()
+                        .map(|desc| desc.to_ascii_lowercase().contains("gitmemo"))
+                        .unwrap_or(false))
+        })
+        .collect();
+    if legacy_candidates.len() == 1 {
+        return Ok(Some((legacy_candidates[0].clone(), false)));
     }
     if !create_if_missing {
         return Ok(None);
