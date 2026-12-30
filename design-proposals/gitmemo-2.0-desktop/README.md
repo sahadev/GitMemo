@@ -37,7 +37,7 @@ The prototype has been reviewed page by page at 1440 × 900 as a visual design d
 
 - Prototype controls collapse into a small floating `Prototype` pill so they no longer cover page content.
 - Unified modal system: wider item modal (700px), non-truncated toolbar titles, rich Markdown/transcript typography (headings, uppercase speaker labels, lists, blockquotes, code), and compact confirm/privacy widths.
-- Overview: simplified to a single focused column — header title only, quick-note actions moved into the panel header with a pencil icon prefix, removed the CLI card / Storage & retention / Capture / Today's Review cards, and expanded Recent activity to full width with 7 rows. App shell now gives the rounded main panel a dark forest backdrop on all sides, with the collapse toggle moved inside the sidebar.
+- Overview: simplified to a single focused column — header title only, quick-note actions moved into the panel header with a pencil icon prefix, removed the CLI card / Storage & retention / Capture / Today's Review cards, and expanded Recent activity to full width with 7 rows. App shell is now flush edge-to-edge: the main cream panel has no rounded corner/gap (no background wedge), the sidebar is full-height, and the collapse toggle lives inside the sidebar (top-right when expanded, centered at the bottom of the rail when collapsed) so it never overlaps content.
 - Notes: working visible collapse control, cleaner editor toolbar glyphs, editing view removes the duplicated document header and gives the editor a taller canvas.
 - Search: editorial typography for rendered result content.
 - Local files: balanced table rows, kept disk-changed banner, missing row, and consistent root switcher.

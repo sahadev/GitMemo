@@ -164,8 +164,8 @@
   .success-actions{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:14px}
   .floating-label{position:absolute;top:26px;right:26px}
   /* ---------- app shell ---------- */
-  .app{height:100%;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--forest);padding:14px;gap:14px}
-  .sidebar{display:flex;flex-direction:column;min-height:0;padding:4px 10px 0 18px;color:var(--cream);overflow-y:auto}
+  .app{height:100%;display:grid;grid-template-columns:240px minmax(0,1fr);background:var(--forest);padding:0;gap:0}
+  .sidebar{display:flex;flex-direction:column;min-height:0;padding:22px 12px 14px 20px;color:var(--cream);overflow-y:auto}
   .sidebar::-webkit-scrollbar-thumb{background:rgba(246,241,231,.18)}
   .side-brand{display:flex;align-items:center;gap:12px;padding:4px 6px 24px}
   .side-brand .logo-mark{background:rgba(246,241,231,.1);border:1px solid rgba(246,241,231,.16);box-shadow:none}
@@ -198,7 +198,7 @@
   .side-settings:hover{background:rgba(246,241,231,.07);color:var(--cream)}
   .side-settings svg{width:16px;height:16px}
 
-  .main{background:var(--cream);border-radius:26px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.2)}
+  .main{background:var(--cream);border-radius:0;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;box-shadow:none}
   .topbar{height:64px;flex:0 0 auto;display:flex;align-items:center;gap:18px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(246,241,231,.86);backdrop-filter:blur(12px);z-index:5}
   .search-trigger{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12.5px;cursor:text;transition:border-color .15s,box-shadow .15s}
   .search-trigger:hover{border-color:var(--line-strong);box-shadow:0 4px 14px rgba(18,60,58,.05)}
@@ -587,7 +587,7 @@
   /* ---------- 2.0 full capability additions ---------- */
   .app{position:relative}
   .app.sidebar-collapsed{grid-template-columns:56px minmax(0,1fr)}
-  .app.sidebar-collapsed .sidebar{padding:18px 8px 10px;align-items:center}
+  .app.sidebar-collapsed .sidebar{padding:22px 8px 14px;align-items:center}
   .app.sidebar-collapsed .side-brand{padding:4px 0 18px;justify-content:center}
   .app.sidebar-collapsed .side-brand-copy,
   .app.sidebar-collapsed .nav-label,
@@ -595,9 +595,9 @@
   .app.sidebar-collapsed .nav-more-items,
   .app.sidebar-collapsed .side-bottom{display:none}
   .app.sidebar-collapsed .nav-item{justify-content:center;padding:9px 10px}
-  .sidebar-toggle{position:absolute;left:204px;top:26px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid rgba(246,241,231,.16);background:rgba(246,241,231,.075);color:#C4D2CB;display:grid;place-items:center;box-shadow:none;font-size:11px;font-weight:800;transition:left .18s ease,background .15s,color .15s}
+  .sidebar-toggle{position:absolute;left:204px;top:30px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid rgba(246,241,231,.16);background:rgba(246,241,231,.075);color:#C4D2CB;display:grid;place-items:center;box-shadow:none;font-size:11px;font-weight:800;transition:left .18s ease,bottom .18s ease,background .15s,color .15s}
   .sidebar-toggle:hover{background:rgba(246,241,231,.14);color:var(--cream)}
-  .app.sidebar-collapsed .sidebar-toggle{left:30px;top:74px}
+  .app.sidebar-collapsed .sidebar-toggle{left:16px;top:auto;bottom:20px}
   .sidebar-toggle svg{width:13px;height:13px;transition:transform .18s}
   .app.sidebar-collapsed .sidebar-toggle svg{transform:rotate(180deg)}
   .nav-more-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;color:#C4D2CB;font-size:13px;font-weight:600;text-align:left}
