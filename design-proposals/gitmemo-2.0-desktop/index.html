@@ -826,7 +826,7 @@
   .snapshot-row:hover{border-color:var(--forest);background:var(--paper)}
   .snapshot-row .snap-copy{flex:1;min-width:0}
   .snapshot-row strong{display:block;font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .snapshot-row span{display:block;margin-top:2px;font-size:9.5px;color:var(--muted)}
+  .snapshot-row .snap-copy > span{display:block;margin-top:2px;font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* local files sub controls */
   .file-table-head .head-tools{display:flex;align-items:center;gap:5px}
   .root-tabs{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -856,7 +856,7 @@
   .search-page-result:hover,.search-page-result.active{background:var(--cream)}
   .search-page-result .sp-copy{flex:1;min-width:0}
   .search-page-result strong{display:block;font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .search-page-result span{display:block;margin-top:2px;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .search-page-result .sp-copy > span{display:block;margin-top:2px;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .search-page-detail{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px 24px;min-height:520px}
   .rescue-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:10.5px;color:var(--muted)}
   .rescue-row button{padding:4px 8px;border-radius:99px;background:var(--sage);color:var(--forest);font-size:10px;font-weight:700}
@@ -1061,6 +1061,94 @@
   .page-head .eyebrow{margin:8px 0 0;color:var(--coral-deep);letter-spacing:2.2px}
   .page-head h1{margin:0}
   .page-head{align-items:flex-end;margin-bottom:18px}
+
+  /* ===== independent audit fixes ===== */
+  /* prototype controls: dock into topbar in app, top-right popover on onboarding */
+  .proto-bar{position:absolute;top:18px;right:22px;left:auto;bottom:auto;transform:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:95;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;backdrop-filter:none}
+  .proto-bar .proto-toggle{opacity:.82}
+  .proto-bar[data-open="true"] .proto-toggle{opacity:1}
+  .proto-bar .proto-items{position:absolute;top:42px;right:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:var(--paper);border:1px solid var(--line-strong);border-radius:14px;padding:6px;min-width:190px;box-shadow:0 18px 44px rgba(0,0,0,.22);backdrop-filter:none;color:var(--ink)}
+  .proto-bar .proto-items[hidden]{display:none}
+  .proto-bar .proto-items button{padding:8px 10px;border-radius:8px;color:var(--ink);font-size:11.5px;font-weight:650;text-align:left;white-space:nowrap;background:transparent}
+  .proto-bar .proto-items button:hover{background:var(--cream);color:var(--ink)}
+  .proto-bar .proto-items button.active{background:var(--forest);color:var(--cream)}
+  .proto-bar.in-topbar{position:relative;top:auto;right:auto;bottom:auto;left:auto;transform:none;z-index:30;align-items:flex-end}
+  .proto-bar.in-topbar .proto-toggle{opacity:1;height:36px;padding:0 10px;background:var(--paper);border:1px solid var(--line);color:var(--muted);border-radius:10px;box-shadow:none;font-size:8.5px}
+  .proto-bar.in-topbar .proto-toggle:hover{border-color:var(--line-strong);color:var(--ink);background:#fff}
+  .proto-bar.in-topbar .proto-items{top:42px}
+  /* topbar alignment + control heights */
+  .topbar{padding-left:max(34px,calc((100% - 1220px)/2));padding-right:max(34px,calc((100% - 1220px)/2))}
+  .search-trigger{height:36px;padding:0 12px}
+  .top-note-btn{height:36px;padding:0 13px;display:inline-flex;align-items:center;border-radius:11px}
+  /* search / quick paste fixed chip column + title colors */
+  .search-page-layout{grid-template-columns:448px minmax(0,1fr)}
+  .search-page-left{min-height:520px}
+  .search-page-detail{padding:12px 24px 22px}
+  .search-page-result,.search-result{display:grid;grid-template-columns:92px minmax(0,1fr) 13px;gap:9px;align-items:center}
+  .search-result{gap:11px}
+  .search-page-result > .chip,.search-result > .chip,.qp-item > .chip{justify-self:start}
+  .qp-item{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center}
+  .search-page-result strong,.search-result-copy strong,.qp-item-copy strong,.snapshot-row strong{color:var(--ink)}
+  .search-page-result .sp-copy > span{display:block;margin-top:2px;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .snapshot-row .snap-copy > span{display:block;margin-top:2px;font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .search-page-result .sp-copy,.snapshot-row .snap-copy{min-width:0}
+  .search-page-result strong,.search-result-copy strong,.qp-item-copy strong,.snapshot-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* clips select overlap */
+  .clip-grid[data-selecting="true"] .clip-card[data-clip-kind="text"] .clip-top{padding-left:28px}
+  /* collapsed rail More popover + chevron direction */
+  .nav-more-toggle .chev{transform:rotate(90deg)}
+  .nav-more-toggle[aria-expanded="false"] .chev{transform:rotate(0deg)}
+  .app.sidebar-collapsed .sidebar nav{width:100%}
+  .app.sidebar-collapsed .nav-group{width:100%;position:relative}
+  .app.sidebar-collapsed .nav-more-items:not([hidden]){display:flex;flex-direction:column;gap:2px;position:absolute;left:46px;top:0;z-index:60;min-width:188px;background:var(--paper);border:1px solid var(--line-strong);border-radius:14px;padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.28)}
+  .app.sidebar-collapsed .nav-more-items .nav-item{justify-content:flex-start;padding:8px 10px;color:var(--ink);font-size:12.5px}
+  .app.sidebar-collapsed .nav-more-items .nav-item:hover{background:var(--cream)}
+  .app.sidebar-collapsed .nav-more-items .nav-item span{display:inline}
+  .app.sidebar-collapsed .nav-more-items .nav-item .nav-count{margin-left:auto;color:var(--muted)}
+  .app.sidebar-collapsed .nav-more-items .nav-item svg{color:var(--muted);opacity:1}
+  /* split preview typography */
+  .preview-pane h2{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.2;letter-spacing:-.02em;color:var(--ink);margin:24px 0 10px}
+  .preview-pane h2:first-child{margin-top:0}
+  .preview-pane h3{font-family:var(--sans);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--coral-deep);margin:16px 0 5px}
+  .preview-pane p{font-size:14px;line-height:1.78;color:#31403B;margin:0 0 13px}
+  .preview-pane ul,.preview-pane ol{padding-left:20px;margin:0 0 14px}
+  .preview-pane li{margin-bottom:6px}
+  .preview-pane blockquote{margin:16px 0;padding:12px 16px;background:var(--cream);border-left:3px solid var(--coral);border-radius:0 10px 10px 0;font-size:15.5px;line-height:1.55;color:var(--forest)}
+  .preview-pane code{font-family:var(--mono);font-size:12px;background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--forest)}
+  .preview-pane strong{color:var(--ink)}
+  .preview-pane .callout{margin-top:18px;padding:14px 16px;border-radius:13px;background:var(--sage);font-size:12.5px;line-height:1.65;color:var(--forest)}
+  .preview-pane .callout strong{display:block;margin-bottom:3px}
+  /* cleaner list auto height */
+  .cleaner-shell:has(.cleaner-list){height:auto}
+  /* orphans / wrapping */
+  .vault-note span{text-wrap:balance}
+  .onboard-item > span{text-wrap:balance}
+  .search-detail-body blockquote{text-wrap:balance}
+  .drop-card p{text-wrap:balance}
+  .fav-excerpt,.conv-excerpt{text-wrap:pretty}
+  /* segmented controls uniform */
+  .seg button{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 9px;line-height:1}
+  /* toolbar / modal left baselines */
+  .note-detail .detail-toolbar .dt-title{padding-left:0}
+  .search-page-detail .detail-toolbar{padding-left:0}
+  .search-page-detail .dt-title{padding-left:0}
+  .detail-toolbar.in-modal .dt-title{padding-left:14px}
+  /* modal close icons / headers */
+  .modal-head h2{font-size:20px}
+  /* local files root tabs alignment */
+  .root-tabs{padding:10px 20px}
+  .root-bar{padding:9px 20px}
+  /* integrations action spacing */
+  [data-integration-action]{padding:5px 4px;color:var(--coral-deep);font-size:10px;white-space:nowrap}
+  [data-integration-action][data-integration-action="detect"]{color:var(--muted)}
+  /* collapsed notes rail full height */
+  .notes-layout.list-collapsed .pane-collapsed-rail{align-self:stretch;min-height:600px}
+
+  .app.sidebar-collapsed .sidebar{overflow:visible}
+  .app.sidebar-collapsed .sidebar nav{overflow:visible}
+
+  .drop-card h2{font-size:24px}
+  .cleaner-head h2{font-size:22px}
 </style>
 </head>
 <body>
@@ -2232,14 +2320,14 @@ hint: the remote repository is over its storage quota.</pre></div>
 
 <div id="item-overlay" class="select-overlay" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="item-modal-title">Item</h2><button class="icon-btn" id="item-modal-close" aria-label="Close"><svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
+    <div class="modal-head"><h2 id="item-modal-title">Item</h2><button class="icon-btn" id="item-modal-close" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <div class="modal-body" id="item-modal-body"></div>
   </div>
 </div>
 
 <div id="confirm-overlay" class="select-overlay" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="confirm-title">Confirm</h2><button class="icon-btn" id="confirm-close" aria-label="Close"><svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
+    <div class="modal-head"><h2 id="confirm-title">Confirm</h2><button class="icon-btn" id="confirm-close" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div>
     <div class="modal-body"><p class="confirm-msg" id="confirm-message"></p><label class="confirm-check" id="confirm-check-wrap" hidden><input type="checkbox" id="confirm-check"><span id="confirm-check-label"></span></label></div>
     <div class="modal-actions"><button class="btn btn-soft btn-sm" id="confirm-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="confirm-ok">Confirm</button></div>
   </div>
@@ -2250,7 +2338,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     <div class="cleaner-head">
       <div><h2>Image Cleanup</h2><div class="cleaner-meta" id="cleaner-meta">5 images · 14.2 MB total</div></div>
       <span class="spacer"></span>
-      <button class="btn btn-soft btn-sm" id="cleaner-close-btn" type="button">Close</button>
+      <button class="icon-btn" id="cleaner-close-btn" type="button" aria-label="Close" title="Close"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>
     <div class="cleaner-body" id="cleaner-body"></div>
   </div>
@@ -2666,6 +2754,9 @@ hint: the remote repository is over its storage quota.</pre></div>
     $$('.ob-card').forEach(card => { card.hidden = card.id !== id; });
     $('#onboarding').hidden = false;
     $('#app').hidden = true;
+    const pb = $('#proto-bar');
+    if (pb) { $('#stage')?.appendChild(pb); pb.classList.remove('in-topbar'); }
+    setProtoOpen(false);
     $$('.proto-items button[data-proto]').forEach(b => b.classList.toggle('active', b.dataset.proto === 'onboarding'));
   }
   function startSuccess() {
@@ -2687,6 +2778,9 @@ hint: the remote repository is over its storage quota.</pre></div>
     clearCountdown();
     $('#onboarding').hidden = true;
     $('#app').hidden = false;
+    const pb = $('#proto-bar'); const topActions = $('.top-actions');
+    if (pb && topActions) { topActions.prepend(pb); pb.classList.add('in-topbar'); }
+    setProtoOpen(false);
     $$('.proto-items button[data-proto]').forEach(b => b.classList.toggle('active', b.dataset.proto === 'overview'));
     goPage(page);
   }
@@ -2751,6 +2845,11 @@ hint: the remote repository is over its storage quota.</pre></div>
   function goPage(page) {
     $$('.page').forEach(el => el.classList.toggle('active', el.dataset.page === page));
     $$('.sidebar [data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === page));
+    const app = $('#app'); const items = $('#nav-more-items');
+    if (app?.classList.contains('sidebar-collapsed') && items) {
+      items.hidden = true;
+      $('#nav-more-toggle')?.setAttribute('aria-expanded', 'false');
+    }
     const pages = $('#pages');
     if (pages) pages.scrollTop = 0;
     if (renderers[page]) renderers[page]();
@@ -2771,7 +2870,7 @@ hint: the remote repository is over its storage quota.</pre></div>
       title: 'GitMemo 2.0 rewrite plan',
       excerpt: 'Throw away the view layer, keep the logic layer; design the new view layer after the capability inventory is confirmed.',
       updated: 'Today 14:20', source: 'Manual', origin: 'notes/manual/gitmemo-2.0-rewrite-plan.md',
-      body: `<h2>Core principle</h2><p>Describe GitMemo's logic-layer capabilities first, then derive interface needs from that inventory — without inheriting the structure, components, visual language, or interaction habits of the old UI. The new view layer starts from zero.</p><blockquote>“Keep what matters in your own memory library.”</blockquote><h2>Confirmed 2.0 boundaries</h2><ul><li>Android and desktop each build an independent view layer over the same logic layer.</li><li>Notes are unified into Note; Plan merges into Note.</li><li>Conversation and Import remain independent types.</li><li>Add automatic expiry and a storage quota for Clips; do not restore daily notes.</li><li>Sensitive content is redacted by default and Vault stays off by default; Git is the only sync backend.</li></ul><div class="callout"><strong>Next step</strong>Derive the information architecture for desktop and Android separately; no shared UI code.</div>`
+      body: `<h2>Core principle</h2><p>Describe GitMemo's logic-layer capabilities first, then derive interface needs from that inventory — without inheriting the structure, components, visual language, or interaction habits of the old UI. The new view layer starts from zero.</p><blockquote>“Keep what matters in your own memory library.”</blockquote><h2>Confirmed 2.0 boundaries</h2><ul><li>Android and desktop each build an independent view layer over the same logic layer.</li><li>Notes are unified into Note; Plan merges into Note.</li><li>Conversation and Import remain independent types.</li><li>Add automatic expiry and a storage quota for Clips; do not restore daily notes.</li><li>Sensitive content is redacted by default and Vault stays off by default; Git is the only sync backend.</li></ul><div class="callout"><strong>Next step</strong> Derive the information architecture for desktop and Android separately; no shared UI code.</div>`
     },
     {
       id: 'n2', kind: 'plan', kindLabel: 'Plan', chip: 'chip-plan', favorite: true, unread: true,
@@ -2934,7 +3033,7 @@ hint: the remote repository is over its storage quota.</pre></div>
           : `<textarea class="edit-area" id="note-edit-area" spellcheck="false" style="min-height:500px">${escapeHtml(noteDraft)}</textarea>`)
       : `<div class="detail-body">${note.body}</div>`;
     const detailHeader = editing
-      ? `<div class="detail-chips" style="margin:-4px 0 12px 4px"><span class="chip ${note.chip}">${note.kindLabel}</span><span class="chip chip-muted">Editing</span><span style="font-size:10.5px;color:var(--faint);margin-left:4px">${escapeHtml(note.origin)}</span></div>`
+      ? `<div class="detail-chips" style="margin:-4px 0 12px 0"><span class="chip ${note.chip}">${note.kindLabel}</span><span class="chip chip-muted">Editing</span><span style="font-size:10.5px;color:var(--faint);margin-left:4px">${escapeHtml(note.origin)}</span></div>`
       : `<div class="detail-top">
         <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${!editable ? '<span class="chip chip-muted">Read-only snapshot</span>' : ''}</div>
       </div>
@@ -4374,6 +4473,9 @@ Window state restored from tray.</pre></div>
   function setSidebarCollapsed(collapsed) {
     appEl.classList.toggle('sidebar-collapsed', collapsed);
     safeSet('gitmemo-sidebar-collapsed', String(collapsed));
+    const items = $('#nav-more-items'); const toggle = $('#nav-more-toggle');
+    if (items) items.hidden = collapsed;
+    if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
     if (sidebarToggle) {
       sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
       sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
@@ -4387,6 +4489,13 @@ Window state restored from tray.</pre></div>
     const open = moreItems.hidden;
     moreItems.hidden = !open;
     moreToggle.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    const app = $('#app'); const items = $('#nav-more-items');
+    if (app?.classList.contains('sidebar-collapsed') && items && !items.hidden && !e.target.closest('.nav-more-toggle') && !e.target.closest('.nav-more-items')) {
+      items.hidden = true;
+      $('#nav-more-toggle')?.setAttribute('aria-expanded', 'false');
+    }
   });
 
   /* ---------- notes resizable / collapsible pane ---------- */
@@ -4773,7 +4882,7 @@ hint: Updates were rejected because the remote contains work that you do not hav
             <div class="shot-bar"></div><div class="shot-line w85"></div><div class="shot-line w70"></div><div class="shot-line w55"></div><div class="shot-chip"></div>
           </div>
         </div>
-        <div class="cleaner-preview-foot">Scroll to zoom (0.5×–8×) · drag to pan · ← → navigate · Delete delete · Esc exit</div>
+        <div class="cleaner-preview-foot">Scroll to zoom (0.5×–8×) · drag to pan · ← → navigate · Delete to remove · Esc exit</div>
       </div>`;
     const applyTransform = () => {
       const el = $('#cleaner-img');
