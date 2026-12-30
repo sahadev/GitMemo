@@ -1039,6 +1039,14 @@
   .side-version span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
   .side-version small{white-space:nowrap;flex:0 0 auto}
   .side-version .upd{flex:0 0 auto}
+
+  .quick-note-head .qn-head-actions .btn,.quick-note-head .qn-toggle-btn{height:32px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:9px;line-height:1}
+  .quick-note-head .qn-head-actions .btn .ico,.quick-note-head .qn-toggle-btn .ico{width:14px;height:14px;flex:0 0 auto;stroke-width:1.8}
+  .quick-note-head .qn-toggle-btn{background:var(--paper);border:1px solid var(--line);color:var(--muted);padding:0 10px}
+  .quick-note-head .qn-toggle-btn:hover{border-color:var(--line-strong);color:var(--ink)}
+  .quick-note-head .qn-toggle-btn .ico{transform:rotate(-90deg);transition:transform .16s ease}
+  .quick-note-panel[data-collapsed="true"] .qn-toggle-btn .ico{transform:rotate(90deg)}
+  .quick-note-head .qn-hint{margin-right:4px}
 </style>
 </head>
 <body>
@@ -1046,6 +1054,7 @@
   <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.39.6.11.82-.26.82-.58l-.01-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22l-.01 3.29c0 .32.21.7.82.58A12 12 0 0 0 24 12C24 5.37 18.63 0 12 0z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
@@ -1344,13 +1353,13 @@
             <div class="qn-head-tools">
               <span class="qn-hint" id="qn-hint">⌘S saves · Esc clears</span>
               <span class="qn-head-actions" id="qn-head-actions">
-                <button class="btn btn-primary btn-sm" id="qn-save" type="button"><svg class="ico"><use href="#i-save"/></svg>Save</button>
-                <button class="btn btn-forest btn-sm" id="qn-open" type="button" hidden>Open in Notes →</button>
-                <button class="btn btn-soft btn-sm" id="qn-template" type="button">Insert template</button>
-                <button class="btn btn-soft btn-sm" id="qn-paste" type="button">Paste clipboard</button>
-                <button class="btn btn-soft btn-sm" id="qn-new" type="button">New</button>
+                <button class="btn btn-primary btn-sm" id="qn-save" type="button"><svg class="ico"><use href="#i-save"/></svg><span>Save</span></button>
+                <button class="btn btn-forest btn-sm" id="qn-open" type="button" hidden><span>Open in Notes</span><svg class="ico"><use href="#i-arrow"/></svg></button>
+                <button class="btn btn-soft btn-sm" id="qn-template" type="button"><svg class="ico"><use href="#i-note"/></svg><span>Insert template</span></button>
+                <button class="btn btn-soft btn-sm" id="qn-paste" type="button"><svg class="ico"><use href="#i-clip"/></svg><span>Paste clipboard</span></button>
+                <button class="btn btn-soft btn-sm" id="qn-new" type="button"><svg class="ico"><use href="#i-plus"/></svg><span>New</span></button>
               </span>
-              <button class="toolbar-btn" id="qn-toggle" type="button" aria-expanded="true">Collapse</button>
+              <button class="toolbar-btn qn-toggle-btn" id="qn-toggle" type="button" aria-expanded="true"><svg class="ico"><use href="#i-chev"/></svg><span id="qn-toggle-label">Collapse</span></button>
             </div>
           </div>
           <div id="qn-body">
@@ -4548,7 +4557,7 @@ Window state restored from tray.</pre></div>
     if (body) body.hidden = !expanded;
     const actions = $('#qn-head-actions'); if (actions) actions.hidden = !expanded;
     const hint = $('#qn-hint'); if (hint) hint.hidden = !expanded;
-    if (btn) { btn.textContent = expanded ? 'Collapse' : 'Expand'; btn.setAttribute('aria-expanded', String(expanded)); }
+    if (btn) { const lbl = $('#qn-toggle-label'); if (lbl) lbl.textContent = expanded ? 'Collapse' : 'Expand'; btn.setAttribute('aria-expanded', String(expanded)); }
     safeSet('gitmemo-quick-note-collapsed', String(!expanded));
   }
   setQuickNoteExpanded(quickNoteExpanded);
