@@ -3865,7 +3865,7 @@ a:focus-visible {
   justify-content: center;
   min-width: 0;
   padding: var(--gm-space-4) var(--gm-space-5);
-  transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .gm-setup-button[data-variant="primary"] {
@@ -3921,7 +3921,15 @@ a:focus-visible {
 }
 
 .gm-setup-button:disabled {
+  cursor: not-allowed;
   opacity: 0.55;
+}
+
+.gm-setup-button[data-variant="primary"]:disabled {
+  background: var(--bg-hover);
+  border-color: var(--gm-line);
+  color: var(--text-secondary);
+  opacity: 1;
 }
 
 .gm-setup-button-row {
@@ -7853,11 +7861,23 @@ html[data-mobile="true"][data-mobile-extra-top-safe-area="true"] body {
 }
 
 /* 安装向导与上手清单里的可点卡片 */
-.gm-setup-button:hover,
-.gm-setup-option:hover,
-.gm-setup-platform-button:hover,
-.gm-onboarding-item:hover {
+.gm-setup-button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--gm-color-on-accent);
+}
+
+.gm-setup-button[data-variant="secondary"]:hover:not(:disabled),
+.gm-setup-button[data-variant="ghost"]:hover:not(:disabled),
+.gm-setup-option:hover:not(:disabled),
+.gm-setup-platform-button:hover:not(:disabled),
+.gm-onboarding-item:hover:not(:disabled) {
   background: var(--bg-hover);
+}
+
+.gm-setup-option[data-selected="true"]:hover:not(:disabled),
+.gm-setup-platform-button[data-selected="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-card));
 }
 
 /* 侧栏同步按钮 */
