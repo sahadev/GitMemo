@@ -194,6 +194,7 @@ export function SetupWizard({ onComplete }: { onComplete: (needsRemoteSync?: boo
   const [oauthBusy, setOauthBusy] = useState(false);
   const [oauthError, setOauthError] = useState("");
   const [oauthDevice, setOauthDevice] = useState<OAuthDeviceInfo | null>(null);
+  const [showOAuthConfig, setShowOAuthConfig] = useState(false);
   const [oauthConnected, setOauthConnected] = useState<{
     provider: "github" | "gitee";
     userLogin: string;
@@ -273,6 +274,7 @@ export function SetupWizard({ onComplete }: { onComplete: (needsRemoteSync?: boo
     setOauthProvider(next);
     setOauthError("");
     setOauthDevice(null);
+    setShowOAuthConfig(false);
     setOauthConnected(null);
     setGitUrl("");
     setPlatform(null);
@@ -289,6 +291,7 @@ export function SetupWizard({ onComplete }: { onComplete: (needsRemoteSync?: boo
       });
       setOauthClientStatus(status);
       setOauthClientSecretInput("");
+      setShowOAuthConfig(false);
     } catch (e) {
       setOauthError(`${e}`);
     } finally {
@@ -739,61 +742,85 @@ export function SetupWizard({ onComplete }: { onComplete: (needsRemoteSync?: boo
                   </SetupInfoPanel>
                 ) : (
                   <SetupStack gap="sm">
-                    <SetupFieldHint>
-                      {oauthProvider === "github"
-                        ? (isZh
-                            ? "需要一个启用 Device Flow 的 GitHub OAuth App；只需 Client ID（公开信息），创建后请到应用设置勾选 Enable Device Flow。"
-                            : "Needs a GitHub OAuth App with Device Flow enabled; only the public Client ID is required. Enable Device Flow in the app settings after creating it.")
-                        : (isZh
-                            ? `需要一个 Gitee OAuth App；授权回调地址必须为 ${oauthClientStatus?.gitee_callback ?? "http://127.0.0.1:8787/oauth/gitee/callback"}`
-                            : `Needs a Gitee OAuth App; callback URL must be ${oauthClientStatus?.gitee_callback ?? "http://127.0.0.1:8787/oauth/gitee/callback"}`)}
-                    </SetupFieldHint>
-                    <SetupInput
-                      type="text"
-                      value={oauthClientIdInput}
-                      onChange={(e) => setOauthClientIdInput(e.target.value)}
-                      placeholder={oauthProvider === "github" ? "GitHub OAuth App Client ID" : "Gitee OAuth App Client ID"}
-                    />
-                    {oauthProvider === "gitee" && (
-                      <SetupInput
-                        type="password"
-                        value={oauthClientSecretInput}
-                        onChange={(e) => setOauthClientSecretInput(e.target.value)}
-                        placeholder={
-                          oauthClientStatus?.gitee_configured
-                            ? (isZh ? "Client Secret 已保存，留空保持不变" : "Client Secret saved; leave blank to keep")
-                            : "Gitee Client Secret"
-                        }
-                      />
-                    )}
-                    <SetupInlineActions>
-                      <SetupButton
-                        variant="secondary"
-                        disabled={oauthSaving || oauthClientIdInput.trim().length === 0}
-                        onClick={() => void saveOAuthClient()}
-                      >
-                        {oauthSaving
-                          ? (isZh ? "保存中…" : "Saving…")
-                          : (isZh ? "保存 OAuth 应用配置" : "Save OAuth app config")}
-                      </SetupButton>
-                      <SetupButton
-                        variant="secondary"
-                        icon={ExternalLink}
-                        iconPosition="end"
-                        onClick={() => void openUrl(
-                          oauthProvider === "github"
-                            ? "https://github.com/settings/applications/new"
-                            : "https://gitee.com/oauth/applications/new"
+                    {oauthConfigured && !showOAuthConfig ? (
+                      <SetupInfoPanel>
+                        <SetupStack gap="sm">
+                          <SetupInfoRow>
+                            <AppIcon icon={KeyRound} size="xs" tone="accent" />
+                            <SetupText>
+                              {oauthProvider === "github"
+                                ? (isZh
+                                    ? "已内置 GitMemo 的 GitHub 授权应用，无需填写 Client ID，直接点下方登录即可。"
+                                    : "GitMemo's GitHub app is built in; no Client ID needed. Click sign in below.")
+                                : (isZh
+                                    ? "Gitee OAuth 应用配置已保存，可以发起授权。"
+                                    : "Gitee OAuth app configuration saved; you can sign in.")}
+                            </SetupText>
+                          </SetupInfoRow>
+                          <SetupButton variant="secondary" onClick={() => setShowOAuthConfig(true)}>
+                            {isZh ? "更改 OAuth 应用配置" : "Change OAuth app config"}
+                          </SetupButton>
+                        </SetupStack>
+                      </SetupInfoPanel>
+                    ) : (
+                      <>
+                        <SetupFieldHint>
+                          {oauthProvider === "github"
+                            ? (isZh
+                                ? "需要一个启用 Device Flow 的 GitHub OAuth App；只需 Client ID（公开信息），创建后请到应用设置勾选 Enable Device Flow。"
+                                : "Needs a GitHub OAuth App with Device Flow enabled; only the public Client ID is required. Enable Device Flow in the app settings after creating it.")
+                            : (isZh
+                                ? `需要一个 Gitee OAuth App；授权回调地址必须为 ${oauthClientStatus?.gitee_callback ?? "http://127.0.0.1:8787/oauth/gitee/callback"}`
+                                : `Needs a Gitee OAuth App; callback URL must be ${oauthClientStatus?.gitee_callback ?? "http://127.0.0.1:8787/oauth/gitee/callback"}`)}
+                        </SetupFieldHint>
+                        <SetupInput
+                          type="text"
+                          value={oauthClientIdInput}
+                          onChange={(e) => setOauthClientIdInput(e.target.value)}
+                          placeholder={oauthProvider === "github" ? "GitHub OAuth App Client ID" : "Gitee OAuth App Client ID"}
+                        />
+                        {oauthProvider === "gitee" && (
+                          <SetupInput
+                            type="password"
+                            value={oauthClientSecretInput}
+                            onChange={(e) => setOauthClientSecretInput(e.target.value)}
+                            placeholder={
+                              oauthClientStatus?.gitee_configured
+                                ? (isZh ? "Client Secret 已保存，留空保持不变" : "Client Secret saved; leave blank to keep")
+                                : "Gitee Client Secret"
+                            }
+                          />
                         )}
-                      >
-                        {isZh ? "创建 OAuth 应用" : "Create OAuth app"}
-                      </SetupButton>
-                    </SetupInlineActions>
-                    <SetupFieldHint>
-                      {oauthConfigured
-                        ? (isZh ? "OAuth 应用配置已就绪，可以发起授权。" : "OAuth app config ready; you can sign in.")
-                        : (isZh ? "保存配置后即可登录。" : "Save the configuration to continue.")}
-                    </SetupFieldHint>
+                        <SetupInlineActions>
+                          <SetupButton
+                            variant="secondary"
+                            disabled={oauthSaving || oauthClientIdInput.trim().length === 0}
+                            onClick={() => void saveOAuthClient()}
+                          >
+                            {oauthSaving
+                              ? (isZh ? "保存中…" : "Saving…")
+                              : (isZh ? "保存 OAuth 应用配置" : "Save OAuth app config")}
+                          </SetupButton>
+                          <SetupButton
+                            variant="secondary"
+                            icon={ExternalLink}
+                            iconPosition="end"
+                            onClick={() => void openUrl(
+                              oauthProvider === "github"
+                                ? "https://github.com/settings/applications/new"
+                                : "https://gitee.com/oauth/applications/new"
+                            )}
+                          >
+                            {isZh ? "创建 OAuth 应用" : "Create OAuth app"}
+                          </SetupButton>
+                        </SetupInlineActions>
+                        <SetupFieldHint>
+                          {oauthConfigured
+                            ? (isZh ? "OAuth 应用配置已就绪，可以发起授权。" : "OAuth app config ready; you can sign in.")
+                            : (isZh ? "保存配置后即可登录。" : "Save the configuration to continue.")}
+                        </SetupFieldHint>
+                      </>
+                    )}
                     <SetupButton
                       disabled={!oauthConfigured || oauthBusy || oauthSaving}
                       icon={oauthBusy ? Loader2 : ChevronRight}

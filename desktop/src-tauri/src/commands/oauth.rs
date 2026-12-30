@@ -83,6 +83,11 @@ fn load_client_config() -> OAuthClientConfig {
             cfg.github_client_id = value.trim().to_string();
         }
     }
+    if cfg.github_client_id.trim().is_empty() {
+        cfg.github_client_id = gitmemo_core::auth::DEFAULT_GITHUB_CLIENT_ID
+            .trim()
+            .to_string();
+    }
     if cfg.gitee_client_id.trim().is_empty() {
         if let Ok(value) = std::env::var("GITMEMO_GITEE_CLIENT_ID") {
             cfg.gitee_client_id = value.trim().to_string();

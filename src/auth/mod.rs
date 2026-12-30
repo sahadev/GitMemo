@@ -19,6 +19,11 @@ mod test_support;
 
 pub use secret_store::{KeyringStore, SecretStore};
 
+/// Public Client ID of the default GitMemo GitHub OAuth App (Device Flow).
+/// Client IDs are public identifiers; Device Flow uses no client secret.
+/// Users can override it with `GITMEMO_GITHUB_CLIENT_ID`.
+pub const DEFAULT_GITHUB_CLIENT_ID: &str = "Ov23liLCv8tzLgjytpOs";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Provider {

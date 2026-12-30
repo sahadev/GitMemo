@@ -58,11 +58,18 @@ fn github_login(
     create_repo: bool,
     no_browser: bool,
 ) -> Result<()> {
-    let client_id = resolve_option(client_id, "GITMEMO_GITHUB_CLIENT_ID").ok_or_else(|| {
-        anyhow!(
-            "缺少 GitHub OAuth App Client ID：传 --client-id 或设置 GITMEMO_GITHUB_CLIENT_ID"
-        )
-    })?;
+    let client_id = resolve_option(client_id, "GITMEMO_GITHUB_CLIENT_ID")
+        .or_else(|| {
+            let builtin = gitmemo_core::auth::DEFAULT_GITHUB_CLIENT_ID.trim();
+            if builtin.is_empty() {
+                None
+            } else {
+                Some(builtin.to_string())
+            }
+        })
+        .ok_or_else(|| {
+            anyhow!("缺少 GitHub OAuth App Client ID：传 --client-id 或设置 GITMEMO_GITHUB_CLIENT_ID")
+        })?;
     let client = AuthClient::new();
     let info = client.start_device_flow(&client_id, "repo")?;
 
