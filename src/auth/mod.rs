@@ -52,6 +52,28 @@ impl Provider {
     pub fn keyring_account(self) -> String {
         format!("oauth:{}", self.as_str())
     }
+
+    /// Map an HTTPS remote URL to the OAuth provider that owns it.
+    pub fn from_https_remote_url(remote_url: &str) -> Option<Self> {
+        let lower = remote_url.trim().to_ascii_lowercase();
+        if !lower.starts_with("https://") {
+            return None;
+        }
+        if lower.contains("github.com") {
+            Some(Provider::GitHub)
+        } else if lower.contains("gitee.com") {
+            Some(Provider::Gitee)
+        } else {
+            None
+        }
+    }
+}
+
+/// Load a stored OAuth token for an HTTPS GitHub/Gitee remote from the OS keychain.
+pub fn stored_token_for_remote(remote_url: &str) -> Option<TokenSet> {
+    let provider = Provider::from_https_remote_url(remote_url)?;
+    let store = crate::auth::KeyringStore::new();
+    TokenSet::load(provider, &store).ok().flatten()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -3,6 +3,9 @@ use console::style;
 use gitmemo_core::auth::{
     gitee, github, AuthClient, KeyringStore, Provider, RepoInfo, TokenSet,
 };
+use gitmemo_core::services::onboarding;
+use gitmemo_core::storage;
+use gitmemo_core::utils::config::Config;
 use std::io::IsTerminal;
 use std::net::TcpListener;
 use std::process::Command;
@@ -105,7 +108,7 @@ fn github_login(
                     style(format!("@{}", user.login)).bold(),
                     token.hint()
                 );
-                handle_repo(&client, &token, &repo_name, create_repo)?;
+                finish_login(&client, &token, &repo_name, create_repo)?;
                 return Ok(());
             }
         }
@@ -166,33 +169,64 @@ fn gitee_login(
         style(format!("@{}", token.account_login)).bold(),
         token.hint()
     );
-    handle_repo(&client, &token, &repo_name, create_repo)?;
+    finish_login(&client, &token, &repo_name, create_repo)?;
     Ok(())
 }
 
-fn handle_repo(
+fn finish_login(
     client: &AuthClient,
     token: &TokenSet,
     repo_name: &str,
     create_repo: bool,
 ) -> Result<()> {
-    match client.discover_repo(token.provider, &token.access_token, repo_name)? {
-        Some(repo) => print_repo("发现已有私有仓库", &repo),
-        None if create_repo => {
-            let repo = client.create_private_repo(
-                token.provider,
-                &token.access_token,
-                repo_name,
-                "GitMemo personal memory library",
-            )?;
-            print_repo("已创建私有仓库", &repo);
-        }
+    match onboarding::resolve_or_create_repo(client, token, repo_name, create_repo)? {
         None => {
             println!(
-                "  {} 未找到名为 {} 的私有仓库；加 --create-repo 可自动创建，或用 --repo 指定名称。",
+                "  {} 未找到名为 {} 的私有仓库；加 --create-repo 可自动创建并初始化同步，或用 --repo 指定名称。",
                 style("!").yellow(),
                 style(repo_name).bold()
             );
+        }
+        Some((repo, created)) => {
+            if created {
+                print_repo("已创建私有仓库", &repo);
+            } else {
+                print_repo("发现已有私有仓库", &repo);
+            }
+            let sync_dir = storage::files::sync_dir();
+            let lang = Config::load(&Config::config_path())
+                .map(|config| config.lang)
+                .unwrap_or_else(|_| "zh".to_string());
+            match onboarding::attach_remote(&sync_dir, &repo, &lang) {
+                Ok(outcome) => {
+                    if outcome.initialized_local && outcome.pulled {
+                        println!(
+                            "  {} 已接入本地仓库 {}：已从远端拉取",
+                            style("✓").green(),
+                            style(sync_dir.display().to_string()).bold()
+                        );
+                    } else if outcome.initialized_local {
+                        println!(
+                            "  {} 已接入本地仓库 {}：远端为空，已创建初始提交并推送",
+                            style("✓").green(),
+                            style(sync_dir.display().to_string()).bold()
+                        );
+                    } else {
+                        println!(
+                            "  {} 已接入本地仓库 {}：已同步并合并远端提交",
+                            style("✓").green(),
+                            style(sync_dir.display().to_string()).bold()
+                        );
+                    }
+                }
+                Err(err) => {
+                    println!(
+                        "  {} 授权成功，但接入本地仓库失败：{err}",
+                        style("!").yellow()
+                    );
+                    return Err(err);
+                }
+            }
         }
     }
     Ok(())

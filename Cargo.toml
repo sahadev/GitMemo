@@ -57,6 +57,7 @@ tracing-subscriber = "0.3"
 
 # OAuth (1.5 foundation)
 ureq = "2"
+openssl-probe = "0.1"
 
 [dev-dependencies]
 tempfile = "3"

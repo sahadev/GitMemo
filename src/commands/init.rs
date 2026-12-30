@@ -133,9 +133,17 @@ pub fn cmd_init(
     };
 
     let has_remote = !url.is_empty();
+    let oauth_remote = has_remote && gitmemo_core::auth::stored_token_for_remote(&url).is_some();
+    if oauth_remote {
+        println!(
+            "  {} {}",
+            style("✓").green(),
+            "检测到 OAuth 登录凭据：使用 HTTPS + 系统钥匙串 token，跳过 SSH 配置"
+        );
+    }
 
     // 2b. If HTTPS URL provided, suggest SSH alternative
-    let url = if has_remote && !utils::ssh::is_ssh_url(&url) {
+    let url = if has_remote && !utils::ssh::is_ssh_url(&url) && !oauth_remote {
         if let Some(ssh_url) = utils::ssh::https_to_ssh(&url) {
             println!();
             println!("  {} {}", style("ℹ").yellow(), t.ssh_url_recommended());
@@ -172,7 +180,7 @@ pub fn cmd_init(
     println!("  {} {}", style("✓").green(), t.git_repo_ready());
 
     // 5. Find or generate SSH key (only if remote is configured)
-    let key_path_and_pub = if has_remote {
+    let key_path_and_pub = if has_remote && !oauth_remote {
         let (key_path, is_new_key) = utils::ssh::find_or_generate_key_for_git_url(&url)?;
         let pub_key = utils::ssh::read_public_key(&key_path)?;
         if is_new_key {

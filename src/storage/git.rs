@@ -69,9 +69,14 @@ fn configured_ssh_key_path(repo_path: &Path) -> Option<String> {
     config_value(repo_path, "ssh_key_path").filter(|path| !path.is_empty())
 }
 
-#[cfg(target_os = "android")]
 fn configured_access_token(repo_path: &Path) -> Option<String> {
-    config_value(repo_path, "access_token").filter(|token| !token.is_empty())
+    if let Some(token) = config_value(repo_path, "access_token").filter(|token| !token.is_empty()) {
+        return Some(token);
+    }
+    // 1.5: OAuth tokens live in the OS keychain, keyed by provider. Only HTTPS remotes
+    // pointing at a known provider are resolved this way.
+    let remote = config_value(repo_path, "remote")?;
+    crate::auth::stored_token_for_remote(&remote).map(|token| token.access_token)
 }
 
 fn git_command(repo_path: &Path, args: &[&str]) -> Command {
@@ -522,6 +527,31 @@ pub fn init_repo(repo_path: &Path, remote_url: &str) -> Result<git2::Repository>
     Ok(repo)
 }
 
+fn configure_git2_ssl() {
+    #[cfg(target_os = "android")]
+    {
+        configure_android_git_ssl();
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let probe = openssl_probe::probe();
+        if let Some(cert_file) = probe.cert_file {
+            if cert_file.is_file() {
+                unsafe {
+                    let _ = git2::opts::set_ssl_cert_file(cert_file.as_path());
+                }
+            }
+        }
+        if let Some(cert_dir) = probe.cert_dir {
+            if cert_dir.is_dir() {
+                unsafe {
+                    let _ = git2::opts::set_ssl_cert_dir(cert_dir.as_path());
+                }
+            }
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 fn configure_android_git_ssl() {
     // git2 uses vendored OpenSSL here; on Android it does not automatically
@@ -668,7 +698,6 @@ fn extract_pem_certificate(content: &[u8]) -> Option<&[u8]> {
     Some(&content[begin..end])
 }
 
-#[cfg(target_os = "android")]
 fn url_path_owner(remote_url: &str) -> Option<String> {
     let after_scheme = remote_url.split_once("://")?.1;
     let path = after_scheme.split_once('/')?.1;
@@ -680,7 +709,6 @@ fn url_path_owner(remote_url: &str) -> Option<String> {
     }
 }
 
-#[cfg(target_os = "android")]
 fn token_username_from_url(remote_url: &str, username_from_url: Option<&str>) -> String {
     if let Some(username) = username_from_url.filter(|value| !value.trim().is_empty()) {
         return username.to_string();
@@ -736,9 +764,8 @@ fn install_host_limited_certificate_fallback(
     });
 }
 
-#[cfg(target_os = "android")]
 fn token_fetch_options<'a>(token: &'a str, remote_url: Option<&str>) -> git2::FetchOptions<'a> {
-    configure_android_git_ssl();
+    configure_git2_ssl();
     let mut callbacks = git2::RemoteCallbacks::new();
     callbacks.credentials(
         move |url: &str, username_from_url: Option<&str>, _allowed: git2::CredentialType| {
@@ -746,16 +773,18 @@ fn token_fetch_options<'a>(token: &'a str, remote_url: Option<&str>) -> git2::Fe
             git2::Cred::userpass_plaintext(&username, token)
         },
     );
+    #[cfg(target_os = "android")]
     install_host_limited_certificate_fallback(&mut callbacks, remote_url);
+    #[cfg(not(target_os = "android"))]
+    let _ = remote_url;
 
     let mut options = git2::FetchOptions::new();
     options.remote_callbacks(callbacks);
     options
 }
 
-#[cfg(target_os = "android")]
 fn token_push_options<'a>(token: &'a str, remote_url: Option<&str>) -> git2::PushOptions<'a> {
-    configure_android_git_ssl();
+    configure_git2_ssl();
     let mut callbacks = git2::RemoteCallbacks::new();
     callbacks.credentials(
         move |url: &str, username_from_url: Option<&str>, _allowed: git2::CredentialType| {
@@ -769,14 +798,16 @@ fn token_push_options<'a>(token: &'a str, remote_url: Option<&str>) -> git2::Pus
         }
         Ok(())
     });
+    #[cfg(target_os = "android")]
     install_host_limited_certificate_fallback(&mut callbacks, remote_url);
+    #[cfg(not(target_os = "android"))]
+    let _ = remote_url;
 
     let mut options = git2::PushOptions::new();
     options.remote_callbacks(callbacks);
     options
 }
 
-#[cfg(target_os = "android")]
 fn missing_remote_ref(error: &git2::Error) -> bool {
     let message = error.message().to_ascii_lowercase();
     message.contains("couldn't find remote ref")
@@ -785,7 +816,6 @@ fn missing_remote_ref(error: &git2::Error) -> bool {
         || message.contains("not found")
 }
 
-#[cfg(target_os = "android")]
 fn fetch_branch_with_token(repo: &git2::Repository, branch: &str, token: &str) -> Result<bool> {
     let mut remote = repo.find_remote("origin")?;
     let remote_url = remote.url().map(ToOwned::to_owned);
@@ -798,7 +828,6 @@ fn fetch_branch_with_token(repo: &git2::Repository, branch: &str, token: &str) -
     }
 }
 
-#[cfg(target_os = "android")]
 fn set_branch_to_commit(
     repo: &git2::Repository,
     branch: &str,
@@ -820,7 +849,6 @@ fn set_branch_to_commit(
     Ok(())
 }
 
-#[cfg(target_os = "android")]
 fn ensure_token_branch(repo: &git2::Repository, branch: &str) -> Result<()> {
     let ref_name = format!("refs/heads/{branch}");
     if repo
@@ -852,7 +880,6 @@ fn ensure_token_branch(repo: &git2::Repository, branch: &str) -> Result<()> {
     Ok(())
 }
 
-#[cfg(target_os = "android")]
 fn is_no_merge_base(error: &git2::Error) -> bool {
     error.code() == git2::ErrorCode::NotFound
         || error
@@ -861,7 +888,6 @@ fn is_no_merge_base(error: &git2::Error) -> bool {
             .contains("no merge base")
 }
 
-#[cfg(target_os = "android")]
 fn ignored_mobile_merge_path(path: &str) -> bool {
     path.is_empty()
         || path == ".git"
@@ -876,7 +902,6 @@ fn ignored_mobile_merge_path(path: &str) -> bool {
         || path.starts_with("imports/")
 }
 
-#[cfg(target_os = "android")]
 fn add_workdir_file_to_index(
     repo: &git2::Repository,
     index: &mut git2::Index,
@@ -894,6 +919,7 @@ fn add_workdir_file_to_index(
     }
 
     let content = std::fs::read(&full_path)?;
+    let id = repo.blob(&content)?;
     let entry = git2::IndexEntry {
         ctime: git2::IndexTime::new(0, 0),
         mtime: git2::IndexTime::new(0, 0),
@@ -903,16 +929,15 @@ fn add_workdir_file_to_index(
         uid: 0,
         gid: 0,
         file_size: content.len().try_into().unwrap_or(u32::MAX),
-        id: git2::Oid::zero(),
+        id,
         flags: 0,
         flags_extended: 0,
         path: relative_path.as_bytes().to_vec(),
     };
-    index.add_frombuffer(&entry, &content)?;
+    index.add(&entry)?;
     Ok(())
 }
 
-#[cfg(target_os = "android")]
 fn changed_workdir_paths(repo: &git2::Repository) -> Result<HashSet<String>> {
     let mut options = git2::StatusOptions::new();
     options
@@ -944,7 +969,6 @@ fn changed_workdir_paths(repo: &git2::Repository) -> Result<HashSet<String>> {
     Ok(paths)
 }
 
-#[cfg(target_os = "android")]
 fn add_changed_workdir_files_to_index(
     repo: &git2::Repository,
     index: &mut git2::Index,
@@ -955,7 +979,6 @@ fn add_changed_workdir_files_to_index(
     Ok(())
 }
 
-#[cfg(target_os = "android")]
 fn commit_remote_tree_with_workdir_changes(
     repo: &git2::Repository,
     branch: &str,
@@ -992,12 +1015,12 @@ fn commit_remote_tree_with_workdir_changes(
         &[remote_commit],
     )?;
     let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.force().remove_untracked(true);
+    checkout.force();
     repo.checkout_head(Some(&mut checkout))?;
     Ok(true)
 }
 
-#[cfg(target_os = "android")]
+#[allow(dead_code)]
 fn merge_unrelated_token_histories(
     repo: &git2::Repository,
     branch: &str,
@@ -1070,13 +1093,12 @@ fn merge_unrelated_token_histories(
         &[head_commit, remote_commit],
     )?;
     let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.force().remove_untracked(true);
+    checkout.force();
     repo.checkout_head(Some(&mut checkout))?;
     eprintln!("[gitmemo] Android sync connected unrelated histories");
     Ok(true)
 }
 
-#[cfg(target_os = "android")]
 fn merge_token_remote_into_local(repo: &git2::Repository, branch: &str) -> Result<bool> {
     ensure_token_branch(repo, branch)?;
     let remote_ref_name = format!("refs/remotes/origin/{branch}");
@@ -1094,15 +1116,28 @@ fn merge_token_remote_into_local(repo: &git2::Repository, branch: &str) -> Resul
         return Ok(true);
     };
 
-    let (ahead, behind) = match repo.graph_ahead_behind(head_commit.id(), remote_oid) {
-        Ok(pair) => pair,
+    // libgit2's graph_ahead_behind does not always surface "no merge base", so check
+    // explicitly: unrelated histories must never be merged automatically.
+    match repo.merge_base(head_commit.id(), remote_oid) {
+        Ok(_) => {}
         Err(e) if is_no_merge_base(&e) => {
-            eprintln!(
-                "[gitmemo] Android sync found no merge base between local {} and remote {}",
+            anyhow::bail!(
+                "本地与远端 Git 历史无关，已停止自动合并（local {}, remote {}）；请检查远端仓库是否正确",
                 head_commit.id(),
                 remote_oid
             );
-            return merge_unrelated_token_histories(repo, branch, &head_commit, &remote_commit);
+        }
+        Err(e) => return Err(e.into()),
+    }
+
+    let (ahead, behind) = match repo.graph_ahead_behind(head_commit.id(), remote_oid) {
+        Ok(pair) => pair,
+        Err(e) if is_no_merge_base(&e) => {
+            anyhow::bail!(
+                "本地与远端 Git 历史无关，已停止自动合并（local {}, remote {}）；请检查远端仓库是否正确",
+                head_commit.id(),
+                remote_oid
+            );
         }
         Err(e) => return Err(e.into()),
     };
@@ -1117,27 +1152,38 @@ fn merge_token_remote_into_local(repo: &git2::Repository, branch: &str) -> Resul
         return Ok(true);
     }
 
-    let mut options = git2::MergeOptions::new();
-    options.file_favor(git2::FileFavor::Ours);
-    let mut index = repo.merge_commits(&head_commit, &remote_commit, Some(&options))?;
+    let mut index = repo.merge_commits(&head_commit, &remote_commit, None)?;
     if index.has_conflicts() {
         let local_tree = head_commit.tree()?;
-        let conflict_paths: Vec<String> = index
+        let conflicts: Vec<(String, Option<git2::Oid>, Option<git2::Oid>)> = index
             .conflicts()?
             .filter_map(|conflict| conflict.ok())
             .filter_map(|conflict| {
-                conflict
+                let path = conflict
                     .our
-                    .or(conflict.ancestor)
-                    .or(conflict.their)
-                    .and_then(|entry| String::from_utf8(entry.path).ok())
+                    .as_ref()
+                    .or(conflict.ancestor.as_ref())
+                    .or(conflict.their.as_ref())
+                    .and_then(|entry| String::from_utf8(entry.path.clone()).ok())?;
+                Some((
+                    path,
+                    conflict.our.as_ref().map(|entry| entry.id),
+                    conflict.their.as_ref().map(|entry| entry.id),
+                ))
             })
             .collect();
-        for path in conflict_paths {
+        let conflict_stamp = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
+        for (path, our_oid, their_oid) in conflicts {
             if ignored_mobile_merge_path(&path) {
                 continue;
             }
-            if let Ok(entry) = local_tree.get_path(Path::new(&path)) {
+            let local_entry = local_tree.get_path(Path::new(&path)).ok();
+            let local_oid = local_entry.as_ref().map(|entry| entry.id());
+            // remove_path clears the index entry (and any conflict stages) for this path.
+            let _ = index.remove_path(Path::new(&path));
+
+            // Keep the local version at the original path (or keep the local deletion).
+            if let Some(entry) = local_entry {
                 index.add(&git2::IndexEntry {
                     ctime: git2::IndexTime::new(0, 0),
                     mtime: git2::IndexTime::new(0, 0),
@@ -1150,10 +1196,26 @@ fn merge_token_remote_into_local(repo: &git2::Repository, branch: &str) -> Resul
                     id: entry.id(),
                     flags: 0,
                     flags_extended: 0,
-                    path: path.into_bytes(),
+                    path: path.clone().into_bytes(),
                 })?;
-            } else {
-                index.remove_path(Path::new(&path))?;
+            }
+
+            // Preserve the remote version as a sibling conflict copy so no edit is lost.
+            if let Some(their_oid) = their_oid {
+                if Some(their_oid) != local_oid && Some(their_oid) != our_oid {
+                    if let Ok(blob) = repo.find_blob(their_oid) {
+                        if let Some(workdir) = repo.workdir() {
+                            let conflict_path =
+                                unique_conflict_path(workdir, &path, &conflict_stamp);
+                            let full = workdir.join(&conflict_path);
+                            if let Some(parent) = full.parent() {
+                                std::fs::create_dir_all(parent)?;
+                            }
+                            std::fs::write(&full, blob.content())?;
+                            add_workdir_file_to_index(repo, &mut index, &conflict_path)?;
+                        }
+                    }
+                }
             }
         }
     }
@@ -1180,17 +1242,45 @@ fn merge_token_remote_into_local(repo: &git2::Repository, branch: &str) -> Resul
         Some("HEAD"),
         &sig,
         &sig,
-        "merge: mobile remote history",
+        "merge: sync remote history (conflicts preserved)",
         &tree,
         &[&head_commit, &remote_commit],
     )?;
     let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.force().remove_untracked(true);
+    checkout.force();
     repo.checkout_head(Some(&mut checkout))?;
     Ok(true)
 }
 
-#[cfg(target_os = "android")]
+fn unique_conflict_path(workdir: &Path, path: &str, stamp: &str) -> String {
+    let p = Path::new(path);
+    let parent = p.parent().filter(|parent| !parent.as_os_str().is_empty());
+    let stem = p
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("conflict");
+    let extension = p
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| format!(".{value}"))
+        .unwrap_or_default();
+    let mut candidate = if let Some(parent) = parent {
+        parent.join(format!("{stem}.conflict-{stamp}{extension}"))
+    } else {
+        Path::new(&format!("{stem}.conflict-{stamp}{extension}")).to_path_buf()
+    };
+    let mut counter = 2;
+    while workdir.join(&candidate).exists() {
+        candidate = if let Some(parent) = parent {
+            parent.join(format!("{stem}.conflict-{stamp}-{counter}{extension}"))
+        } else {
+            Path::new(&format!("{stem}.conflict-{stamp}-{counter}{extension}")).to_path_buf()
+        };
+        counter += 1;
+    }
+    candidate.to_string_lossy().replace('\\', "/")
+}
+
 fn push_branch_with_token(repo: &git2::Repository, branch: &str, token: &str) -> Result<()> {
     let mut remote = repo.find_remote("origin")?;
     let remote_url = remote.url().map(ToOwned::to_owned);
@@ -1208,7 +1298,6 @@ fn push_branch_with_token(repo: &git2::Repository, branch: &str, token: &str) ->
     Ok(())
 }
 
-#[cfg(target_os = "android")]
 fn commit_and_push_with_token(repo_path: &Path, message: &str, token: &str) -> Result<SyncResult> {
     let _ = ensure_repo_clean(repo_path);
     let _ = crate::storage::files::normalize_repo_date_only_frontmatter(repo_path);
@@ -1260,7 +1349,6 @@ fn commit_and_push_with_token(repo_path: &Path, message: &str, token: &str) -> R
     }
 }
 
-#[cfg(target_os = "android")]
 fn pull_with_token(repo_path: &Path, token: &str) -> Result<bool> {
     if !has_remote(repo_path) {
         return Ok(false);
@@ -1273,7 +1361,6 @@ fn pull_with_token(repo_path: &Path, token: &str) -> Result<bool> {
     merge_token_remote_into_local(&repo, &branch)
 }
 
-#[cfg(target_os = "android")]
 fn ahead_behind_git2(repo_path: &Path) -> Option<(usize, usize)> {
     if !has_remote(repo_path) {
         return Some((0, 0));
@@ -1514,7 +1601,6 @@ fn commit_and_push_inner(
     message: &str,
     allow_paths: &[&str],
 ) -> Result<SyncResult> {
-    #[cfg(target_os = "android")]
     if let Some(token) = configured_access_token(repo_path) {
         return commit_and_push_with_token(repo_path, message, &token);
     }
@@ -1598,7 +1684,6 @@ pub fn ahead_behind(repo_path: &Path) -> Result<(usize, usize)> {
         return Ok((0, 0));
     }
 
-    #[cfg(target_os = "android")]
     if let Some(pair) = ahead_behind_git2(repo_path) {
         return Ok(pair);
     }
@@ -1958,7 +2043,6 @@ pub fn ensure_repo_clean(repo_path: &Path) -> Result<bool> {
 /// Falls back to merge if rebase fails, then merge -X theirs if merge also fails.
 /// Returns Ok(true) on success, Err with message on failure.
 pub fn pull(repo_path: &Path) -> Result<bool> {
-    #[cfg(target_os = "android")]
     if let Some(token) = configured_access_token(repo_path) {
         return with_repo_network_lock(repo_path, || pull_with_token(repo_path, &token));
     }
@@ -2038,7 +2122,6 @@ pub fn fetch(repo_path: &Path) -> Result<bool> {
     if !has_remote(repo_path) {
         return Ok(false);
     }
-    #[cfg(target_os = "android")]
     if let Some(token) = configured_access_token(repo_path) {
         return Ok(with_repo_network_lock(repo_path, || {
             let repo = git2::Repository::open(repo_path)?;
@@ -2471,5 +2554,120 @@ mod tests {
             String::from_utf8_lossy(&remote_file.stdout).trim(),
             "second"
         );
+    }
+}
+
+#[cfg(test)]
+mod merge_policy_tests {
+    use super::*;
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    fn write_config(repo_dir: &Path, remote: &str) {
+        std::fs::create_dir_all(repo_dir.join(".metadata")).unwrap();
+        std::fs::write(
+            repo_dir.join(".metadata/config.toml"),
+            format!("[git]\nremote = \"{remote}\"\nbranch = \"main\"\n"),
+        )
+        .unwrap();
+    }
+
+    fn setup_diverged_shared_file(tmp: &Path) -> (PathBuf, PathBuf) {
+        let bare = tmp.join("remote.git");
+        std::fs::create_dir_all(&bare).unwrap();
+        git(&bare, &["init", "--bare", "--initial-branch=main"]);
+
+        let seed = tmp.join("seed");
+        std::fs::create_dir_all(&seed).unwrap();
+        git(&seed, &["init", "--initial-branch=main"]);
+        git(&seed, &["config", "user.email", "t@example.com"]);
+        git(&seed, &["config", "user.name", "T"]);
+        std::fs::create_dir_all(seed.join("notes")).unwrap();
+        std::fs::write(seed.join("notes/shared.md"), "base\n").unwrap();
+        git(&seed, &["add", "-A"]);
+        git(&seed, &["commit", "-m", "seed"]);
+        git(&seed, &["remote", "add", "origin", bare.to_str().unwrap()]);
+        git(&seed, &["push", "-u", "origin", "main"]);
+
+        let a = tmp.join("device-a");
+        let b = tmp.join("device-b");
+        git(tmp, &["clone", bare.to_str().unwrap(), a.to_str().unwrap()]);
+        git(tmp, &["clone", bare.to_str().unwrap(), b.to_str().unwrap()]);
+        for dir in [&a, &b] {
+            git(dir, &["config", "user.email", "t@example.com"]);
+            git(dir, &["config", "user.name", "T"]);
+        }
+        std::fs::write(a.join("notes/shared.md"), "from A\n").unwrap();
+        git(&a, &["add", "-A"]);
+        git(&a, &["commit", "-m", "A changes shared"]);
+        git(&a, &["push", "origin", "main"]);
+
+        std::fs::write(b.join("notes/shared.md"), "from B\n").unwrap();
+        git(&b, &["add", "-A"]);
+        git(&b, &["commit", "-m", "B changes shared"]);
+        write_config(&b, bare.to_str().unwrap());
+        (bare, b)
+    }
+
+    #[test]
+    fn conflicting_text_edits_keep_both_sides() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (_bare, b) = setup_diverged_shared_file(tmp.path());
+
+        let merged = pull_with_token(&b, "dummy-token").unwrap();
+        assert!(merged);
+
+        assert_eq!(
+            std::fs::read_to_string(b.join("notes/shared.md")).unwrap(),
+            "from B\n"
+        );
+        let mut conflict_files: Vec<PathBuf> = std::fs::read_dir(b.join("notes"))
+            .unwrap()
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .filter(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .map(|name| name.starts_with("shared.conflict-"))
+                    .unwrap_or(false)
+            })
+            .collect();
+        assert_eq!(conflict_files.len(), 1, "expected one conflict copy");
+        let conflict = conflict_files.pop().unwrap();
+        assert_eq!(std::fs::read_to_string(conflict).unwrap(), "from A\n");
+        assert!(b.join(".metadata/config.toml").exists());
+    }
+
+    #[test]
+    fn unrelated_histories_are_rejected() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (bare, _b) = setup_diverged_shared_file(tmp.path());
+        let other = tmp.path().join("unrelated");
+        std::fs::create_dir_all(&other).unwrap();
+        git(&other, &["init", "--initial-branch=main"]);
+        git(&other, &["config", "user.email", "t@example.com"]);
+        git(&other, &["config", "user.name", "T"]);
+        std::fs::write(other.join("local.md"), "unrelated\n").unwrap();
+        git(&other, &["add", "-A"]);
+        git(&other, &["commit", "-m", "unrelated local"]);
+        git(&other, &["remote", "add", "origin", bare.to_str().unwrap()]);
+        write_config(&other, bare.to_str().unwrap());
+
+        let err = pull_with_token(&other, "dummy-token").unwrap_err().to_string();
+        assert!(err.contains("无关"), "unexpected error: {err}");
     }
 }

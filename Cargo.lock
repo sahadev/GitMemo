@@ -508,6 +508,7 @@ dependencies = [
  "fs4",
  "git2",
  "keyring",
+ "openssl-probe",
  "regex-lite",
  "rusqlite",
  "serde",
