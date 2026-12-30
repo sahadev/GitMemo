@@ -1,5 +1,7 @@
 # GitMemo 2.0 · Desktop Prototype
 
+> **Provisional.** This prototype was drawn before the object-level spec and interface requirements were completed. It is kept for visual direction only and will be revised against `docs/2.0-functional-inventory.md` and `docs/2.0-interface-requirements.md` before further iteration.
+
 Open `index.html` to view the interactive desktop prototype. No external dependencies; works offline.
 
 The visual direction is inspired by `clarity-ios/docs/brand/index.html`: Forest / Cream / Coral palette, tracked uppercase eyebrows, rounded cards, and restrained linework — with one unified sans-serif typeface across the whole desktop UI.
