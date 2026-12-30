@@ -164,8 +164,8 @@
   .success-actions{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:14px}
   .floating-label{position:absolute;top:26px;right:26px}
   /* ---------- app shell ---------- */
-  .app{height:100%;display:grid;grid-template-columns:246px minmax(0,1fr);background:var(--forest);padding:14px 14px 14px 0}
-  .sidebar{display:flex;flex-direction:column;min-height:0;padding:18px 10px 10px 18px;color:var(--cream);overflow-y:auto}
+  .app{height:100%;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--forest);padding:14px;gap:14px}
+  .sidebar{display:flex;flex-direction:column;min-height:0;padding:4px 10px 0 18px;color:var(--cream);overflow-y:auto}
   .sidebar::-webkit-scrollbar-thumb{background:rgba(246,241,231,.18)}
   .side-brand{display:flex;align-items:center;gap:12px;padding:4px 6px 24px}
   .side-brand .logo-mark{background:rgba(246,241,231,.1);border:1px solid rgba(246,241,231,.16);box-shadow:none}
@@ -595,9 +595,9 @@
   .app.sidebar-collapsed .nav-more-items,
   .app.sidebar-collapsed .side-bottom{display:none}
   .app.sidebar-collapsed .nav-item{justify-content:center;padding:9px 10px}
-  .sidebar-toggle{position:absolute;left:231px;top:66px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid var(--line-strong);background:var(--paper);color:var(--muted);display:grid;place-items:center;box-shadow:0 4px 12px rgba(18,60,58,.12);font-size:11px;font-weight:800;transition:left .18s ease}
-  .app.sidebar-collapsed .sidebar-toggle{left:45px}
-  .sidebar-toggle:hover{color:var(--forest);border-color:var(--forest)}
+  .sidebar-toggle{position:absolute;left:204px;top:26px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid rgba(246,241,231,.16);background:rgba(246,241,231,.075);color:#C4D2CB;display:grid;place-items:center;box-shadow:none;font-size:11px;font-weight:800;transition:left .18s ease,background .15s,color .15s}
+  .sidebar-toggle:hover{background:rgba(246,241,231,.14);color:var(--cream)}
+  .app.sidebar-collapsed .sidebar-toggle{left:30px;top:74px}
   .sidebar-toggle svg{width:13px;height:13px;transition:transform .18s}
   .app.sidebar-collapsed .sidebar-toggle svg{transform:rotate(180deg)}
   .nav-more-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;color:#C4D2CB;font-size:13px;font-weight:600;text-align:left}
@@ -1014,6 +1014,31 @@
   .quick-note-panel{transition:box-shadow .18s ease}
   .quick-note-panel:focus-within{box-shadow:0 12px 32px rgba(18,60,58,.06)}
   .notes-layout .note-detail{transition:box-shadow .18s ease}
+
+  .quick-note-head{flex-wrap:wrap;gap:12px}
+  .qn-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .qn-hint{font-size:10px;color:var(--faint);white-space:nowrap;margin-right:2px}
+  .qn-head-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .qn-head-actions .btn{padding:7px 11px;font-size:11.5px;border-radius:9px}
+  .qn-prefix{width:30px;height:30px;border-radius:9px;background:var(--coral-tint);color:var(--coral-deep);display:grid;place-items:center;flex:0 0 auto;margin-top:1px}
+  .qn-prefix svg{width:14px;height:14px}
+  .qn-box{padding:10px 14px 10px 11px;align-items:flex-start}
+  .qn-box textarea{padding-top:3px;min-height:44px}
+  .quick-note-panel[data-collapsed="true"]{padding-bottom:14px}
+  .quick-note-panel[data-collapsed="true"] #qn-body{display:none}
+
+  .overview-grid.single{grid-template-columns:minmax(0,1fr)}
+  .overview-grid.single .activity-head,.overview-grid.single .activity-row{grid-template-columns:96px minmax(0,1.8fr) 124px minmax(0,1.3fr) 96px 116px;padding:11px 18px}
+  .overview-grid.single .activity-table{padding:0 10px 8px}
+  .overview-grid.single .activity-row .act-title{font-size:12px}
+  .overview-grid.single .activity-row .act-time{font-size:10.5px}
+  .overview-grid.single .panel-head{padding:14px 18px 10px}
+  .overview-grid.single .panel-head h3{font-size:21px}
+
+  .side-version{font-size:9.5px;white-space:nowrap}
+  .side-version span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  .side-version small{white-space:nowrap;flex:0 0 auto}
+  .side-version .upd{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -1237,7 +1262,6 @@
       <div class="nav-group">
         <div class="nav-label">Library</div>
         <button class="nav-item active" data-nav="overview"><svg class="ico"><use href="#i-home"/></svg><span>Overview</span></button>
-        <button class="nav-item" data-nav="search"><svg class="ico"><use href="#i-search"/></svg><span>Search</span></button>
         <button class="nav-item" data-nav="notes"><svg class="ico"><use href="#i-note"/></svg><span>Notes</span><span class="nav-count">420</span><span class="nav-unread" id="unread-notes" hidden>3</span></button>
         <button class="nav-item" data-nav="conversations"><svg class="ico"><use href="#i-chat"/></svg><span>Conversations</span><span class="nav-count">156</span><span class="nav-unread" id="unread-conversations" hidden>2</span></button>
         <button class="nav-item" data-nav="clips"><svg class="ico"><use href="#i-clip"/></svg><span>Clips</span><span class="nav-count">1,280</span></button>
@@ -1257,7 +1281,7 @@
     <div class="side-bottom">
       <div class="sync-card">
         <div class="sync-head"><span class="dot"></span><span id="sync-head-label">Synced to Git</span><span class="branch">main</span></div>
-        <div class="sync-meta">github.com/sahadev/gitmemo-data<br><span id="sync-push-meta">1 unpushed · last sync 2 min ago</span></div>
+        <div class="sync-meta"><span id="sync-push-meta">1 unpushed · last sync 2 min ago</span></div>
         <button class="sync-btn" id="sync-now-btn"><svg class="ico"><use href="#i-refresh"/></svg><span>Sync now</span></button>
         <button class="link-btn" id="sync-error-link" type="button" style="margin-top:8px;font-size:9.5px;color:#E9B5A6">Sync failed? View error details</button>
         <div class="quota">
@@ -1265,7 +1289,7 @@
           <div class="quota-bar"><i style="width:30%"></i></div>
         </div>
       </div>
-      <button class="side-version" id="side-version-btn" type="button"><span class="upd"></span><span>GitMemo Desktop v1.0.175</span><small>Release</small></button>
+      <button class="side-version" id="side-version-btn" type="button"><span class="upd"></span><span>GitMemo v1.0.175</span><small>Release</small></button>
     </div>
   </aside>
 
@@ -1283,7 +1307,6 @@
           <div>
             <div class="eyebrow">OVERVIEW · WEDNESDAY, 30 DECEMBER 2026</div>
             <h1>Good afternoon. Your library is in order.</h1>
-            <p class="sub">24 items captured today · 2 plans synced from Claude Code · repository 184 MB.</p>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="overview-refresh-btn"><svg class="ico"><use href="#i-refresh"/></svg>Refresh</button>
@@ -1318,23 +1341,22 @@
         <div class="quick-note-panel" id="quick-note-panel">
           <div class="quick-note-head">
             <h3>Quick note</h3>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:10px;color:var(--faint)">Cmd/Ctrl+S saves · Esc clears</span>
+            <div class="qn-head-tools">
+              <span class="qn-hint" id="qn-hint">⌘S saves · Esc clears</span>
+              <span class="qn-head-actions" id="qn-head-actions">
+                <button class="btn btn-primary btn-sm" id="qn-save" type="button"><svg class="ico"><use href="#i-save"/></svg>Save</button>
+                <button class="btn btn-forest btn-sm" id="qn-open" type="button" hidden>Open in Notes →</button>
+                <button class="btn btn-soft btn-sm" id="qn-template" type="button">Insert template</button>
+                <button class="btn btn-soft btn-sm" id="qn-paste" type="button">Paste clipboard</button>
+                <button class="btn btn-soft btn-sm" id="qn-new" type="button">New</button>
+              </span>
               <button class="toolbar-btn" id="qn-toggle" type="button" aria-expanded="true">Collapse</button>
             </div>
           </div>
           <div id="qn-body">
             <div class="qn-box">
-              <span class="qn-prefix">&gt;</span>
+              <span class="qn-prefix"><svg class="ico"><use href="#i-edit"/></svg></span>
               <textarea id="quick-note-input" rows="2" placeholder="Write a quick note. The first line becomes the title; it saves as a scratch note in Notes."></textarea>
-            </div>
-            <div class="qn-actions">
-              <button class="btn btn-primary btn-sm" id="qn-save" type="button"><svg class="ico"><use href="#i-save"/></svg>Save</button>
-              <button class="btn btn-soft btn-sm" id="qn-template" type="button">Insert template</button>
-              <button class="btn btn-soft btn-sm" id="qn-paste" type="button">Paste clipboard</button>
-              <button class="btn btn-soft btn-sm" id="qn-new" type="button">New</button>
-              <span class="spacer"></span>
-              <button class="btn btn-forest btn-sm" id="qn-open" type="button" hidden>Open in Notes →</button>
             </div>
             <div class="qn-path" id="qn-path" hidden></div>
           </div>
@@ -1373,8 +1395,7 @@
           </div>
         </div>
 
-        <div class="overview-grid">
-          <div class="side-stack">
+        <div class="overview-grid single">
           <div class="panel flush recent-panel" id="recent-panel" data-hidden="false">
             <div class="panel-head">
               <h3>Recent activity</h3>
@@ -1409,44 +1430,7 @@
               </button>
             </div>
           </div>
-          <div class="panel">
-            <div class="section-title" style="margin-bottom:10px"><h3 style="font-size:18px">Storage &amp; retention</h3><span>Auto cleanup on</span></div>
-            <div class="storage-panel">
-              <div class="quota-row"><strong>Clips storage</strong><span>1.2 GB of 4 GB</span></div>
-              <div class="storage-bar"><i style="width:30%"></i></div>
-              <div class="storage-legend"><span>Text 1,012 · Images 268</span><span>30% used</span></div>
-            </div>
-            <div class="capture-note" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span>Unstarred text clips expire after 30 days; favorites and Notes are never cleaned up.</span><button class="btn btn-soft btn-sm" id="overview-cleanup-btn" type="button">Image Cleanup</button></div>
-          </div>
-          </div>
-          <div class="side-stack">
-            <div class="panel">
-              <div class="section-title" style="margin-bottom:8px"><h3 style="font-size:18px">GitMemo CLI</h3><span id="cli-card-state">Update available</span></div>
-              <div class="cli-card" id="cli-card">
-                <code>npm install -g gitmemo-cli@latest</code>
-                <button class="btn btn-soft btn-sm" id="cli-copy-btn" type="button">Copy install command</button>
-                <button class="btn btn-soft btn-sm" id="cli-detect-btn" type="button">Detect CLI</button>
-                <button class="btn btn-soft btn-sm" id="cli-card-settings" type="button">Open settings</button>
-              </div>
-              <p style="margin-top:8px;font-size:10.5px;line-height:1.55;color:var(--muted)">Installed v1.0.9 · minimum required v1.1.0 · latest v1.2.0.</p>
-            </div>
-            <div class="panel">
-              <div class="section-title" style="margin-bottom:8px"><h3 style="font-size:18px">Capture</h3><span>Background capture</span></div>
-              <div class="capture-list">
-                <div class="capture-row"><div class="capture-copy"><strong>Clipboard watching</strong><span>Text ≥20 chars, deduplicated &amp; redacted</span></div><button class="toggle" data-toggle="true"></button></div>
-                <div class="capture-row"><div class="capture-copy"><strong>Auto-capture conversations</strong><span>Captured from Claude Code / Codex at launch</span></div><button class="toggle" data-toggle="true"></button></div>
-                <div class="capture-row"><div class="capture-copy"><strong>Commit screenshots to Git</strong><span>Off keeps them local until you confirm</span></div><button class="toggle" data-toggle="false"></button></div>
-              </div>
-              <div class="capture-note">2 new screenshots are local only, waiting for you to sync.</div>
-            </div>
-            <div class="review-card">
-              <div class="eyebrow">TODAY'S REVIEW · FROM 7 DAYS AGO</div>
-              <div class="review-quote">“Keep both sides on conflict: leave the local file alone, save the remote version alongside as a copy, then commit them together.”</div>
-              <div class="review-meta"><span class="chip chip-plan" style="background:rgba(246,241,231,.12);color:#D8C8A2">Plan</span><span>Conflict copy policy · 23 Dec</span></div>
-              <button class="link-btn" data-goto="notes">Open this record →</button>
-            </div>
-          </div>
-        </div>
+                  </div>
       </section>
       <section class="page" data-page="search">
         <div class="page-head">
@@ -4559,7 +4543,11 @@ Window state restored from tray.</pre></div>
   function setQuickNoteExpanded(expanded) {
     quickNoteExpanded = expanded;
     const body = $('#qn-body'); const btn = $('#qn-toggle');
+    const prefs = $('#quick-note-panel');
+    if (prefs) prefs.dataset.collapsed = String(!expanded);
     if (body) body.hidden = !expanded;
+    const actions = $('#qn-head-actions'); if (actions) actions.hidden = !expanded;
+    const hint = $('#qn-hint'); if (hint) hint.hidden = !expanded;
     if (btn) { btn.textContent = expanded ? 'Collapse' : 'Expand'; btn.setAttribute('aria-expanded', String(expanded)); }
     safeSet('gitmemo-quick-note-collapsed', String(!expanded));
   }
