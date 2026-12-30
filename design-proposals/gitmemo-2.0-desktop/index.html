@@ -1057,6 +1057,10 @@
 
   .settings-cols{grid-template-columns:minmax(0,1fr)}
   .settings-cols.one{grid-template-columns:minmax(0,1fr)}
+
+  .page-head .eyebrow{margin:8px 0 0;color:var(--coral-deep);letter-spacing:2.2px}
+  .page-head h1{margin:0}
+  .page-head{align-items:flex-end;margin-bottom:18px}
 </style>
 </head>
 <body>
@@ -1324,8 +1328,8 @@
       <section class="page active" data-page="overview">
         <div class="page-head">
           <div>
-            <div class="eyebrow">OVERVIEW · WEDNESDAY, 30 DECEMBER 2026</div>
             <h1>Good afternoon. Your library is in order.</h1>
+            <div class="eyebrow">OVERVIEW · WEDNESDAY, 30 DECEMBER 2026</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="overview-refresh-btn"><svg class="ico"><use href="#i-refresh"/></svg>Refresh</button>
@@ -1454,9 +1458,8 @@
       <section class="page" data-page="search">
         <div class="page-head">
           <div>
-            <div class="eyebrow">SEARCH · FULL LIBRARY</div>
             <h1>Search</h1>
-            <p class="sub">Full-text search across Notes, Conversations, Clips, Imports, Config snapshots and Local files. Results and the selected detail stay side by side on desktop.</p>
+            <div class="eyebrow">SEARCH · FULL LIBRARY</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="sp-refresh-btn"><svg class="ico"><use href="#i-refresh"/></svg>Refresh index</button>
@@ -1479,9 +1482,8 @@
       <section class="page" data-page="notes">
         <div class="page-head">
           <div>
-            <div class="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
             <h1>Notes</h1>
-            <p class="sub">Manuals, scratch notes, plans, and imported Markdown — one unified type, distinguished by source and kind.</p>
+            <div class="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-primary btn-sm" id="new-note-btn"><span>＋</span><span>New Note</span></button>
@@ -1510,9 +1512,8 @@
       <section class="page" data-page="conversations">
         <div class="page-head">
           <div>
-            <div class="eyebrow">CONVERSATIONS · KEPT AS INDEPENDENT TYPE</div>
             <h1>Conversations</h1>
-            <p class="sub">AI conversations captured from Claude Code, Codex, and other editor session logs, keeping the original tool and timestamps.</p>
+            <div class="eyebrow">CONVERSATIONS · KEPT AS INDEPENDENT TYPE</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="capture-conv-btn"><svg class="ico"><use href="#i-refresh"/></svg>Capture latest conversations</button>
@@ -1622,9 +1623,8 @@
       <section class="page" data-page="clips">
         <div class="page-head">
           <div>
-            <div class="eyebrow">CLIPS · AUTOMATIC CAPTURE</div>
             <h1>Clips</h1>
-            <p class="sub">Clipboard text and screenshots captured automatically. High volume and disposable; sensitive content is redacted by default, and screenshots stay local first.</p>
+            <div class="eyebrow">CLIPS · AUTOMATIC CAPTURE</div>
           </div>
           <div class="page-head-actions">
             <button class="chip chip-local" id="clip-watch-chip" type="button" title="Clipboard watching · click to stop or restart">● Watching</button>
@@ -1757,9 +1757,8 @@
       <section class="page" data-page="favorites">
         <div class="page-head">
           <div>
-            <div class="eyebrow">FAVORITES · CROSS-TYPE COLLECTION</div>
             <h1>Favorites</h1>
-            <p class="sub">Starred items from any content type. Favorites protect Clips from auto cleanup and stay available even when an external file goes missing.</p>
+            <div class="eyebrow">FAVORITES · CROSS-TYPE COLLECTION</div>
           </div>
         </div>
         <div class="filter-row" id="fav-filters">
@@ -1809,9 +1808,8 @@
       <section class="page" data-page="imports">
         <div class="page-head">
           <div>
-            <div class="eyebrow">IMPORTS · KEPT AS INDEPENDENT TYPE</div>
             <h1>Imports</h1>
-            <p class="sub">Files and attachments brought in from outside. Markdown joins Notes; other files stay as Imports with a searchable companion note.</p>
+            <div class="eyebrow">IMPORTS · KEPT AS INDEPENDENT TYPE</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="import-md-btn"><svg class="ico"><use href="#i-note"/></svg>Import Markdown files</button>
@@ -1873,9 +1871,8 @@
       <section class="page" data-page="config">
         <div class="page-head">
           <div>
-            <div class="eyebrow">EDITOR CONFIG · SNAPSHOTS</div>
             <h1>Editor config</h1>
-            <p class="sub">Versioned snapshots of Claude Code and Cursor rules, memory, skills, MCP config, and project docs — easy to migrate and recover.</p>
+            <div class="eyebrow">EDITOR CONFIG · SNAPSHOTS</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="config-sync-btn"><svg class="ico"><use href="#i-refresh"/></svg>Sync snapshot</button>
@@ -1946,9 +1943,8 @@
       <section class="page" data-page="localfiles">
         <div class="page-head">
           <div>
-            <div class="eyebrow">LOCAL FILES · OUTSIDE THE REPO</div>
             <h1>Local files</h1>
-            <p class="sub">External files outside the library that you are working on, plus the local editor workspace. External references stay local-only and never enter Git history; editor files are edited directly on disk.</p>
+            <div class="eyebrow">LOCAL FILES · OUTSIDE THE REPO</div>
           </div>
           <div class="page-head-actions">
             <button class="btn btn-soft btn-sm" id="local-open-btn"><svg class="ico"><use href="#i-files"/></svg>Open Markdown file</button>
@@ -1990,9 +1986,8 @@
       <section class="page" data-page="vault">
         <div class="page-head">
           <div>
-            <div class="eyebrow">VAULT · LOCAL ENCRYPTED STORE</div>
             <h1>Vault</h1>
-            <p class="sub">Raw sensitive clipboard text stays on this device, encrypted with your password, and never syncs to Git. Vault is off by default and is not indexed or searchable.</p>
+            <div class="eyebrow">VAULT · LOCAL ENCRYPTED STORE</div>
           </div>
           <div class="page-head-actions">
             <span class="chip chip-muted" id="vault-state-chip">Disabled</span>
@@ -2060,9 +2055,8 @@
       <section class="page" data-page="settings">
         <div class="page-head">
           <div>
-            <div class="eyebrow">SETTINGS · GENERAL, CAPTURE, SYNC &amp; RUNTIME</div>
             <h1>Settings</h1>
-            <p class="sub">Settings apply to this device. Content and sync rules follow exactly what you see here; desktop-only sections are marked.</p>
+            <div class="eyebrow">SETTINGS · GENERAL, CAPTURE, SYNC &amp; RUNTIME</div>
           </div>
           <div class="page-head-actions">
             <span class="chip chip-muted">v1.0.175</span>
