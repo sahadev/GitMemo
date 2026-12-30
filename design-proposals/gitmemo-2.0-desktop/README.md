@@ -26,9 +26,24 @@ This revision follows `docs/2.0-functional-inventory.md`, `docs/2.0-interface-re
 
 The four previously dormant capabilities are now formally wired: Onboarding checklist, Quick Paste window (with `⌘⇧P` entry), Dashboard CLI card + Quick Note expand/collapse, and crash logs in Settings → About.
 
-Use the `Prototype` pill at the bottom to switch between Onboarding and Library and to open the standalone Quick Paste / Drop files / Tray / Image Cleanup / Markdown demo surfaces. Direct links via query params:
+Click the collapsed `Prototype` pill at the bottom to expand the prototype controls and switch between Onboarding and Library or open the standalone Quick Paste / Drop files / Tray / Image Cleanup / Markdown demo surfaces. Direct links via query params:
 
 - `?view=app&page=overview|search|notes|conversations|clips|favorites|imports|config|localfiles|vault|settings`
 - `?step=github|gitee|success`
+
+## Visual design pass
+
+The prototype has been reviewed page by page at 1440 × 900 as a visual design draft:
+
+- Prototype controls collapse into a small floating `Prototype` pill so they no longer cover page content.
+- Unified modal system: wider item modal (700px), non-truncated toolbar titles, rich Markdown/transcript typography (headings, uppercase speaker labels, lists, blockquotes, code), and compact confirm/privacy widths.
+- Overview: aligned two-column grid, balanced right rail with a Storage & retention card, complete stat sub-copy, 7 recent-activity rows.
+- Notes: working visible collapse control, cleaner editor toolbar glyphs, editing view removes the duplicated document header and gives the editor a taller canvas.
+- Search: editorial typography for rendered result content.
+- Local files: balanced table rows, kept disk-changed banner, missing row, and consistent root switcher.
+- Vault: pill-style entry actions with consistent reveal/copy/delete affordance.
+- Image Cleanup: 10 images in a compact two-column list that fits the 600px shell; preview remains full-height.
+- Quick Paste, Drop dialog, Markdown demo, Settings (six tabs), and Onboarding (OAuth, manual remote, editor selection, init log) checked at 1440 × 900; all overlays fit without clipped controls.
+- Focus-visible outlines and subtle sidebar/card depth added.
 
 > The Android view layer will get its own independent mobile prototype sharing the same logic layer — no shared UI code.

@@ -703,7 +703,7 @@
   .img-menu svg{width:14px;height:14px;color:var(--muted)}
   /* full-screen image cleaner */
   .full-overlay{position:absolute;inset:0;z-index:86;background:rgba(14,42,40,.72);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px}
-  .cleaner-shell{width:min(1080px,100%);height:min(760px,100%);background:var(--cream);border-radius:26px;box-shadow:0 36px 100px rgba(0,0,0,.36);display:flex;flex-direction:column;overflow:hidden}
+  .cleaner-shell{width:min(1080px,100%);height:min(600px,100%);background:var(--cream);border-radius:26px;box-shadow:0 36px 100px rgba(0,0,0,.36);display:flex;flex-direction:column;overflow:hidden}
   .cleaner-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--paper);flex:0 0 auto}
   .cleaner-head h2{font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:-.02em}
   .cleaner-head .cleaner-meta{font-size:11px;color:var(--muted)}
@@ -733,8 +733,8 @@
   .cleaner-img.alt .shot-bar{background:var(--coral)}.cleaner-img.alt .shot-chip{background:var(--forest)}
   .cleaner-preview-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:10.5px;color:var(--faint)}
   /* quick paste */
-  .qp-overlay{position:absolute;inset:0;z-index:92;background:rgba(14,42,40,.45);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding-top:120px}
-  .qp-card{width:min(640px,100%);max-height:470px;background:var(--paper);border-radius:22px;box-shadow:0 40px 100px rgba(0,0,0,.4);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line-strong)}
+  .qp-overlay{position:absolute;inset:0;z-index:92;background:rgba(14,42,40,.45);backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding-top:96px}
+  .qp-card{width:min(640px,100%);max-height:560px;background:var(--paper);border-radius:22px;box-shadow:0 40px 100px rgba(0,0,0,.4);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line-strong)}
   .qp-input-row{display:flex;align-items:center;gap:10px;padding:15px 17px;border-bottom:1px solid var(--line);flex:0 0 auto}
   .qp-mode-badge{font-family:var(--mono);font-size:10px;font-weight:800;color:var(--coral-deep);background:var(--coral-tint);border-radius:6px;padding:3px 6px;white-space:nowrap}
   .qp-input{flex:1;border:0;background:transparent;outline:none;font-size:15px;color:var(--ink);min-width:0}
@@ -893,6 +893,127 @@
   .privacy-point span{font-size:11.5px;line-height:1.55;color:var(--muted)}
   /* responsive tweaks inside stage */
   @media (max-height:900px){}
+
+  /* ---------- visual-design polish pass ---------- */
+  /* collapsible prototype chrome */
+  .proto-bar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:10px;font-weight:700;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;backdrop-filter:none}
+  .proto-bar .proto-toggle{display:inline-flex;align-items:center;gap:6px;background:rgba(18,60,58,.78);border:1px solid rgba(246,241,231,.16);color:#D8E4DE;border-radius:99px;padding:5px 10px;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.18);opacity:.62;transition:opacity .15s}
+  .proto-bar[data-open="true"] .proto-toggle,.proto-bar .proto-toggle:hover{opacity:1}
+  .proto-bar .proto-toggle .proto-dot{width:5px;height:5px;border-radius:50%;background:var(--coral);display:block}
+  .proto-bar .proto-items{display:flex;align-items:center;gap:4px;background:rgba(18,60,58,.95);border:1px solid rgba(246,241,231,.18);border-radius:99px;padding:4px 6px;color:var(--cream);backdrop-filter:blur(10px);box-shadow:0 16px 38px rgba(0,0,0,.28)}
+  .proto-bar .proto-items[hidden]{display:none}
+  .proto-bar .proto-items button{padding:5px 9px;border-radius:99px;color:#D8E4DE;font-size:10px;font-weight:700;line-height:1.2}
+  .proto-bar .proto-items button:hover{background:rgba(246,241,231,.12);color:var(--cream)}
+  .proto-bar .proto-items button.active{background:var(--coral);color:var(--cream)}
+
+  /* modal sizing & typography */
+  #item-overlay .modal-card{width:min(700px,100%)}
+  #confirm-overlay .modal-card{width:min(480px,100%)}
+  #privacy-overlay .modal-card{width:min(560px,100%)}
+  #md-demo-overlay .modal-card{width:min(880px,100%);max-height:90vh}
+  .modal-transcript{padding:20px 22px;font-size:13px;line-height:1.72;color:#31403B}
+  .modal-transcript h2{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.2;letter-spacing:-.02em;color:var(--ink);margin:0 0 10px}
+  .modal-transcript h3{font-family:var(--sans);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--coral-deep);margin:16px 0 5px}
+  .modal-transcript h2 + h3{margin-top:6px}
+  .modal-transcript p{margin:0 0 11px}
+  .modal-transcript p:last-child{margin-bottom:0}
+  .modal-transcript ul,.modal-transcript ol{padding-left:19px;margin:0 0 12px}
+  .modal-transcript li{margin-bottom:5px}
+  .modal-transcript blockquote{margin:12px 0;padding:10px 14px;background:var(--cream);border-left:3px solid var(--coral);border-radius:0 10px 10px 0;color:var(--forest);font-size:12.5px;line-height:1.6}
+  .modal-transcript code{font-family:var(--mono);font-size:11px;background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:1px 4px;color:var(--forest)}
+  .modal-transcript strong{color:var(--ink)}
+  .modal-body > .detail-toolbar.in-modal + .modal-transcript{margin-top:0}
+
+  /* overview polish */
+  .overview-grid{align-items:start}
+  .stat-card .stat-sub{white-space:normal;line-height:1.4;min-height:28px}
+  .onboard-item button{align-self:flex-start;margin-top:auto;padding:3px 9px;border-radius:99px;background:var(--coral-tint);color:var(--coral-deep);font-size:9.5px;font-weight:800}
+  .onboard-item button:hover{background:var(--coral);color:var(--cream)}
+  .quick-note-head .toolbar-btn{background:var(--paper)}
+  .qn-box:focus-within{border-color:var(--forest);box-shadow:0 0 0 3px rgba(18,60,58,.06)}
+  .recent-panel .activity-tools .link-btn{font-size:11px}
+  .cli-card code{font-size:9.5px;max-width:250px}
+  .cli-card .btn{padding:7px 10px;font-size:11px}
+
+  /* notes & editor polish */
+  .note-list-top{padding:6px 4px 2px}
+  .note-list-top button{width:26px;height:26px;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:8px;flex:0 0 auto}
+  .note-list-top button:hover{border-color:var(--forest);color:var(--forest);background:var(--cream)}
+  .editor-toolbar{background:var(--paper);border-color:var(--line);padding:7px 9px;gap:3px}
+  .editor-toolbar .dt-btn{width:30px;height:30px;font-size:11px;font-weight:800;letter-spacing:-.02em}
+  .editor-toolbar .dt-btn b,.editor-toolbar .dt-btn i,.editor-toolbar .dt-btn s{font-size:12px;line-height:1}
+  .editor-toolbar .dt-btn svg{width:14px;height:14px}
+  .editor-toolbar .dt-sep{margin:0 5px}
+
+  /* search detail typography */
+  .search-detail-body{font-size:13.5px;line-height:1.75;color:#31403B;max-width:640px}
+  .search-detail-body h2{font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.2;letter-spacing:-.025em;color:var(--ink);margin:0 0 10px}
+  .search-detail-body h3{font-family:var(--sans);font-size:10.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--coral-deep);margin:16px 0 6px}
+  .search-detail-body p{margin:0 0 12px}
+  .search-detail-body ul,.search-detail-body ol{padding-left:19px;margin:0 0 13px}
+  .search-detail-body li{margin-bottom:6px}
+  .search-detail-body blockquote{margin:14px 0;padding:12px 15px;background:var(--cream);border-left:3px solid var(--coral);border-radius:0 10px 10px 0;color:var(--forest);font-size:13px;line-height:1.6}
+  .search-detail-body code{font-family:var(--mono);font-size:11.5px;background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--forest)}
+  .search-detail-body strong{color:var(--ink)}
+
+  /* vault entries polish */
+  .vault-entry-actions button{padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-size:10px;font-weight:700;color:var(--muted)}
+  .vault-entry-actions button:hover{background:var(--paper);border-color:var(--forest);color:var(--forest)}
+  .vault-entry-actions .danger:hover{border-color:var(--coral);color:var(--coral-deep);background:var(--coral-tint)}
+  .vault-entry{align-items:center;padding:13px 14px;background:var(--cream)}
+  .vault-entry .vault-secret{font-size:10.5px;letter-spacing:.02em}
+  .vault-entries-head h2{letter-spacing:-.03em}
+
+  /* local files polish */
+  .file-table-head{padding:16px 20px}
+  .file-table-head h3{font-size:20px}
+  .file-row{padding:13px 20px}
+  .root-tabs{padding:10px 16px}
+  .root-bar{padding:9px 16px}
+
+  /* settings details */
+  [data-integration-action]{color:var(--coral-deep);font-size:10px;white-space:nowrap}
+  [data-integration-action][data-integration-action="detect"]{color:var(--muted)}
+  .setting-row .btn-soft{padding:7px 11px}
+  .update-box .btn-primary{padding:8px 12px}
+  .shortcut-reset{font-size:9.5px;width:auto}
+  .settings-nav{padding:10px}
+  .settings-nav button{padding:10px 11px;font-size:11.5px}
+  .settings-card{padding:22px 24px}
+  .settings-card h3{font-size:21px}
+
+  /* small refinements */
+  .page-head h1{font-size:32px}
+  .page-head .sub{font-size:13px;max-width:700px}
+  .side-version{font-size:10px}
+  .link-btn svg{width:12px;height:12px}
+  .fav-missing{color:var(--coral-deep)}
+  .drop-files{gap:12px}
+  .drop-files > div{flex:1;min-width:0}
+  .drop-files > div strong{display:block;font-size:12.5px}
+  .drop-files > div span{display:block;margin-top:2px;font-size:10px;color:var(--muted)}
+
+  .detail-toolbar.in-modal .dt-spacer{display:none}
+  .detail-toolbar.in-modal .dt-title{padding-right:14px}
+  #md-demo-overlay .modal-body{padding:14px 22px 18px}
+  #md-demo-overlay .modal-body > p.confirm-msg{margin-bottom:10px!important;font-size:11.5px}
+  .md-demo-grid{gap:10px}
+  .md-demo{padding:11px 13px}
+  .md-demo h4{font-size:11.5px;margin-bottom:2px}
+  .md-demo p{font-size:9.5px;line-height:1.45;margin-bottom:6px}
+  .demo-drag-box,.demo-sheet-wrap{height:58px}
+  .demo-sheet{top:9px}
+  .demo-orbit{height:26px}
+  .demo-spring-ball{top:4px;width:16px;height:16px}
+  .demo-orphan{padding:6px 9px;line-height:1.45}
+  .md-demo-row{font-size:9.5px}
+
+  .sidebar{background:radial-gradient(520px 380px at 0% 0%,rgba(220,229,216,.075),transparent 65%)}
+  button:focus-visible,[role="button"]:focus-visible,[tabindex]:focus-visible{outline:2px solid rgba(231,111,81,.7);outline-offset:2px}
+  .conv-card:focus-visible,.fav-card:focus-visible,.note-row:focus-visible,.import-row:focus-visible{outline-offset:0}
+  .quick-note-panel{transition:box-shadow .18s ease}
+  .quick-note-panel:focus-within{box-shadow:0 12px 32px rgba(18,60,58,.06)}
+  .notes-layout .note-detail{transition:box-shadow .18s ease}
 </style>
 </head>
 <body>
@@ -1230,7 +1351,7 @@
             <div class="stat-top"><span class="stat-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="stat-tag">Notes</span></div>
             <div class="stat-num">420</div>
             <div class="stat-label">Unified notes</div>
-            <div class="stat-sub">Manual 186 · Scratch 198 · Plan 36</div>
+            <div class="stat-sub">Manual 186 · Scratch 198</div>
           </div>
           <div class="stat-card">
             <div class="stat-top"><span class="stat-icon cool"><svg class="ico"><use href="#i-chat"/></svg></span><span class="stat-tag">Conversations</span></div>
@@ -1253,6 +1374,7 @@
         </div>
 
         <div class="overview-grid">
+          <div class="side-stack">
           <div class="panel flush recent-panel" id="recent-panel" data-hidden="false">
             <div class="panel-head">
               <h3>Recent activity</h3>
@@ -1279,7 +1401,23 @@
               <button class="activity-row" data-goto="notes">
                 <span class="act-time">Yesterday 22:10</span><span class="act-title">Conflict copy policy</span><span><span class="chip chip-plan">Plan</span></span><span class="act-path">notes/plan/…</span><span>Synced</span><span>Claude Plan</span>
               </button>
+              <button class="activity-row" data-goto="notes">
+                <span class="act-time">29 Dec 18:42</span><span class="act-title">Wednesday fragments</span><span><span class="chip chip-scratch">Note</span></span><span class="act-path">notes/scratch/…</span><span>Synced</span><span>Scratch</span>
+              </button>
+              <button class="activity-row" data-goto="config">
+                <span class="act-time">29 Dec 15:02</span><span class="act-title">Claude Code snapshot</span><span><span class="chip chip-config">Config</span></span><span class="act-path">claude-config/…</span><span>Synced</span><span>Claude Code</span>
+              </button>
             </div>
+          </div>
+          <div class="panel">
+            <div class="section-title" style="margin-bottom:10px"><h3 style="font-size:18px">Storage &amp; retention</h3><span>Auto cleanup on</span></div>
+            <div class="storage-panel">
+              <div class="quota-row"><strong>Clips storage</strong><span>1.2 GB of 4 GB</span></div>
+              <div class="storage-bar"><i style="width:30%"></i></div>
+              <div class="storage-legend"><span>Text 1,012 · Images 268</span><span>30% used</span></div>
+            </div>
+            <div class="capture-note" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span>Unstarred text clips expire after 30 days; favorites and Notes are never cleaned up.</span><button class="btn btn-soft btn-sm" id="overview-cleanup-btn" type="button">Image Cleanup</button></div>
+          </div>
           </div>
           <div class="side-stack">
             <div class="panel">
@@ -1836,6 +1974,8 @@
             <div class="root-bar"><span id="editor-breadcrumb">~/.gitmemo/editor-anonymous/</span><span class="spacer"></span><button type="button" id="editor-up-btn">↑ Up</button><button type="button" id="editor-new-folder-btn">New Folder</button><button type="button" id="editor-new-file-btn">New File</button></div>
             <div class="file-row" data-kind="editor" data-root="anonymous"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Untitled draft 3</strong><span>~/.gitmemo/editor-anonymous/untitled-3.md</span></div><span class="file-time">Today 15:20</span></div>
             <div class="file-row" data-kind="editor" data-root="anonymous"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Weekly meeting notes</strong><span>~/.gitmemo/editor-anonymous/weekly-notes.md</span></div><span class="file-time">Today 10:05</span></div>
+            <div class="file-row" data-kind="editor" data-root="anonymous"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Reading list</strong><span>~/.gitmemo/editor-anonymous/reading-list.md</span></div><span class="file-time">29 Dec</span></div>
+            <div class="file-row" data-kind="editor" data-root="anonymous"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Scratch ideas</strong><span>~/.gitmemo/editor-anonymous/scratch-ideas.md</span></div><span class="file-time">28 Dec</span></div>
             <div class="file-row" data-kind="editor" data-root="claude"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>CLAUDE.md</strong><span>~/.claude/CLAUDE.md</span></div><span class="file-time">Yesterday 19:40</span></div>
             <div class="file-row" data-kind="editor" data-root="cursor"><span class="file-badge code" style="background:#9B6A3D">JSON</span><div class="file-copy"><strong>mcp.json</strong><span>~/.cursor/mcp.json</span></div><span class="file-time">27 Dec</span></div>
             <div class="file-row" data-kind="editor" data-root="codex"><span class="file-badge code" style="background:#9B6A3D">TOML</span><div class="file-copy"><strong>config.toml</strong><span>~/.codex/config.toml</span></div><span class="file-time">27 Dec</span></div>
@@ -2095,14 +2235,14 @@ hint: the remote repository is over its storage quota.</pre></div>
 
 <div id="item-overlay" class="select-overlay" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="item-modal-title">Item</h2><button class="icon-btn" id="item-modal-close" aria-label="Close"><svg class="ico"><use href="#i-chev" style="transform:rotate(90deg)"/></svg></button></div>
+    <div class="modal-head"><h2 id="item-modal-title">Item</h2><button class="icon-btn" id="item-modal-close" aria-label="Close"><svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
     <div class="modal-body" id="item-modal-body"></div>
   </div>
 </div>
 
 <div id="confirm-overlay" class="select-overlay" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="confirm-title">Confirm</h2><button class="icon-btn" id="confirm-close" aria-label="Close"><svg class="ico"><use href="#i-chev" style="transform:rotate(90deg)"/></svg></button></div>
+    <div class="modal-head"><h2 id="confirm-title">Confirm</h2><button class="icon-btn" id="confirm-close" aria-label="Close"><svg class="ico" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button></div>
     <div class="modal-body"><p class="confirm-msg" id="confirm-message"></p><label class="confirm-check" id="confirm-check-wrap" hidden><input type="checkbox" id="confirm-check"><span id="confirm-check-label"></span></label></div>
     <div class="modal-actions"><button class="btn btn-soft btn-sm" id="confirm-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="confirm-ok">Confirm</button></div>
   </div>
@@ -2199,15 +2339,17 @@ hint: the remote repository is over its storage quota.</pre></div>
   <span style="flex:1;min-width:0"><strong id="sys-notif-title">GitMemo</strong><span id="sys-notif-body">Notification</span></span>
 </div>
 
-<div class="proto-bar">
-  <span class="proto-label">Prototype</span>
-  <button data-proto="onboarding">Onboarding</button>
-  <button data-proto="overview" class="active">Library</button>
-  <button data-proto="quickpaste">Quick Paste</button>
-  <button data-proto="drop">Drop files</button>
-  <button data-proto="tray">Tray</button>
-  <button data-proto="cleaner">Image Cleanup</button>
-  <button data-proto="mddemo">Markdown demo</button>
+<div class="proto-bar" id="proto-bar" data-open="false">
+  <button class="proto-toggle" id="proto-toggle" type="button" aria-expanded="false"><span class="proto-dot"></span>Prototype</button>
+  <div class="proto-items" id="proto-items" hidden>
+    <button data-proto="onboarding">Onboarding</button>
+    <button data-proto="overview" class="active">Library</button>
+    <button data-proto="quickpaste">Quick Paste</button>
+    <button data-proto="drop">Drop files</button>
+    <button data-proto="tray">Tray</button>
+    <button data-proto="cleaner">Image Cleanup</button>
+    <button data-proto="mddemo">Markdown demo</button>
+  </div>
 </div>
   <span class="proto-label">Prototype</span>
   <button data-proto="onboarding">Onboarding</button>
@@ -2431,8 +2573,8 @@ hint: the remote repository is over its storage quota.</pre></div>
       <button class="dt-btn" type="button" data-md-format="codeblock" title="Code block">{ }</button>
       <span class="dt-spacer"></span>
       <button class="dt-btn" type="button" data-md-format="find" title="Find (⌘F)"><svg class="ico"><use href="#i-search"/></svg></button>
-      <button class="dt-btn" type="button" data-md-format="undo" title="Undo">↶</button>
-      <button class="dt-btn" type="button" data-md-format="redo" title="Redo">↷</button>
+      <button class="dt-btn" type="button" data-md-format="undo" title="Undo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M20 17a7 7 0 0 0-7-7H4"/></svg></button>
+      <button class="dt-btn" type="button" data-md-format="redo" title="Redo"><svg class="ico" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5"/><path d="M4 17a7 7 0 0 1 7-7h9"/></svg></button>
     </div>`;
   }
   function bindMarkdownToolbar(root, textarea) {
@@ -2527,7 +2669,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     $$('.ob-card').forEach(card => { card.hidden = card.id !== id; });
     $('#onboarding').hidden = false;
     $('#app').hidden = true;
-    $$('.proto-bar button').forEach(b => b.classList.toggle('active', b.dataset.proto === 'onboarding'));
+    $$('.proto-items button[data-proto]').forEach(b => b.classList.toggle('active', b.dataset.proto === 'onboarding'));
   }
   function startSuccess() {
     showOb('ob-success');
@@ -2548,7 +2690,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     clearCountdown();
     $('#onboarding').hidden = true;
     $('#app').hidden = false;
-    $$('.proto-bar button').forEach(b => b.classList.toggle('active', b.dataset.proto === 'overview'));
+    $$('.proto-items button[data-proto]').forEach(b => b.classList.toggle('active', b.dataset.proto === 'overview'));
     goPage(page);
   }
 
@@ -2718,7 +2860,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     if (!list || !detail) return;
     const visible = notes.filter(n => (noteFilter === 'all' || n.kind === noteFilter) && (!noteStarOnly || n.favorite));
     if (!visible.some(n => n.id === selectedNoteId) && visible.length) selectedNoteId = visible[0].id;
-    list.innerHTML = `<div class="note-list-top"><span>Notes</span><button type="button" id="note-collapse-btn" title="Collapse list"><svg class="ico"><use href="#i-chev" style="transform:rotate(180deg)"/></svg></button></div>
+    list.innerHTML = `<div class="note-list-top"><span>Notes</span><button type="button" id="note-collapse-btn" title="Collapse list"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button></div>
       <div class="note-composer">
         <input id="note-composer-title" placeholder="Title (optional)" autocomplete="off" value="${escapeHtml(noteComposerTitle)}">
         <textarea id="note-composer-text" placeholder="Quick create a note… Enter saves · Shift+Enter new line · paste images/files as attachments">${escapeHtml(noteComposerText)}</textarea>
@@ -2791,18 +2933,21 @@ hint: the remote repository is over its storage quota.</pre></div>
       </div>`;
     const editorBody = editing
       ? (noteSplitPreview
-          ? `<div class="split-view"><textarea class="edit-area" id="note-edit-area" spellcheck="false">${escapeHtml(noteDraft)}</textarea><div class="preview-pane" id="note-preview-pane">${draftToHtml(noteDraft)}</div></div>`
-          : `<textarea class="edit-area" id="note-edit-area" spellcheck="false">${escapeHtml(noteDraft)}</textarea>`)
+          ? `<div class="split-view"><textarea class="edit-area" id="note-edit-area" spellcheck="false" style="min-height:500px">${escapeHtml(noteDraft)}</textarea><div class="preview-pane" id="note-preview-pane" style="min-height:500px;max-height:500px">${draftToHtml(noteDraft)}</div></div>`
+          : `<textarea class="edit-area" id="note-edit-area" spellcheck="false" style="min-height:500px">${escapeHtml(noteDraft)}</textarea>`)
       : `<div class="detail-body">${note.body}</div>`;
-    detail.innerHTML = `
-      ${desktopToolbar}
-      <div class="detail-top">
-        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${editing ? '<span class="chip chip-muted">Editing</span>' : ''}${!editable ? '<span class="chip chip-muted">Read-only snapshot</span>' : ''}</div>
+    const detailHeader = editing
+      ? `<div class="detail-chips" style="margin:-4px 0 12px 4px"><span class="chip ${note.chip}">${note.kindLabel}</span><span class="chip chip-muted">Editing</span><span style="font-size:10.5px;color:var(--faint);margin-left:4px">${escapeHtml(note.origin)}</span></div>`
+      : `<div class="detail-top">
+        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${!editable ? '<span class="chip chip-muted">Read-only snapshot</span>' : ''}</div>
       </div>
       <h2 class="detail-title">${escapeHtml(note.title)}</h2>
       <div class="detail-meta"><span>Updated ${note.updated}</span><span class="dot"></span><span>${note.source}</span><span class="dot"></span><span>Plain Markdown</span></div>
       <div class="detail-provenance"><svg class="ico" style="width:14px;height:14px"><use href="#i-note"/></svg><code>${escapeHtml(note.origin)}</code></div>
-      <div class="detail-rule"></div>
+      <div class="detail-rule"></div>`;
+    detail.innerHTML = `
+      ${desktopToolbar}
+      ${detailHeader}
       ${editorBody}`;
     if (editing) {
       const textarea = $('#note-edit-area');
@@ -3560,7 +3705,7 @@ Imported from an external file. The original file and this companion Markdown no
     const fav = row.dataset.favorite === 'true';
     const editable = exists;
     const actionsBefore = isExternal ? '<button class="dt-btn" type="button" data-modal-extra="import" title="Import to GitMemo (copies into managed storage)"><svg class="ico"><use href="#i-import"/></svg></button>' : '';
-    const actionsAfter = isExternal ? '<button class="dt-btn danger" type="button" data-modal-extra="remove" title="Remove from list (file on disk is kept)"><svg class="ico"><use href="#i-x"/></svg></button>' : '';
+    const actionsAfter = isExternal ? '<button class="dt-btn danger" type="button" data-modal-extra="remove" title="Remove from list (file on disk is kept)"><svg class="ico"><use href="#i-trash"/></svg></button>' : '';
     const toolbar = modalToolbarMarkup({
       title,
       subtitle: `${path} · ${isExternal ? 'External file' : 'Editor workspace file'}${exists ? '' : ' · missing'}`,
@@ -3770,6 +3915,7 @@ Imported from an external file. The original file and this companion Markdown no
   $$('#settings-nav button').forEach(b => b.addEventListener('click', () => openSettingsGroup(b.dataset.settingsTab)));
   openSettingsGroup('general');
   $('#large-cleanup-btn')?.addEventListener('click', () => openCleaner());
+  $('#overview-cleanup-btn')?.addEventListener('click', () => openCleaner());
   $('#settings-refresh-btn')?.addEventListener('click', () => toast('Settings refreshed from ~/.gitmemo'));
   $$('#appearance-seg button').forEach(b => b.addEventListener('click', () => {
     $$('#appearance-seg button').forEach(x => x.classList.toggle('active', x === b));
@@ -4563,7 +4709,12 @@ hint: Updates were rejected because the remote contains work that you do not hav
     { id: 'i2', name: 'screenshot-2026-12-29-1720.png', bytes: 4100000, date: 'Yesterday 17:20', dims: '2560 × 1600', synced: true, alt: true },
     { id: 'i3', name: 'screenshot-2026-12-28-1045.png', bytes: 2400000, date: '28 Dec 10:45', dims: '1920 × 1200', synced: true, alt: false },
     { id: 'i4', name: 'screenshot-2026-12-27-2210.png', bytes: 1300000, date: '27 Dec 22:10', dims: '1440 × 900', synced: true, alt: true },
-    { id: 'i5', name: 'screenshot-2026-12-26-0904.png', bytes: 600000, date: '26 Dec 09:04', dims: '1280 × 800', synced: false, alt: false }
+    { id: 'i5', name: 'screenshot-2026-12-26-0904.png', bytes: 600000, date: '26 Dec 09:04', dims: '1280 × 800', synced: false, alt: false },
+    { id: 'i6', name: 'screenshot-2026-12-25-1541.png', bytes: 450000, date: '25 Dec 15:41', dims: '1200 × 750', synced: true, alt: true },
+    { id: 'i7', name: 'screenshot-2026-12-24-1120.png', bytes: 420000, date: '24 Dec 11:20', dims: '1152 × 720', synced: true, alt: false },
+    { id: 'i8', name: 'screenshot-2026-12-23-1902.png', bytes: 380000, date: '23 Dec 19:02', dims: '1024 × 640', synced: true, alt: true },
+    { id: 'i9', name: 'screenshot-2026-12-22-0945.png', bytes: 350000, date: '22 Dec 09:45', dims: '960 × 600', synced: true, alt: false },
+    { id: 'i10', name: 'screenshot-2026-12-21-1730.png', bytes: 300000, date: '21 Dec 17:30', dims: '800 × 500', synced: false, alt: true }
   ];
   let cleanerView = 'list';
   let cleanerIndex = 0;
@@ -5135,8 +5286,20 @@ hint: Updates were rejected because the remote contains work that you do not hav
   $('#clips-back-top')?.addEventListener('click', () => { $('#pages').scrollTo({ top: 0, behavior: 'smooth' }); });
 
   /* ---------- prototype bar ---------- */
-  $$('.proto-bar button').forEach(btn => btn.addEventListener('click', () => {
+  function setProtoOpen(open) {
+    const bar = $('#proto-bar'); const items = $('#proto-items'); const toggle = $('#proto-toggle');
+    if (!bar || !items || !toggle) return;
+    bar.dataset.open = String(open);
+    items.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+  $('#proto-toggle')?.addEventListener('click', e => {
+    e.stopPropagation();
+    setProtoOpen($('#proto-bar')?.dataset.open !== 'true');
+  });
+  $$('.proto-items button[data-proto]').forEach(btn => btn.addEventListener('click', () => {
     const proto = btn.dataset.proto;
+    setProtoOpen(false);
     if (proto === 'onboarding') { showOb('ob-step-1'); }
     else if (proto === 'quickpaste') { if (appEl.hidden) enterApp('overview'); openQuickPaste(); }
     else if (proto === 'drop') { if (appEl.hidden) enterApp('overview'); dropFiles = [{ name: 'BUILD-SPEC.md', size: '12 KB', kind: 'md' }]; openDropZone(); }
