@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitMemo 2.0 · Desktop Prototype</title>
+<style>
+  :root{
+    --forest:#123C3A; --forest-2:#1D4E4B; --forest-3:#2A615C;
+    --ink:#17221F; --muted:#6C7A74; --faint:#9BA7A1;
+    --cream:#F6F1E7; --paper:#FFFDF8; --sand:#EFE8DA;
+    --coral:#E76F51; --coral-deep:#C9553B; --coral-tint:#F8E5DE;
+    --sage:#DCE5D8; --sage-deep:#BFD1BC; --gold:#C9973F; --gold-tint:#F1E7CF;
+    --line:#E4DDD0; --line-strong:#D2C7B4;
+    --green:#2F7A58; --green-tint:#E2EFE5; --red:#B94A38;
+    --serif:Georgia,"Times New Roman","Songti SC","STSong","Noto Serif SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,ui-monospace,monospace;
+    --r-xl:28px; --r-lg:22px; --r-md:16px; --r-sm:11px;
+    --shadow:0 18px 50px rgba(18,60,58,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#0B2624;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+  #stage{position:absolute;left:50%;top:50%;margin-left:-720px;margin-top:-450px;width:1440px;height:900px;border-radius:18px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.38);transform-origin:center center;background:var(--forest)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{border:0;background:none;cursor:pointer}
+  [hidden]{display:none !important}
+  ::selection{background:var(--coral-tint);color:var(--ink)}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:rgba(18,60,58,.16);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-track{background:transparent}
+  .eyebrow{font-size:10.5px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:var(--coral-deep)}
+  .serif{font-family:var(--serif);font-weight:500;letter-spacing:-.03em}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)}
+  /* ---------- shared controls ---------- */
+  .logo-mark{width:42px;height:42px;border-radius:13px;background:var(--forest);color:var(--cream);display:grid;place-items:center;font-family:var(--serif);font-size:25px;line-height:1;position:relative;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+  .logo-mark::after{content:"";position:absolute;right:7px;top:7px;width:8px;height:8px;background:var(--coral);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+  .logo-mark.small{width:32px;height:32px;border-radius:10px;font-size:19px}
+  .logo-mark.small::after{width:6px;height:6px;right:5px;top:5px}
+  .wordmark{font-family:var(--serif);font-size:24px;letter-spacing:-.03em;color:var(--cream)}
+  .wordmark span{color:var(--coral)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;padding:12px 18px;font-size:13.5px;font-weight:700;transition:transform .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;white-space:nowrap}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--coral);color:var(--cream);box-shadow:0 8px 20px rgba(231,111,81,.26)}
+  .btn-primary:hover{background:var(--coral-deep)}
+  .btn-forest{background:var(--forest);color:var(--cream)}
+  .btn-forest:hover{background:var(--forest-2)}
+  .btn-soft{background:var(--paper);border:1px solid var(--line-strong);color:var(--ink)}
+  .btn-soft:hover{border-color:var(--forest);background:#fff}
+  .btn-ghost{color:var(--forest);padding:9px 12px}
+  .btn-ghost:hover{background:rgba(18,60,58,.07)}
+  .btn-block{width:100%}
+  .btn-sm{padding:8px 12px;font-size:12px;border-radius:10px}
+  .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+  .chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 9px;font-size:10.5px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .chip-note{background:var(--sage);color:var(--forest)}
+  .chip-plan{background:var(--gold-tint);color:#7E5B1C}
+  .chip-scratch{background:var(--coral-tint);color:var(--coral-deep)}
+  .chip-clip{background:#E7EEF2;color:#2F5E73}
+  .chip-conv{background:#E9E4F2;color:#5A4B7C}
+  .chip-import{background:#F0E5D8;color:#7A5235}
+  .chip-config{background:#E4E9E7;color:#405B56}
+  .chip-fav{background:var(--gold-tint);color:#7E5B1C}
+  .chip-local{background:var(--sage);color:var(--forest)}
+  .chip-coral{background:var(--coral-tint);color:var(--coral-deep)}
+  .chip-muted{background:rgba(18,60,58,.07);color:var(--muted)}
+  .icon-btn{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
+  .icon-btn:hover{background:rgba(18,60,58,.07);color:var(--forest)}
+  .icon-btn svg{width:17px;height:17px}
+  .link-btn{color:var(--coral-deep);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+  .link-btn:hover{text-decoration:underline}
+  .field{width:100%;background:var(--paper);border:1px solid var(--line-strong);border-radius:11px;padding:10px 12px;font-size:13px;outline:none}
+  .field:focus{border-color:var(--forest);box-shadow:0 0 0 3px rgba(18,60,58,.08)}
+  .toggle{width:38px;height:22px;border-radius:99px;background:rgba(18,60,58,.16);position:relative;flex:0 0 auto;transition:background .18s}
+  .toggle::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+  .toggle[data-toggle="true"]{background:var(--forest)}
+  .toggle[data-toggle="true"]::after{transform:translateX(16px)}
+  .toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:99px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- onboarding ---------- */
+  .onboarding{height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(460px,.94fr);gap:54px;padding:46px 56px 54px;color:var(--cream);background:radial-gradient(900px 520px at 12% 4%,rgba(220,229,216,.13),transparent 60%),radial-gradient(700px 480px at 86% 92%,rgba(231,111,81,.12),transparent 62%),linear-gradient(155deg,#0E3230 0%,#123C3A 52%,#174441 100%)}
+  .ob-left{display:flex;flex-direction:column;max-width:700px;min-height:100%}
+  .ob-brand{display:flex;align-items:center;gap:13px}
+  .ob-brand .logo-mark{background:rgba(246,241,231,.1);border:1px solid rgba(246,241,231,.16);box-shadow:none}
+  .ob-brand-copy .wordmark{font-size:23px;line-height:1}
+  .ob-brand-copy small{display:block;margin-top:5px;font-size:9px;font-weight:800;letter-spacing:2.6px;color:#9FBAB1;text-transform:uppercase}
+  .ob-hero{margin:auto 0;padding:44px 0 48px}
+  .ob-hero .eyebrow{color:#9FBAB1;margin-bottom:20px}
+  .ob-hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(42px,4.4vw,64px);line-height:1.08;letter-spacing:-.035em;color:var(--cream)}
+  .ob-hero h1 em{font-style:italic;font-weight:400;color:#C5D6CE}
+  .ob-hero .lede{margin-top:24px;max-width:560px;font-size:15px;line-height:1.8;color:#B9C9C2}
+  .ob-principles{margin-top:42px;border-top:1px solid rgba(246,241,231,.16)}
+  .ob-principle{display:grid;grid-template-columns:46px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid rgba(246,241,231,.12);align-items:baseline}
+  .ob-principle b{font-family:var(--serif);font-weight:400;font-size:15px;color:var(--coral)}
+  .ob-principle strong{display:block;font-size:13.5px;font-weight:700;color:var(--cream);letter-spacing:.2px}
+  .ob-principle span{display:block;margin-top:4px;font-size:12px;line-height:1.65;color:#9FB4AB}
+  .ob-foot{display:flex;gap:16px;align-items:center;font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#7F9990}
+  .ob-foot i{width:4px;height:4px;border-radius:50%;background:var(--coral);display:block}
+  .ob-stage{display:flex;align-items:center;justify-content:center;min-width:0}
+  .ob-card{width:100%;max-width:520px;background:var(--cream);color:var(--ink);border-radius:28px;padding:34px 34px 30px;box-shadow:0 34px 90px rgba(0,0,0,.28);position:relative}
+  .ob-card.success{text-align:center;padding:42px 36px 34px}
+  .ob-topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+  .ob-progress{display:flex;gap:6px}
+  .ob-progress i{width:26px;height:3px;border-radius:99px;background:rgba(18,60,58,.16);display:block}
+  .ob-progress i.on{background:var(--coral)}
+  .ob-back{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+  .ob-back:hover{color:var(--forest)}
+  .ob-card h2{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.12;letter-spacing:-.03em;color:var(--ink)}
+  .ob-card .ob-desc{margin-top:12px;font-size:13.5px;line-height:1.7;color:var(--muted)}
+  .provider-list{margin-top:26px;display:flex;flex-direction:column;gap:10px}
+  .provider{display:flex;align-items:center;gap:14px;width:100%;padding:14px 15px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;text-align:left;transition:border-color .15s,transform .15s,box-shadow .15s}
+  .provider:hover{border-color:var(--forest);transform:translateY(-1px);box-shadow:0 10px 24px rgba(18,60,58,.08)}
+  .provider.primary{background:var(--forest);border-color:var(--forest);color:var(--cream);box-shadow:0 12px 26px rgba(18,60,58,.2)}
+  .provider.primary:hover{background:var(--forest-2)}
+  .provider-icon{width:38px;height:38px;border-radius:12px;background:var(--sage);display:grid;place-items:center;color:var(--forest);flex:0 0 auto}
+  .provider.primary .provider-icon{background:rgba(246,241,231,.12);color:var(--cream)}
+  .provider-copy{flex:1;min-width:0}
+  .provider-copy strong{display:block;font-size:14px;font-weight:700}
+  .provider-copy span{display:block;margin-top:3px;font-size:11.5px;color:var(--muted)}
+  .provider.primary .provider-copy span{color:#B9C9C2}
+  .provider-arrow{font-size:18px;opacity:.6}
+  .ob-divider{display:flex;align-items:center;gap:12px;margin:22px 0 14px;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--faint)}
+  .ob-divider::before,.ob-divider::after{content:"";height:1px;flex:1;background:var(--line)}
+  .ob-local{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 4px;font-size:12.5px;font-weight:700;color:var(--forest)}
+  .ob-local:hover{color:var(--coral-deep)}
+  .ob-secure{display:flex;gap:10px;align-items:flex-start;margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.65;color:var(--muted)}
+  .ob-secure svg{flex:0 0 auto;margin-top:1px;color:var(--forest)}
+  .device-code{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--paper);border:1px solid var(--line-strong);border-radius:18px;padding:16px 16px 16px 22px}
+  .device-code code{font-family:var(--mono);font-size:32px;font-weight:700;letter-spacing:3px;color:var(--ink);user-select:all;flex:1;min-width:0}
+  .device-code .btn{flex:0 0 auto;padding:10px 14px}
+  .ob-steps-lab{margin-top:22px;display:flex;flex-direction:column;gap:14px}
+  .ob-mini-step{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+  .step-num{width:22px;height:22px;border-radius:50%;background:var(--forest);color:var(--cream);font-size:10px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+  .ob-mini-step strong{display:block;font-size:13px;font-weight:700}
+  .ob-mini-step span{display:block;margin-top:3px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+  .wait-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:18px}
+  .wait-row .spinner{width:13px;height:13px;border:2px solid var(--sage-deep);border-top-color:var(--forest);border-radius:50%;animation:spin 1s linear infinite;flex:0 0 auto}
+  .wait-row button{margin-left:auto;color:var(--coral-deep);font-weight:700;font-size:12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .proto-link{margin-top:18px;width:100%;border:1px dashed var(--line-strong);border-radius:11px;padding:9px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+  .proto-link:hover{border-color:var(--coral);color:var(--coral-deep);background:rgba(231,111,81,.05)}
+  .success-mark{width:78px;height:78px;border-radius:50%;background:var(--sage);color:var(--forest);display:grid;place-items:center;margin:0 auto 22px;position:relative}
+  .success-mark::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid var(--sage-deep);opacity:.7}
+  .success-mark svg{width:34px;height:34px}
+  .success-card h2{font-size:42px}
+  .repo-card{margin-top:24px;display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left}
+  .repo-card .provider-icon{width:34px;height:34px;border-radius:10px}
+  .repo-card strong{display:block;font-size:13px;font-weight:700}
+  .repo-card span{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+  .countdown{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--forest)}
+  .countdown-bar{width:160px;height:3px;border-radius:99px;background:rgba(18,60,58,.12);overflow:hidden}
+  .countdown-bar i{display:block;height:100%;width:100%;background:var(--coral);transform-origin:left;animation:countdown 3s linear forwards}
+  @keyframes countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  .success-actions{margin-top:22px;display:flex;align-items:center;justify-content:center;gap:14px}
+  .floating-label{position:absolute;top:26px;right:26px}
+  /* ---------- app shell ---------- */
+  .app{height:100%;display:grid;grid-template-columns:246px minmax(0,1fr);background:var(--forest);padding:14px 14px 14px 0}
+  .sidebar{display:flex;flex-direction:column;min-height:0;padding:18px 10px 10px 18px;color:var(--cream);overflow-y:auto}
+  .sidebar::-webkit-scrollbar-thumb{background:rgba(246,241,231,.18)}
+  .side-brand{display:flex;align-items:center;gap:12px;padding:4px 6px 24px}
+  .side-brand .logo-mark{background:rgba(246,241,231,.1);border:1px solid rgba(246,241,231,.16);box-shadow:none}
+  .side-brand-copy .wordmark{font-size:22px;line-height:1}
+  .side-brand-copy small{display:block;margin-top:5px;font-size:8px;font-weight:800;letter-spacing:1.7px;color:#8FA69D;text-transform:uppercase;white-space:nowrap}
+  .nav-group{margin-bottom:18px}
+  .nav-label{padding:0 10px 8px;font-size:8.5px;font-weight:800;letter-spacing:2.2px;color:#769089;text-transform:uppercase}
+  .nav-item{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;color:#C4D2CB;font-size:13px;font-weight:600;text-align:left;transition:background .15s,color .15s;position:relative}
+  .nav-item svg{width:16px;height:16px;flex:0 0 auto;opacity:.85}
+  .nav-item:hover{background:rgba(246,241,231,.07);color:var(--cream)}
+  .nav-item.active{background:rgba(246,241,231,.12);color:var(--cream)}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:50%;width:3px;height:16px;border-radius:99px;background:var(--coral);transform:translateY(-50%)}
+  .nav-item .nav-count{margin-left:auto;font-size:10.5px;font-weight:700;color:#8FA69D}
+  .nav-item.active .nav-count{color:#D7C9AE}
+  .side-bottom{margin-top:auto;padding-top:12px}
+  .sync-card{border:1px solid rgba(246,241,231,.15);background:rgba(246,241,231,.055);border-radius:18px;padding:14px;margin-bottom:10px}
+  .sync-head{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--cream)}
+  .sync-head .dot{width:7px;height:7px;border-radius:50%;background:#77C39A;box-shadow:0 0 0 3px rgba(119,195,154,.15)}
+  .sync-head .branch{margin-left:auto;font-family:var(--mono);font-size:9.5px;font-weight:500;color:#9FBAB1;background:rgba(246,241,231,.08);padding:2px 6px;border-radius:5px}
+  .sync-meta{margin-top:7px;font-size:10.5px;line-height:1.55;color:#8FA69D;word-break:break-word}
+  .sync-btn{margin-top:11px;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(246,241,231,.18);border-radius:9px;padding:7px;font-size:11px;font-weight:700;color:var(--cream);transition:background .15s}
+  .sync-btn:hover{background:rgba(246,241,231,.1)}
+  .sync-btn svg{width:13px;height:13px}
+  .quota{margin-top:13px;padding-top:12px;border-top:1px solid rgba(246,241,231,.12);font-size:10px;color:#9FB4AB}
+  .quota div{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .quota strong{color:#D7C9AE;font-weight:700}
+  .quota-bar{height:4px;border-radius:99px;background:rgba(246,241,231,.13);overflow:hidden}
+  .quota-bar i{display:block;height:100%;border-radius:99px;background:var(--coral)}
+  .side-settings{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;color:#AFC1B9;font-size:12.5px;font-weight:600}
+  .side-settings:hover{background:rgba(246,241,231,.07);color:var(--cream)}
+  .side-settings svg{width:16px;height:16px}
+
+  .main{background:var(--cream);border-radius:26px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.2)}
+  .topbar{height:64px;flex:0 0 auto;display:flex;align-items:center;gap:18px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(246,241,231,.86);backdrop-filter:blur(12px);z-index:5}
+  .search-trigger{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12.5px;cursor:text;transition:border-color .15s,box-shadow .15s}
+  .search-trigger:hover{border-color:var(--line-strong);box-shadow:0 4px 14px rgba(18,60,58,.05)}
+  .search-trigger svg{width:15px;height:15px;flex:0 0 auto}
+  .search-trigger kbd{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--faint);background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+  .top-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+  .capture-pill{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--forest);background:var(--sage);border-radius:99px;padding:6px 11px}
+  .capture-pill i{width:6px;height:6px;border-radius:50%;background:var(--green);display:block;box-shadow:0 0 0 3px rgba(47,122,88,.16);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .top-note-btn{display:inline-flex;align-items:center;gap:6px;background:var(--forest);color:var(--cream);border-radius:11px;padding:9px 13px;font-size:12px;font-weight:700}
+  .top-note-btn:hover{background:var(--forest-2)}
+
+  .pages{flex:1;overflow-y:auto;padding:30px 34px 64px;scroll-behavior:smooth}
+  .page{display:none;max-width:1220px;margin:0 auto}
+  .page.active{display:block;animation:pageIn .28s ease}
+  @keyframes pageIn{from{transform:translateY(4px)}to{transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+  .page-head .eyebrow{margin-bottom:10px}
+  .page-head h1{font-family:var(--serif);font-weight:500;font-size:clamp(32px,3.2vw,44px);line-height:1.08;letter-spacing:-.032em;color:var(--ink)}
+  .page-head .sub{margin-top:10px;font-size:13px;line-height:1.65;color:var(--muted);max-width:680px}
+  .page-head-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding-bottom:4px}
+  .section-title{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:13px}
+  .section-title h3{font-family:var(--serif);font-weight:500;font-size:21px;letter-spacing:-.02em}
+  .section-title span{font-size:11px;color:var(--faint)}
+
+  /* ---------- overview ---------- */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat-card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;min-width:0}
+  .stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .stat-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--sage);color:var(--forest)}
+  .stat-icon.coral{background:var(--coral-tint);color:var(--coral-deep)}
+  .stat-icon.gold{background:var(--gold-tint);color:#7E5B1C}
+  .stat-icon.cool{background:#E7EEF2;color:#2F5E73}
+  .stat-icon svg{width:16px;height:16px}
+  .stat-card .stat-tag{font-size:9.5px;font-weight:800;letter-spacing:1.5px;color:var(--faint);text-transform:uppercase}
+  .stat-card .stat-num{font-family:var(--serif);font-size:38px;font-weight:500;line-height:1;letter-spacing:-.04em}
+  .stat-card .stat-label{margin-top:7px;font-size:12.5px;font-weight:700;color:var(--ink)}
+  .stat-card .stat-sub{margin-top:3px;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .overview-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(300px,.92fr);gap:18px;align-items:start}
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .panel.flush{padding:6px 8px 8px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 8px}
+  .panel-head h3{font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:-.02em}
+  .panel-head span{font-size:11px;color:var(--faint)}
+  .recent-list{display:flex;flex-direction:column}
+  .recent-row{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:13px;text-align:left;width:100%;transition:background .15s}
+  .recent-row:hover{background:var(--cream)}
+  .recent-row + .recent-row{border-top:1px solid var(--line)}
+  .recent-main{flex:1;min-width:0}
+  .recent-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+  .recent-title span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .recent-excerpt{margin-top:4px;font-size:11.5px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .recent-side{flex:0 0 auto;text-align:right;font-size:10.5px;color:var(--faint);white-space:nowrap;padding-top:1px}
+  .recent-star{color:var(--gold)}
+  .side-stack{display:flex;flex-direction:column;gap:18px}
+  .capture-list{display:flex;flex-direction:column;gap:0}
+  .capture-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .capture-row:first-child{border-top:0;padding-top:4px}
+  .capture-copy{flex:1;min-width:0}
+  .capture-copy strong{display:block;font-size:12.5px;font-weight:700}
+  .capture-copy span{display:block;margin-top:2px;font-size:10.5px;line-height:1.5;color:var(--muted)}
+  .capture-note{margin-top:10px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;line-height:1.6;color:var(--muted)}
+  .storage-panel .quota-row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700}
+  .storage-panel .quota-row span{color:var(--faint);font-weight:500;font-size:10.5px}
+  .storage-bar{margin-top:10px;height:7px;border-radius:99px;background:var(--sand);overflow:hidden}
+  .storage-bar i{display:block;height:100%;width:31%;border-radius:99px;background:linear-gradient(90deg,var(--forest),var(--forest-3))}
+  .storage-legend{display:flex;justify-content:space-between;margin-top:9px;font-size:10.5px;color:var(--muted)}
+  .storage-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted)}
+  .review-card{background:radial-gradient(420px 260px at 10% 0%,rgba(220,229,216,.12),transparent 65%),var(--forest);color:var(--cream);border-radius:22px;padding:22px 24px;border:1px solid rgba(246,241,231,.08)}
+  .review-card .eyebrow{color:#9FBAB1;margin-bottom:14px}
+  .review-quote{font-family:var(--serif);font-size:20px;line-height:1.36;letter-spacing:-.02em;color:var(--cream)}
+  .review-meta{margin-top:14px;font-size:11px;color:#9FB4AB;display:flex;align-items:center;gap:8px}
+  .review-card .link-btn{color:#E9B5A6;margin-top:16px;font-size:11.5px}
+  /* ---------- filters & pills ---------- */
+  .filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .filter-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;font-size:12px;font-weight:650;color:var(--muted);transition:all .15s}
+  .filter-pill:hover{border-color:var(--line-strong);color:var(--ink);background:rgba(255,253,248,.6)}
+  .filter-pill.active{background:var(--forest);border-color:var(--forest);color:var(--cream)}
+  .filter-pill .count{font-size:10px;opacity:.65;font-weight:700}
+  .filter-spacer{flex:1}
+
+  /* ---------- notes ---------- */
+  .notes-layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start}
+  .note-list{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px;display:flex;flex-direction:column;gap:2px}
+  .note-row{display:flex;gap:12px;padding:13px 13px;border-radius:14px;text-align:left;width:100%;transition:background .15s;align-items:flex-start}
+  .note-row:hover{background:var(--cream)}
+  .note-row.active{background:var(--cream);box-shadow:inset 0 0 0 1px var(--line)}
+  .note-row-main{flex:1;min-width:0}
+  .note-row-title{font-size:13px;font-weight:700;line-height:1.35;letter-spacing:-.01em;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .note-row-excerpt{margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .note-row-meta{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--faint)}
+  .note-row-star{color:var(--gold);flex:0 0 auto;margin-top:2px}
+  .note-detail{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:28px 32px 30px;min-height:600px}
+  .detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .detail-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .detail-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .detail-title{margin-top:16px;font-family:var(--serif);font-weight:500;font-size:32px;line-height:1.14;letter-spacing:-.03em;color:var(--ink)}
+  .detail-meta{margin-top:12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--muted)}
+  .detail-meta .dot{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
+  .detail-provenance{margin-top:16px;display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--cream);border-radius:11px;font-size:11px;color:var(--muted)}
+  .detail-provenance code{font-family:var(--mono);font-size:10.5px;color:var(--forest);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .detail-rule{height:1px;background:var(--line);margin:22px 0}
+  .detail-body{font-size:14px;line-height:1.78;color:#31403B;max-width:700px}
+  .detail-body h2{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.02em;margin:24px 0 10px;color:var(--ink)}
+  .detail-body h2:first-child{margin-top:0}
+  .detail-body p{margin:0 0 13px}
+  .detail-body ul{padding-left:20px;margin:0 0 14px}
+  .detail-body ol{padding-left:20px;margin:0 0 14px}
+  .detail-body li{margin-bottom:6px}
+  .detail-body blockquote{margin:16px 0;padding:12px 16px;background:var(--cream);border-left:3px solid var(--coral);border-radius:0 10px 10px 0;font-family:var(--serif);font-size:15.5px;line-height:1.55;color:var(--forest)}
+  .detail-body code{font-family:var(--mono);font-size:12px;background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--forest)}
+  .detail-body .callout{margin-top:18px;padding:14px 16px;border-radius:13px;background:var(--sage);font-size:12.5px;line-height:1.65;color:var(--forest)}
+  .detail-body .callout strong{display:block;margin-bottom:3px}
+
+  /* ---------- conversations ---------- */
+  .conv-hero{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px 24px;margin-bottom:16px;display:grid;grid-template-columns:1.25fr .75fr;gap:26px;align-items:center}
+  .conv-hero .eyebrow{color:var(--coral-deep);margin-bottom:9px}
+  .conv-hero h3{font-family:var(--serif);font-weight:500;font-size:24px;letter-spacing:-.02em;line-height:1.2}
+  .conv-hero p{margin-top:8px;font-size:12.5px;line-height:1.65;color:var(--muted)}
+  .conv-hero-meta{border-left:1px solid var(--line);padding-left:22px;display:flex;flex-direction:column;gap:10px}
+  .conv-hero-meta div{display:flex;justify-content:space-between;gap:12px;font-size:11.5px}
+  .conv-hero-meta span{color:var(--muted)}
+  .conv-hero-meta strong{font-weight:700;color:var(--ink)}
+  .conv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .conv-card{display:flex;flex-direction:column;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px 18px;transition:border-color .15s,transform .15s,box-shadow .15s}
+  .conv-card:hover{border-color:var(--line-strong);transform:translateY(-1px);box-shadow:0 12px 26px rgba(18,60,58,.06)}
+  .conv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .conv-tool{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.2px;color:var(--forest)}
+  .conv-tool i{width:7px;height:7px;border-radius:2px;display:block;background:var(--coral)}
+  .conv-tool.codex i{background:var(--forest-3);border-radius:50%}
+  .conv-date{font-size:10.5px;color:var(--faint)}
+  .conv-title{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.24;letter-spacing:-.02em;color:var(--ink)}
+  .conv-excerpt{margin-top:7px;font-size:11.5px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .conv-foot{margin-top:13px;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--faint)}
+
+  /* ---------- clips ---------- */
+  .retention-banner{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--sage);border-radius:16px;margin-bottom:18px;font-size:12px;color:var(--forest)}
+  .retention-banner .ret-icon{width:30px;height:30px;border-radius:9px;background:rgba(255,253,248,.55);display:grid;place-items:center;flex:0 0 auto}
+  .retention-banner strong{font-weight:700}
+  .retention-banner .ret-copy{flex:1;line-height:1.55}
+  .retention-banner .ret-copy span{color:#41615B;font-size:11px;display:block;margin-top:1px}
+  .clip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .clip-card{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:210px}
+  .clip-body{padding:16px 17px 14px;flex:1;display:flex;flex-direction:column}
+  .clip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .clip-kind{font-size:9.5px;font-weight:800;letter-spacing:1.4px;color:var(--faint);text-transform:uppercase}
+  .clip-text{font-size:12.5px;line-height:1.65;color:#31403B;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .clip-text.mono{font-family:var(--mono);font-size:11px;line-height:1.65;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:11px}
+  .clip-image{height:168px;position:relative;overflow:hidden;background:linear-gradient(150deg,#1D4E4B,#123C3A);display:flex;align-items:center;justify-content:center}
+  .clip-image.alt{background:linear-gradient(150deg,#F1E7CF,#E8D4BC)}
+  .shot-mock{width:78%;height:72%;border-radius:9px;background:#F8F3E8;box-shadow:0 10px 24px rgba(0,0,0,.22);padding:9px;display:flex;flex-direction:column;gap:6px}
+  .shot-mock .shot-bar{height:5px;width:42%;border-radius:99px;background:var(--forest)}
+  .shot-mock .shot-line{height:5px;border-radius:99px;background:#E4DDD0}
+  .shot-mock .shot-line.w70{width:70%}.shot-mock .shot-line.w85{width:85%}.shot-mock .shot-line.w55{width:55%}
+  .shot-mock .shot-chip{height:16px;width:48px;border-radius:5px;background:var(--coral);margin-top:2px}
+  .shot-mock.alt .shot-bar{background:var(--coral)}
+  .shot-mock.alt .shot-chip{background:var(--forest)}
+  .clip-img-badge{position:absolute;bottom:10px;right:10px;background:rgba(18,60,58,.78);color:var(--cream);font-size:9px;font-weight:700;padding:4px 7px;border-radius:6px;backdrop-filter:blur(6px)}
+  .clip-foot{margin-top:14px;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--faint)}
+  .clip-foot .clip-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+  /* ---------- imports ---------- */
+  .import-list{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+  .import-row{display:grid;grid-template-columns:42px minmax(0,1.4fr) minmax(0,1fr) 110px 120px 32px;gap:14px;align-items:center;padding:15px 18px;border-top:1px solid var(--line);text-align:left;width:100%}
+  .import-row:first-child{border-top:0}
+  .import-row:hover{background:var(--cream)}
+  .file-badge{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:9px;font-weight:800;letter-spacing:.4px;color:#fff;background:var(--forest);flex:0 0 auto}
+  .file-badge.pdf{background:var(--coral)} .file-badge.img{background:#4E7A72} .file-badge.code{background:#4A5F7C} .file-badge.doc{background:#9B6A3D}
+  .import-name{font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .import-origin{margin-top:3px;font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .import-companion{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .import-companion code{font-family:var(--mono);font-size:10px;color:var(--forest)}
+  .import-meta{font-size:10.5px;color:var(--faint);white-space:nowrap}
+
+  /* ---------- config snapshots ---------- */
+  .config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  .config-card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .config-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .config-title{display:flex;align-items:center;gap:11px}
+  .config-mark{width:36px;height:36px;border-radius:11px;background:var(--sage);display:grid;place-items:center;color:var(--forest);font-family:var(--serif);font-size:18px}
+  .config-mark.coral{background:var(--coral-tint);color:var(--coral-deep)}
+  .config-title h3{font-family:var(--serif);font-weight:500;font-size:21px;letter-spacing:-.02em}
+  .config-title span{display:block;margin-top:3px;font-size:10.5px;color:var(--muted)}
+  .config-stats{display:flex;gap:16px;margin-bottom:14px}
+  .config-stats div{flex:1;padding:10px 12px;background:var(--cream);border-radius:11px}
+  .config-stats strong{display:block;font-family:var(--serif);font-size:22px;font-weight:500}
+  .config-stats span{display:block;margin-top:2px;font-size:10px;color:var(--muted)}
+  .tree{font-family:var(--mono);font-size:11px;line-height:1.9;color:#3B4D47;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow:hidden}
+  .tree .t-muted{color:var(--faint)}
+  .tree .t-accent{color:var(--coral-deep)}
+  .config-foot{margin-top:14px;display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:var(--faint)}
+
+  /* ---------- local files & vault & settings ---------- */
+  .two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .file-table{background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+  .file-table-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .file-table-head h3{font-family:var(--serif);font-weight:500;font-size:19px}
+  .file-table-head span{font-size:10.5px;color:var(--faint)}
+  .file-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line);text-align:left;width:100%}
+  .file-row:first-child{border-top:0}
+  .file-row:hover{background:var(--cream)}
+  .file-row .file-badge{width:30px;height:30px;border-radius:9px;font-size:8px}
+  .file-copy{flex:1;min-width:0}
+  .file-copy strong{display:block;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-copy span{display:block;margin-top:2px;font-size:10.5px;color:var(--muted);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-time{font-size:10.5px;color:var(--faint);white-space:nowrap}
+  .vault-wrap{max-width:620px;margin:10px auto 0}
+  .vault-card{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:34px 34px 30px;text-align:center}
+  .vault-lock{width:62px;height:62px;border-radius:50%;background:var(--forest);color:var(--cream);display:grid;place-items:center;margin:0 auto 18px}
+  .vault-lock svg{width:24px;height:24px}
+  .vault-card h2{font-family:var(--serif);font-weight:500;font-size:30px;letter-spacing:-.03em}
+  .vault-card p{margin:10px auto 0;max-width:420px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+  .vault-form{display:flex;gap:8px;max-width:380px;margin:22px auto 0}
+  .vault-note{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;color:var(--faint);display:flex;align-items:center;justify-content:center;gap:6px}
+  .vault-entries{text-align:left}
+  .vault-entries-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .vault-entry{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:13px;margin-bottom:8px;background:var(--cream)}
+  .vault-entry-copy{flex:1;min-width:0}
+  .vault-entry-copy strong{display:block;font-size:12.5px;font-weight:700}
+  .vault-entry-copy span{display:block;margin-top:2px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+  .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .settings-card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+  .settings-card h3{font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+  .settings-card > p{font-size:11.5px;color:var(--muted);line-height:1.55;margin-bottom:12px}
+  .setting-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .setting-row:first-of-type{border-top:0}
+  .setting-copy{flex:1;min-width:0}
+  .setting-copy strong{display:block;font-size:12.5px;font-weight:700}
+  .setting-copy span{display:block;margin-top:2px;font-size:10.5px;line-height:1.5;color:var(--muted)}
+  .setting-select{background:var(--cream);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;font-weight:650;color:var(--forest)}
+  .kbd{font-family:var(--mono);font-size:10px;background:var(--cream);border:1px solid var(--line);border-radius:5px;padding:3px 6px;color:var(--muted);white-space:nowrap}
+
+  /* ---------- search overlay ---------- */
+  .search-overlay{position:absolute;inset:0;background:rgba(14,42,40,.62);backdrop-filter:blur(8px);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:12vh 24px 24px}
+  .search-card{width:min(660px,100%);background:var(--cream);border-radius:24px;box-shadow:0 34px 90px rgba(0,0,0,.32);overflow:hidden;max-height:70vh;display:flex;flex-direction:column}
+  .search-input-row{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .search-input-row svg{width:18px;height:18px;color:var(--muted);flex:0 0 auto}
+  .search-input-row input{flex:1;border:0;background:transparent;outline:none;font-size:16px;color:var(--ink)}
+  .search-input-row kbd{font-family:var(--mono);font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:3px 6px;background:var(--paper)}
+  .search-results{overflow-y:auto;padding:10px}
+  .search-group-label{padding:9px 12px 5px;font-size:9px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--faint)}
+  .search-result{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;width:100%;text-align:left}
+  .search-result:hover,.search-result.active{background:var(--paper)}
+  .search-result-copy{flex:1;min-width:0}
+  .search-result-copy strong{display:block;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .search-result-copy span{display:block;margin-top:2px;font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .search-empty{padding:34px 20px;text-align:center;font-size:12px;color:var(--muted)}
+
+  /* ---------- prototype bar ---------- */
+  .proto-bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:4px;background:rgba(18,60,58,.92);border:1px solid rgba(246,241,231,.18);color:var(--cream);border-radius:99px;padding:4px 6px 4px 12px;font-size:10px;font-weight:700;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .proto-bar .proto-label{font-size:8.5px;letter-spacing:1.7px;color:#9FBAB1;text-transform:uppercase;margin-right:5px}
+  .proto-bar button{padding:5px 9px;border-radius:99px;color:#D8E4DE;font-size:10px;font-weight:700}
+  .proto-bar button:hover{background:rgba(246,241,231,.12);color:var(--cream)}
+  .proto-bar button.active{background:var(--coral);color:var(--cream)}
+
+  .ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  .ico-lg{width:20px;height:20px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.2 11.39.6.11.82-.26.82-.58l-.01-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.81 1.1.81 2.22l-.01 3.29c0 .32.21.7.82.58A12 12 0 0 0 24 12C24 5.37 18.63 0 12 0z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-config" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v-1M12 16v-1M9 12H8M16 12h-1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.95 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.95a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.14.36.5.65 1.03.78H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.22Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<div id="stage">
+<div id="onboarding" class="onboarding">
+  <div class="ob-left">
+    <div class="ob-brand">
+      <div class="logo-mark">G</div>
+      <div class="ob-brand-copy">
+        <div class="wordmark">GitMemo<span>.</span></div>
+        <small>Personal memory library</small>
+      </div>
+    </div>
+    <div class="ob-hero">
+      <div class="eyebrow">GITMEMO 2.0 · A CALMER WAY TO REMEMBER</div>
+      <h1>Keep what matters,<br>in a library that's <em>yours</em>.</h1>
+      <p class="lede">Clipboard text, screenshots, AI conversations, plans, notes, and editor configs — collected into one plain-text Git repository. Easy to find again, and ready for your AI tools to use.</p>
+      <div class="ob-principles">
+        <div class="ob-principle"><b>01</b><div><strong>Remember it</strong><span>Clipboard, screenshots, conversations, plans, and configs — only what you choose to keep.</span></div></div>
+        <div class="ob-principle"><b>02</b><div><strong>Find it</strong><span>Full-text search, AI tool access, and history, all in one place.</span></div></div>
+        <div class="ob-principle"><b>03</b><div><strong>Own it</strong><span>Plain Markdown files on your computer; connect Git only when you want to sync.</span></div></div>
+      </div>
+    </div>
+    <div class="ob-foot"><span>Plain Markdown</span><i></i><span>Local-first</span><i></i><span>Optional Git sync</span></div>
+  </div>
+  <div class="ob-stage">
+    <section class="ob-card" id="ob-step-1">
+      <div class="ob-topline">
+        <div class="ob-progress"><i class="on"></i><i></i></div>
+        <span class="eyebrow" style="color:var(--faint)">STEP 1 OF 2</span>
+      </div>
+      <h2>Set up your<br>memory library.</h2>
+      <p class="ob-desc">Sign in and GitMemo finds or creates a private Git repository, then backs up and syncs your local files. No SSH keys needed.</p>
+      <div class="provider-list">
+        <button class="provider primary" data-ob-provider="github">
+          <span class="provider-icon"><svg class="ico ico-lg"><use href="#i-github"/></svg></span>
+          <span class="provider-copy"><strong>Sign in with GitHub &amp; sync</strong><span>Recommended · one click, enter a device code</span></span>
+          <span class="provider-arrow">→</span>
+        </button>
+        <button class="provider" data-ob-provider="gitee">
+          <span class="provider-icon"><span class="serif" style="font-size:17px">G</span></span>
+          <span class="provider-copy"><strong>Sign in with Gitee &amp; sync</strong><span>Use your own Gitee OAuth app</span></span>
+          <span class="provider-arrow">→</span>
+        </button>
+      </div>
+      <div class="ob-divider">or</div>
+      <button class="ob-local" id="ob-local-only"><span>Use on this computer only — no remote for now</span><span>→</span></button>
+      <div class="ob-secure">
+        <svg class="ico"><use href="#i-lock"/></svg>
+        <span>Creates a private repository only. Your token stays in the system keychain — never in the repo, config, or logs.</span>
+      </div>
+    </section>
+
+    <section class="ob-card" id="ob-step-2" hidden>
+      <div class="ob-topline">
+        <button class="ob-back" data-ob-back="1">← Back</button>
+        <span class="eyebrow" style="color:var(--faint)">GITHUB DEVICE FLOW</span>
+      </div>
+      <h2>Confirm sign-in<br>on GitHub.</h2>
+      <p class="ob-desc">Copy the code below, enter it on the GitHub page, and approve access. We'll continue automatically.</p>
+      <div class="ob-steps-lab">
+        <div class="ob-mini-step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Copy the device code</strong>
+            <span>The code expires in 15 minutes and works once.</span>
+            <div class="device-code">
+              <code id="device-code">4714-7FBC</code>
+              <button class="btn btn-primary btn-sm" id="copy-code-btn"><svg class="ico"><use href="#i-copy"/></svg><span>Copy</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="ob-mini-step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>Open GitHub and approve</strong>
+            <span>GitMemo will request access to create or use a private repository.</span>
+            <button class="btn btn-soft btn-block" id="open-github-btn" style="margin-top:10px"><span>Open GitHub authorization page</span><svg class="ico"><use href="#i-external"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="wait-row"><span class="spinner"></span><span>Waiting for you to approve on GitHub…</span><button data-ob-back="1">Cancel</button></div>
+      <button class="proto-link" data-ob-simulate>Prototype · simulate approval →</button>
+    </section>
+
+    <section class="ob-card" id="ob-gitee" hidden>
+      <div class="ob-topline">
+        <button class="ob-back" data-ob-back="1">← Back</button>
+        <span class="eyebrow" style="color:var(--faint)">GITEE OAUTH · AUTHORIZATION CODE</span>
+      </div>
+      <h2>Connect your<br>Gitee app.</h2>
+      <p class="ob-desc">Gitee needs you to create a one-time OAuth app. Credentials stay on this device and never enter the repository.</p>
+      <div class="field" style="margin-top:22px"><span class="eyebrow" style="color:var(--faint);font-size:9px;display:block;margin-bottom:7px">CLIENT ID</span><input class="field" id="gitee-id" value="3Dd6d569e4f822f85a8fb0e9acf4" style="border:0;padding:0;background:transparent;font-family:var(--mono);font-size:12px" readonly></div>
+      <div class="field" style="margin-top:10px"><span class="eyebrow" style="color:var(--faint);font-size:9px;display:block;margin-bottom:7px">CLIENT SECRET</span><input class="field" value="••••••••••••••••••••" type="password" readonly style="border:0;padding:0;background:transparent;font-family:var(--mono);font-size:12px"></div>
+      <div style="margin-top:14px;padding:11px 13px;background:var(--paper);border:1px dashed var(--line-strong);border-radius:11px;font-size:11px;line-height:1.6;color:var(--muted)">Callback URL <code class="mono" style="font-size:10.5px;color:var(--forest)">http://127.0.0.1:8787/oauth/gitee/callback</code><br>Configuration saved. You can authorize now.</div>
+      <button class="btn btn-forest btn-block" style="margin-top:18px"><span>Open Gitee authorization page</span><svg class="ico"><use href="#i-external"/></svg></button>
+      <div class="wait-row"><span class="spinner"></span><span>Waiting for Gitee callback…</span><button data-ob-back="1">Cancel</button></div>
+      <button class="proto-link" data-ob-simulate>Prototype · simulate approval →</button>
+    </section>
+
+    <section class="ob-card success" id="ob-success" hidden>
+      <div class="success-mark"><svg class="ico" style="width:34px;height:34px"><use href="#i-check"/></svg></div>
+      <div class="eyebrow">CONNECTED · PRIVATE REPOSITORY READY</div>
+      <h2 style="margin-top:12px">Connected!</h2>
+      <p class="ob-desc" style="max-width:340px;margin-left:auto;margin-right:auto">Your memory library is ready. Start tidying up in Notes, or let the clipboard begin remembering.</p>
+      <div class="repo-card">
+        <span class="provider-icon"><svg class="ico"><use href="#i-github"/></svg></span>
+        <div style="flex:1;min-width:0"><strong>sahadev / gitmemo-data</strong><span>Private repository · created 14:21 · signed in as @sahadev</span></div>
+        <span class="chip chip-local">Synced</span>
+      </div>
+      <div class="countdown">
+        <span id="countdown-text">Entering your library in 3s…</span>
+        <div class="countdown-bar"><i id="countdown-bar"></i></div>
+      </div>
+      <div class="success-actions">
+        <button class="btn btn-forest btn-sm" id="ob-enter-now">Continue now</button>
+        <button class="link-btn" id="ob-switch-account">Switch account</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div class="logo-mark small">G</div>
+      <div class="side-brand-copy">
+        <div class="wordmark">GitMemo<span>.</span></div>
+        <small>Memory library</small>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-group">
+        <div class="nav-label">Library</div>
+        <button class="nav-item active" data-nav="overview"><svg class="ico"><use href="#i-home"/></svg><span>Overview</span></button>
+        <button class="nav-item" data-nav="notes"><svg class="ico"><use href="#i-note"/></svg><span>Notes</span><span class="nav-count">420</span></button>
+        <button class="nav-item" data-nav="conversations"><svg class="ico"><use href="#i-chat"/></svg><span>Conversations</span><span class="nav-count">156</span></button>
+        <button class="nav-item" data-nav="clips"><svg class="ico"><use href="#i-clip"/></svg><span>Clips</span><span class="nav-count">1,280</span></button>
+        <button class="nav-item" data-nav="imports"><svg class="ico"><use href="#i-import"/></svg><span>Imports</span><span class="nav-count">64</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Sources</div>
+        <button class="nav-item" data-nav="config"><svg class="ico"><use href="#i-config"/></svg><span>Editor config</span><span class="nav-count">24</span></button>
+        <button class="nav-item" data-nav="localfiles"><svg class="ico"><use href="#i-files"/></svg><span>Local files</span><span class="nav-count">18</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Private</div>
+        <button class="nav-item" data-nav="vault"><svg class="ico"><use href="#i-vault"/></svg><span>Vault</span><span class="nav-count">Locked</span></button>
+      </div>
+    </nav>
+    <div class="side-bottom">
+      <div class="sync-card">
+        <div class="sync-head"><span class="dot"></span><span>Synced to Git</span><span class="branch">main</span></div>
+        <div class="sync-meta">github.com/sahadev/gitmemo-data<br>2 minutes ago · 3 auto commits</div>
+        <button class="sync-btn" id="sync-now-btn"><svg class="ico"><use href="#i-refresh"/></svg><span>Sync now</span></button>
+        <div class="quota">
+          <div><span>Clips storage</span><strong>1.2 / 4 GB</strong></div>
+          <div class="quota-bar"><i style="width:30%"></i></div>
+        </div>
+      </div>
+      <button class="side-settings" data-nav="settings"><svg class="ico"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="search-trigger" id="search-trigger"><svg class="ico"><use href="#i-search"/></svg><span>Search notes, conversations, clips…</span><kbd>⌘ K</kbd></div>
+      <div class="top-actions">
+        <span class="capture-pill"><i></i>Clipboard watching</span>
+        <button class="icon-btn" title="Sync" id="top-sync-btn"><svg class="ico"><use href="#i-refresh"/></svg></button>
+        <button class="top-note-btn" id="top-new-note"><span>＋</span><span>New Note</span></button>
+      </div>
+    </header>
+    <div class="pages" id="pages">
+      <section class="page active" data-page="overview">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">OVERVIEW · WEDNESDAY, 30 DECEMBER 2026</div>
+            <h1>Good afternoon.<br>Your library is in order.</h1>
+            <p class="sub">24 items captured today, and 2 plans synced from Claude Code.</p>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="stat-tag">Notes</span></div>
+            <div class="stat-num">420</div>
+            <div class="stat-label">Unified notes</div>
+            <div class="stat-sub">Manual 186 · Scratch 198 · Plan 36</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon cool"><svg class="ico"><use href="#i-chat"/></svg></span><span class="stat-tag">Conversations</span></div>
+            <div class="stat-num">156</div>
+            <div class="stat-label">AI conversations</div>
+            <div class="stat-sub">Claude Code 104 · Codex 52</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon coral"><svg class="ico"><use href="#i-clip"/></svg></span><span class="stat-tag">Clips</span></div>
+            <div class="stat-num">1,280</div>
+            <div class="stat-label">Clipboard records</div>
+            <div class="stat-sub">Text 1,012 · Images 268</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span class="stat-icon gold"><svg class="ico"><use href="#i-star"/></svg></span><span class="stat-tag">Favorites</span></div>
+            <div class="stat-num">38</div>
+            <div class="stat-label">Favorites</div>
+            <div class="stat-sub">Across Note · Clip · Conversation</div>
+          </div>
+        </div>
+        <div class="overview-grid">
+          <div class="panel flush">
+            <div class="panel-head"><h3>Recently written</h3><button class="link-btn" data-nav="notes">View all →</button></div>
+            <div class="recent-list">
+              <button class="recent-row" data-goto="notes">
+                <div class="recent-main"><div class="recent-title"><span>Conflict copy policy</span><span class="chip chip-plan">Plan</span></div><div class="recent-excerpt">Local wins, remote version is saved alongside as a conflict copy — nothing is overwritten or lost.</div></div>
+                <div class="recent-side">Yesterday 22:10<br><span class="recent-star">★</span></div>
+              </button>
+              <button class="recent-row" data-goto="notes">
+                <div class="recent-main"><div class="recent-title"><span>GitMemo 2.0 rewrite plan</span><span class="chip chip-note">Manual</span></div><div class="recent-excerpt">Throw away the view layer, keep the logic layer; design the new view layer after the capability inventory.</div></div>
+                <div class="recent-side">Today 14:20</div>
+              </button>
+              <button class="recent-row" data-goto="clips">
+                <div class="recent-main"><div class="recent-title"><span>Debugging the 504 on curl</span><span class="chip chip-clip">Clip</span></div><div class="recent-excerpt">Timeout is set to 8s; proxy env vars weren't inherited by the background process…</div></div>
+                <div class="recent-side">Today 14:06</div>
+              </button>
+              <button class="recent-row" data-goto="conversations">
+                <div class="recent-main"><div class="recent-title"><span>Refactoring the OAuth login flow</span><span class="chip chip-conv">Conversation</span></div><div class="recent-excerpt">Claude Code · Combining login and setup into one flow with as little friction as possible.</div></div>
+                <div class="recent-side">Today 11:48</div>
+              </button>
+              <button class="recent-row" data-goto="imports">
+                <div class="recent-main"><div class="recent-title"><span>clarity-brand-board.png</span><span class="chip chip-import">Import</span></div><div class="recent-excerpt">Imported from Desktop · 2.1 MB · companion index note.</div></div>
+                <div class="recent-side">Yesterday 17:31</div>
+              </button>
+            </div>
+          </div>
+          <div class="side-stack">
+            <div class="panel">
+              <div class="section-title" style="margin-bottom:8px"><h3 style="font-size:18px">Capture</h3><span>Background capture</span></div>
+              <div class="capture-list">
+                <div class="capture-row"><div class="capture-copy"><strong>Clipboard watching</strong><span>Text ≥10 chars, deduplicated &amp; redacted</span></div><button class="toggle" data-toggle="true"></button></div>
+                <div class="capture-row"><div class="capture-copy"><strong>Auto-capture conversations</strong><span>Captured from Claude Code / Codex at launch</span></div><button class="toggle" data-toggle="true"></button></div>
+                <div class="capture-row"><div class="capture-copy"><strong>Commit screenshots to Git</strong><span>Off keeps them local until you confirm</span></div><button class="toggle" data-toggle="false"></button></div>
+              </div>
+              <div class="capture-note">2 new screenshots are local only, waiting for you to sync.</div>
+            </div>
+            <div class="panel storage-panel">
+              <div class="section-title" style="margin-bottom:12px"><h3 style="font-size:18px">Storage &amp; retention</h3><span>Auto cleanup</span></div>
+              <div class="quota-row"><span>Clips used</span><span>1.2 GB / 4 GB</span></div>
+              <div class="storage-bar"><i style="width:30%"></i></div>
+              <div class="storage-legend"><span>Text 180 MB</span><span>Images 1.0 GB</span></div>
+              <div class="storage-note"><span>Unstarred text clips expire after 30 days</span><button class="link-btn" data-nav="settings">Adjust →</button></div>
+            </div>
+            <div class="review-card">
+              <div class="eyebrow">TODAY'S REVIEW · FROM 7 DAYS AGO</div>
+              <div class="review-quote">“Keep both sides on conflict: leave the local file alone, save the remote version alongside as a copy, then commit them together.”</div>
+              <div class="review-meta"><span class="chip chip-plan" style="background:rgba(246,241,231,.12);color:#D8C8A2">Plan</span><span>Conflict copy policy · 23 Dec</span></div>
+              <button class="link-btn" data-goto="notes">Open this record →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="page" data-page="notes">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
+            <h1>Notes</h1>
+            <p class="sub">Manuals, scratch notes, plans, and imported Markdown live in one unified type, distinguished by source and kind.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-primary btn-sm" id="new-note-btn"><span>＋</span><span>New Note</span></button>
+          </div>
+        </div>
+        <div class="filter-row" id="note-filters">
+          <button class="filter-pill active" data-note-filter="all">All <span class="count">6</span></button>
+          <button class="filter-pill" data-note-filter="manual">Manual <span class="count">2</span></button>
+          <button class="filter-pill" data-note-filter="scratch">Scratch <span class="count">2</span></button>
+          <button class="filter-pill" data-note-filter="plan">Plan <span class="count">1</span></button>
+          <button class="filter-pill" data-note-filter="import">Imported <span class="count">1</span></button>
+          <span class="filter-spacer"></span>
+          <span style="font-size:11px;color:var(--faint)">420 total · 38 starred</span>
+        </div>
+        <div class="notes-layout">
+          <div class="note-list" id="note-list"></div>
+          <div class="note-detail" id="note-detail"></div>
+        </div>
+      </section>
+
+      <section class="page" data-page="conversations">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">CONVERSATIONS · KEPT AS INDEPENDENT TYPE</div>
+            <h1>Conversations</h1>
+            <p class="sub">AI conversations captured from Claude Code, Codex, and other editor session logs, keeping the original tool and timestamps.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-refresh"/></svg>Capture latest conversations</button>
+          </div>
+        </div>
+        <div class="conv-hero">
+          <div>
+            <div class="eyebrow">FEATURED · CLAUDE CODE</div>
+            <h3>Refactoring the OAuth flow: login and setup in one step</h3>
+            <p>How to let a user enter one device code, discover or create a private repository, attach the local repo, and continue — while keeping manual SSH setup as an advanced option.</p>
+          </div>
+          <div class="conv-hero-meta">
+            <div><span>Captured</span><strong>Today 11:48</strong></div>
+            <div><span>Messages</span><strong>34</strong></div>
+            <div><span>Model</span><strong>claude-sonnet-4</strong></div>
+            <div><span>Source</span><strong class="mono" style="font-size:10px">~/.claude/projects/…</strong></div>
+          </div>
+        </div>
+        <div class="filter-row" id="conv-filters">
+          <button class="filter-pill active" data-conv-filter="all">All <span class="count">156</span></button>
+          <button class="filter-pill" data-conv-filter="claude">Claude Code <span class="count">104</span></button>
+          <button class="filter-pill" data-conv-filter="codex">Codex <span class="count">52</span></button>
+        </div>
+        <div class="conv-grid" id="conv-grid">
+          <button class="conv-card" data-conv-tool="claude">
+            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Today 11:48</span></div>
+            <div class="conv-title">Refactoring the OAuth flow: login and setup in one step</div>
+            <div class="conv-excerpt">How to let a user enter one device code, discover or create a private repository, attach the local repo, and continue…</div>
+            <div class="conv-foot"><span>34 messages</span><span>·</span><span>claude-sonnet-4</span><span style="margin-left:auto" class="chip chip-fav">★ Starred</span></div>
+          </button>
+          <button class="conv-card" data-conv-tool="claude">
+            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Yesterday 22:04</span></div>
+            <div class="conv-title">Sync conflicts: keeping both copies</div>
+            <div class="conv-excerpt">Why we no longer use file_favor(Ours), and instead write the remote version to a .conflict copy alongside the local file…</div>
+            <div class="conv-foot"><span>19 messages</span><span>·</span><span>claude-sonnet-4</span></div>
+          </button>
+          <button class="conv-card" data-conv-tool="codex">
+            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">Yesterday 16:20</span></div>
+            <div class="conv-title">Shaping the clipboard auto-cleanup policy</div>
+            <div class="conv-excerpt">Text clips expire after 30 days, screenshots follow the storage quota, and starred items or Notes are never deleted…</div>
+            <div class="conv-foot"><span>12 messages</span><span>·</span><span>codex-mini</span></div>
+          </button>
+          <button class="conv-card" data-conv-tool="claude">
+            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">28 Dec</span></div>
+            <div class="conv-title">Moving from the old Storage Mode wizard to a new flow</div>
+            <div class="conv-excerpt">Drop the stacked cards and repeated copy in the old wizard; ask the user for one decision at a time…</div>
+            <div class="conv-foot"><span>28 messages</span><span>·</span><span>claude-sonnet-4</span></div>
+          </button>
+          <button class="conv-card" data-conv-tool="codex">
+            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">27 Dec</span></div>
+            <div class="conv-title">Separating the search index from unread state</div>
+            <div class="conv-excerpt">The index can be rebuilt; unread state only describes changes on this machine and should not sync to other devices…</div>
+            <div class="conv-foot"><span>9 messages</span><span>·</span><span>codex-mini</span></div>
+          </button>
+          <button class="conv-card" data-conv-tool="codex">
+            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">26 Dec</span></div>
+            <div class="conv-title">Scope of the independent Android view layer</div>
+            <div class="conv-excerpt">Share the logic layer, not UI code; Android gets mobile-native OAuth and local file interactions…</div>
+            <div class="conv-foot"><span>16 messages</span><span>·</span><span>codex-mini</span></div>
+          </button>
+        </div>
+      </section>
+
+      <section class="page" data-page="clips">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">CLIPS · AUTOMATIC CAPTURE</div>
+            <h1>Clips</h1>
+            <p class="sub">Clipboard text and screenshots captured automatically. High volume and disposable; sensitive content is redacted by default, and screenshots stay local first.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-refresh"/></svg>Read clipboard now</button>
+          </div>
+        </div>
+        <div class="retention-banner">
+          <div class="ret-icon"><svg class="ico"><use href="#i-clock"/></svg></div>
+          <div class="ret-copy"><strong>Auto cleanup is on</strong><span>Unstarred text clips are cleaned up after 30 days · Using 1.2 GB / 4 GB · Favorites and Notes are never cleaned up</span></div>
+          <button class="btn btn-soft btn-sm" data-nav="settings">Adjust rules</button>
+        </div>
+        <div class="filter-row" id="clip-filters">
+          <button class="filter-pill active" data-clip-filter="all">All <span class="count">1,280</span></button>
+          <button class="filter-pill" data-clip-filter="text">Text <span class="count">1,012</span></button>
+          <button class="filter-pill" data-clip-filter="image">Screenshots <span class="count">268</span></button>
+          <span class="filter-spacer"></span>
+          <span style="font-size:11px;color:var(--faint)">2 screenshots waiting to sync to Git</span>
+        </div>
+        <div class="clip-grid" id="clip-grid">
+          <div class="clip-card" data-clip-kind="text">
+            <div class="clip-body">
+              <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-coral">Redacted</span></div>
+              <div class="clip-text mono">Authorization: Bearer ***<br>GET https://api.github.com/user/repos?per_page=100</div>
+              <div class="clip-foot"><span>Today 14:06</span><span class="clip-tags"><span class="chip chip-muted">#api</span><span class="chip chip-muted">#shell</span></span></div>
+            </div>
+          </div>
+          <div class="clip-card" data-clip-kind="image">
+            <div class="clip-image">
+              <div class="shot-mock"><div class="shot-bar"></div><div class="shot-line w85"></div><div class="shot-line w70"></div><div class="shot-line w55"></div><div class="shot-chip"></div></div>
+              <span class="clip-img-badge">PNG · 1440 × 900</span>
+            </div>
+            <div class="clip-body" style="flex:0 0 auto;padding-top:12px">
+              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · LOCAL ONLY</span><span class="chip chip-local">Pending sync</span></div>
+              <div class="clip-foot"><span>Today 13:52</span><span>Local only</span></div>
+            </div>
+          </div>
+          <div class="clip-card" data-clip-kind="text">
+            <div class="clip-body">
+              <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-muted">Prompt</span></div>
+              <div class="clip-text">Turn this research into a standalone document. Lead with the conclusion, risks, and next actions — no recap of the background.</div>
+              <div class="clip-foot"><span>Today 12:10</span><span class="clip-tags"><span class="chip chip-muted">#ai</span></span></div>
+            </div>
+          </div>
+          <div class="clip-card" data-clip-kind="text">
+            <div class="clip-body">
+              <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-fav">★ Starred</span></div>
+              <div class="clip-text mono">error: failed to push some refs to 'github.com:sahadev/GitMemo.git'<br>hint: Updates were rejected because the remote contains work…</div>
+              <div class="clip-foot"><span>Yesterday 22:31</span><span>Starred · kept forever</span></div>
+            </div>
+          </div>
+          <div class="clip-card" data-clip-kind="image">
+            <div class="clip-image alt">
+              <div class="shot-mock alt"><div class="shot-bar"></div><div class="shot-line w70"></div><div class="shot-line w85"></div><div class="shot-line w55"></div><div class="shot-chip"></div></div>
+              <span class="clip-img-badge" style="background:rgba(23,34,31,.72)">PNG · Synced</span>
+            </div>
+            <div class="clip-body" style="flex:0 0 auto;padding-top:12px">
+              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · SYNCED</span><span class="chip chip-local">Synced</span></div>
+              <div class="clip-foot"><span>Yesterday 17:20</span><span>Committed to Git</span></div>
+            </div>
+          </div>
+          <div class="clip-card" data-clip-kind="text">
+            <div class="clip-body">
+              <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-muted">Code</span></div>
+              <div class="clip-text mono">git commit -m "fix(desktop): keep setup primary button text legible on hover and disabled"</div>
+              <div class="clip-foot"><span>29 Dec</span><span class="clip-tags"><span class="chip chip-muted">#git</span></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="imports">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">IMPORTS · KEPT AS INDEPENDENT TYPE</div>
+            <h1>Imports</h1>
+            <p class="sub">Files and attachments brought in from outside. Markdown joins Notes; other files stay as Imports with a searchable companion note.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-primary btn-sm"><svg class="ico"><use href="#i-import"/></svg>Import files</button>
+          </div>
+        </div>
+        <div class="import-list">
+          <button class="import-row">
+            <span class="file-badge pdf">PDF</span>
+            <div><div class="import-name">Clarity — brand exploration.pdf</div><div class="import-origin">~/Desktop/clarity-brand-board.pdf</div></div>
+            <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-29-clarity-brand-exploration.md</code></div>
+            <div class="import-meta">Yesterday 17:31</div>
+            <div class="import-meta">2.1 MB</div>
+            <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
+          </button>
+          <button class="import-row">
+            <span class="file-badge img">PNG</span>
+            <div><div class="import-name">screenshot-2026-12-28.png</div><div class="import-origin">Attachment pasted into a Note</div></div>
+            <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-28-screenshot.md</code></div>
+            <div class="import-meta">28 Dec</div>
+            <div class="import-meta">418 KB</div>
+            <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
+          </button>
+          <button class="import-row">
+            <span class="file-badge code">TS</span>
+            <div><div class="import-name">sync-policy.ts</div><div class="import-origin">~/Code/GitMemo-desktop/scripts/sync-policy.ts</div></div>
+            <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-27-sync-policy.md</code></div>
+            <div class="import-meta">27 Dec</div>
+            <div class="import-meta">6.4 KB</div>
+            <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
+          </button>
+          <button class="import-row">
+            <span class="file-badge doc">DOCX</span>
+            <div><div class="import-name">Q4 product review.docx</div><div class="import-origin">Imported from a folder · hidden folders skipped</div></div>
+            <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-23-q4-product-review.md</code></div>
+            <div class="import-meta">23 Dec</div>
+            <div class="import-meta">84 KB</div>
+            <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
+          </button>
+          <button class="import-row">
+            <span class="file-badge img">SVG</span>
+            <div><div class="import-name">logo-02-second-opinion.svg</div><div class="import-origin">~/Code/Presence/clarity-ios/docs/brand/</div></div>
+            <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-22-logo-02-second-opinion.md</code></div>
+            <div class="import-meta">22 Dec</div>
+            <div class="import-meta">12 KB</div>
+            <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
+          </button>
+        </div>
+        <p style="margin-top:14px;font-size:11px;color:var(--faint)">Import size limit 2 MB · 64 files in Imports.</p>
+      </section>
+
+      <section class="page" data-page="config">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">EDITOR CONFIG · SNAPSHOTS</div>
+            <h1>Editor config</h1>
+            <p class="sub">Versioned snapshots of Claude Code and Cursor rules, memory, skills, MCP config, and project docs — easy to migrate and recover.</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-soft btn-sm"><svg class="ico"><use href="#i-refresh"/></svg>Sync snapshot</button>
+          </div>
+        </div>
+        <div class="config-grid">
+          <div class="config-card">
+            <div class="config-head">
+              <div class="config-title"><div class="config-mark">C</div><div><h3>Claude Code</h3><span>~/.claude → claude-config/</span></div></div>
+              <span class="chip chip-local">Enabled</span>
+            </div>
+            <div class="config-stats">
+              <div><strong>24</strong><span>Files synced</span></div>
+              <div><strong>12</strong><span>skills</span></div>
+              <div><strong>3</strong><span>Project memory</span></div>
+            </div>
+            <div class="tree">
+              <div>claude-config/</div>
+              <div>├─ <span class="t-accent">CLAUDE.md</span></div>
+              <div>├─ memory/ <span class="t-muted">· 6 files</span></div>
+              <div>├─ skills/ <span class="t-muted">· 12 skills · 38 files</span></div>
+              <div>└─ projects/ <span class="t-muted">· 3 projects</span></div>
+            </div>
+            <div class="config-foot"><span>Last synced: 2 minutes ago</span><button class="link-btn">View files →</button></div>
+          </div>
+          <div class="config-card">
+            <div class="config-head">
+              <div class="config-title"><div class="config-mark coral">C</div><div><h3>Cursor</h3><span>~/.cursor → cursor-config/</span></div></div>
+              <span class="chip chip-local">Enabled</span>
+            </div>
+            <div class="config-stats">
+              <div><strong>18</strong><span>Files synced</span></div>
+              <div><strong>8</strong><span>skills</span></div>
+              <div><strong>2</strong><span>rules</span></div>
+            </div>
+            <div class="tree">
+              <div>cursor-config/</div>
+              <div>├─ rules/<span class="t-accent">gitmemo.mdc</span></div>
+              <div>├─ skills/ <span class="t-muted">· 8 skills · 26 files</span></div>
+              <div>├─ mcp.json</div>
+              <div>└─ projects/ <span class="t-muted">· 2 projects</span></div>
+            </div>
+            <div class="config-foot"><span>Last synced: 2 minutes ago</span><button class="link-btn">View files →</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="section-title"><h3 style="font-size:19px">Editor integrations</h3><span>Injection &amp; capture</span></div>
+          <div class="capture-list">
+            <div class="capture-row"><div class="capture-copy"><strong>Claude Code</strong><span>CLAUDE.md rules · /save skill · session-log skill · MCP registered · auto-capture conversations</span></div><span class="chip chip-local">Connected</span></div>
+            <div class="capture-row"><div class="capture-copy"><strong>Cursor</strong><span>gitmemo.mdc rule · /save skill · session-log skill · MCP registered · config snapshot</span></div><span class="chip chip-local">Connected</span></div>
+            <div class="capture-row"><div class="capture-copy"><strong>Codex</strong><span>Read-only capture from ~/.codex history and session JSONL; no config injected</span></div><span class="chip chip-muted">Read-only capture</span></div>
+            <div class="capture-row"><div class="capture-copy"><strong>OpenCode</strong><span>AGENTS.md rules · /save command · session-log skill · MCP registered</span></div><span class="chip chip-muted">Save on demand</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="localfiles">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">LOCAL FILES · OUTSIDE THE REPO</div>
+            <h1>Local files</h1>
+            <p class="sub">Local files outside the library that you are working on. They are referenced only and never enter Git history.</p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="file-table">
+            <div class="file-table-head"><h3>External files</h3><span>Recently opened · 18</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#4A5F7C">MD</span><div class="file-copy"><strong>BUILD-SPEC.md</strong><span>~/Code/Presence/clarity-ios/BUILD-SPEC.md</span></div><span class="file-time">Today 15:02</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#4A5F7C">MD</span><div class="file-copy"><strong>README.md</strong><span>~/Code/other/GitMemo-desktop/README.md</span></div><span class="file-time">Today 14:32</span></div>
+            <div class="file-row"><span class="file-badge doc">TXT</span><div class="file-copy"><strong>release-notes.txt</strong><span>~/Desktop/release-notes.txt</span></div><span class="file-time">Yesterday 18:11</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#4A5F7C">MD</span><div class="file-copy"><strong>SYNC-POLICY.md</strong><span>~/Code/other/GitMemo-desktop/docs/sync-policy.md</span></div><span class="file-time">28 Dec</span></div>
+          </div>
+          <div class="file-table">
+            <div class="file-table-head"><h3>Editor workspace</h3><span>Anonymous drafts · 4</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Untitled draft 3</strong><span>~/.gitmemo/editor-anonymous/untitled-3.md</span></div><span class="file-time">Today 15:20</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>Weekly meeting notes</strong><span>~/.gitmemo/editor-anonymous/weekly-notes.md</span></div><span class="file-time">Today 10:05</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>CLAUDE.md</strong><span>~/.claude/CLAUDE.md</span></div><span class="file-time">Yesterday 19:40</span></div>
+            <div class="file-row"><span class="file-badge code" style="background:#9B6A3D">JSON</span><div class="file-copy"><strong>mcp.json</strong><span>~/.cursor/mcp.json</span></div><span class="file-time">27 Dec</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="vault">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">VAULT · LOCAL ENCRYPTED STORE</div>
+            <h1>Vault</h1>
+            <p class="sub">Raw sensitive clipboard text stays on this device, encrypted with your password, and never syncs to Git.</p>
+          </div>
+        </div>
+        <div class="vault-wrap">
+          <div class="vault-card" id="vault-locked">
+            <div class="vault-lock"><svg class="ico"><use href="#i-lock"/></svg></div>
+            <h2>Local vault is locked</h2>
+            <p>Unlock with your password to save detected secrets from the clipboard here. Vault is off by default.</p>
+            <div class="vault-form">
+              <input class="field" type="password" id="vault-password" value="••••••••••" placeholder="Vault password">
+              <button class="btn btn-forest" id="vault-unlock-btn">Unlock</button>
+            </div>
+            <div class="vault-note"><svg class="ico"><use href="#i-lock"/></svg><span>Local to this device only · never synced to Git</span></div>
+          </div>
+          <div class="vault-card" id="vault-unlocked" hidden>
+            <div class="vault-entries">
+              <div class="vault-entries-head">
+                <div><div class="eyebrow">VAULT · UNLOCKED</div><h2 style="font-size:26px;text-align:left;margin-top:6px">Local vault</h2></div>
+                <button class="btn btn-soft btn-sm" id="vault-lock-btn">Lock</button>
+              </div>
+              <div class="vault-entry">
+                <span class="file-badge" style="background:var(--coral)">KEY</span>
+                <div class="vault-entry-copy"><strong>API key from clipboard</strong><span>sk-••••••••••••••••••••</span></div>
+                <button class="link-btn">Reveal</button>
+              </div>
+              <div class="vault-entry">
+                <span class="file-badge" style="background:var(--forest)">TOK</span>
+                <div class="vault-entry-copy"><strong>Token from clipboard</strong><span>ghp_••••••••••••••••</span></div>
+                <button class="link-btn">Reveal</button>
+              </div>
+              <div class="vault-entry">
+                <span class="file-badge" style="background:#4A5F7C">SSH</span>
+                <div class="vault-entry-copy"><strong>Private key from clipboard</strong><span>-----BEGIN OPENSSH PRIVATE KEY-----</span></div>
+                <button class="link-btn">Reveal</button>
+              </div>
+              <div class="vault-note" style="margin-top:16px"><svg class="ico"><use href="#i-lock"/></svg><span>Argon2id + XChaCha20-Poly1305 · local only · updated 30 Dec</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="settings">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">SETTINGS · CAPTURE, SYNC &amp; RETENTION</div>
+            <h1>Settings</h1>
+            <p class="sub">These settings apply to this device only; content and sync rules follow exactly what you see here.</p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>Capture &amp; retention</h3>
+            <p>Capture and cleanup rules. Curated content — Notes, favorites, Conversations, Imports, Config — is never auto-cleaned.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Text clip auto-expiry</strong><span>Unstarred text clips are removed after the selected period</span></div><select class="setting-select"><option>30 days</option><option>90 days</option><option>Never</option></select></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Clips storage quota</strong><span>When full, the oldest automatic records are cleaned up first</span></div><select class="setting-select"><option>4 GB</option><option>8 GB</option><option>16 GB</option></select></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Commit screenshots to Git</strong><span>Off keeps them local until you confirm</span></div><button class="toggle" data-toggle="false"></button></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Redact sensitive content by default</strong><span>Replace passwords, tokens, and keys with *** before saving</span></div><button class="toggle" data-toggle="true"></button></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Enable Vault</strong><span>When on and unlocked, raw sensitive clips are encrypted locally</span></div><button class="toggle" data-toggle="false"></button></div>
+          </div>
+          <div class="settings-grid" style="grid-template-columns:1fr;gap:16px">
+            <div class="settings-card">
+              <h3>Git sync</h3>
+              <p>Git only. Local-first: writes are committed and pushed automatically, and the remote is pulled at launch.</p>
+              <div class="setting-row"><div class="setting-copy"><strong>Remote repository</strong><span class="mono" style="font-size:10.5px">github.com/sahadev/gitmemo-data</span></div><span class="chip chip-local">Connected</span></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Branch</strong><span>main · tracking origin/main</span></div><span class="mono" style="font-size:11px;color:var(--muted)">main</span></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Conflict strategy</strong><span>Keep both copies — no overwrite, no force push</span></div><span class="chip chip-muted">Default</span></div>
+            </div>
+            <div class="settings-card">
+              <h3>Shortcuts &amp; runtime</h3>
+              <p>Global search, quick notes, and sync entry points.</p>
+              <div class="setting-row"><div class="setting-copy"><strong>Global search</strong></div><span class="kbd">⌘ ⇧ G</span></div>
+              <div class="setting-row"><div class="setting-copy"><strong>New quick note</strong></div><span class="kbd">⌘ N</span></div>
+              <div class="setting-row"><div class="setting-copy"><strong>In-app search</strong></div><span class="kbd">⌘ K</span></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Launch at login</strong><span>Restores clipboard and file watching on launch</span></div><button class="toggle" data-toggle="true"></button></div>
+              <div class="setting-row"><div class="setting-copy"><strong>Proxy</strong><span>Follow system proxy</span></div><span class="chip chip-muted">System</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="search-overlay" class="search-overlay" hidden>
+  <div class="search-card">
+    <div class="search-input-row"><svg class="ico"><use href="#i-search"/></svg><input id="search-input" placeholder="Search the whole library…" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<div class="proto-bar">
+  <span class="proto-label">Prototype</span>
+  <button data-proto="onboarding">Onboarding</button>
+  <button data-proto="overview" class="active">Library</button>
+</div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const toastEl = $('#toast');
+  let toastTimer;
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+  }
+
+  /* ---------- onboarding ---------- */
+  let countdownTimers = [];
+  function clearCountdown() {
+    countdownTimers.forEach(t => { clearTimeout(t); clearInterval(t); });
+    countdownTimers = [];
+  }
+  function showOb(id) {
+    clearCountdown();
+    $$('.ob-card').forEach(card => { card.hidden = card.id !== id; });
+    $('#onboarding').hidden = false;
+    $('#app').hidden = true;
+    $$('.proto-bar button').forEach(b => b.classList.toggle('active', b.dataset.proto === 'onboarding'));
+  }
+  function startSuccess() {
+    showOb('ob-success');
+    let remaining = 3;
+    const text = $('#countdown-text');
+    const bar = $('#countdown-bar');
+    if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = 'countdown 3s linear forwards'; }
+    if (text) text.textContent = `Entering your library in ${remaining}s…`;
+    const tick = setInterval(() => {
+      remaining -= 1;
+      if (remaining >= 0 && text) text.textContent = remaining > 0 ? `Entering your library in ${remaining}s…` : 'Opening your library…';
+      if (remaining <= 0) clearInterval(tick);
+    }, 1000);
+    const done = setTimeout(() => enterApp('overview'), 3000);
+    countdownTimers.push(tick, done);
+  }
+  function enterApp(page = 'overview') {
+    clearCountdown();
+    $('#onboarding').hidden = true;
+    $('#app').hidden = false;
+    $$('.proto-bar button').forEach(b => b.classList.toggle('active', b.dataset.proto === 'overview'));
+    goPage(page);
+  }
+
+  $$('[data-ob-provider]').forEach(btn => btn.addEventListener('click', () => {
+    showOb(btn.dataset.obProvider === 'github' ? 'ob-step-2' : 'ob-gitee');
+  }));
+  $$('[data-ob-back]').forEach(btn => btn.addEventListener('click', () => showOb('ob-step-1')));
+  $$('[data-ob-simulate]').forEach(btn => btn.addEventListener('click', startSuccess));
+  $('#ob-enter-now').addEventListener('click', () => enterApp('overview'));
+  $('#ob-switch-account').addEventListener('click', () => showOb('ob-step-1'));
+  $('#ob-local-only').addEventListener('click', () => { toast('Local-only mode is ready (prototype)'); enterApp('overview'); });
+  $('#copy-code-btn').addEventListener('click', async () => {
+    const code = $('#device-code').textContent.trim();
+    try { await navigator.clipboard.writeText(code); } catch (_) {
+      const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    const btn = $('#copy-code-btn');
+    btn.innerHTML = '<svg class="ico"><use href="#i-check"/></svg><span>Copied</span>';
+    btn.classList.remove('btn-primary'); btn.classList.add('btn-forest');
+    toast('Copied device code ' + code);
+    setTimeout(() => {
+      btn.innerHTML = '<svg class="ico"><use href="#i-copy"/></svg><span>Copy</span>';
+      btn.classList.add('btn-primary'); btn.classList.remove('btn-forest');
+    }, 1800);
+  });
+  $('#open-github-btn').addEventListener('click', () => toast('Opened the GitHub authorization page (simulated)'));
+
+  /* ---------- app navigation ---------- */
+  const renderers = { notes: renderNotes };
+  function goPage(page) {
+    $$('.page').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+    $$('.sidebar [data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === page));
+    const pages = $('#pages');
+    if (pages) pages.scrollTop = 0;
+    if (renderers[page]) renderers[page]();
+  }
+  $$('[data-nav]').forEach(el => el.addEventListener('click', () => goPage(el.dataset.nav)));
+  $$('[data-goto]').forEach(el => el.addEventListener('click', () => goPage(el.dataset.goto)));
+
+  /* ---------- toggles ---------- */
+  $$('.toggle').forEach(el => el.addEventListener('click', () => {
+    const next = el.dataset.toggle !== 'true';
+    el.dataset.toggle = String(next);
+  }));
+
+  /* ---------- notes data & rendering ---------- */
+  const notes = [
+    {
+      id: 'n1', kind: 'manual', kindLabel: 'Manual', chip: 'chip-note', favorite: true,
+      title: 'GitMemo 2.0 rewrite plan',
+      excerpt: 'Throw away the view layer, keep the logic layer; design the new view layer after the capability inventory is confirmed.',
+      updated: 'Today 14:20', source: 'Manual', origin: 'notes/manual/gitmemo-2.0-rewrite-plan.md',
+      body: `<h2>Core principle</h2><p>Describe GitMemo's logic-layer capabilities first, then derive interface needs from that inventory — without inheriting the structure, components, visual language, or interaction habits of the old UI. The new view layer starts from zero.</p><blockquote>“Keep what matters in your own memory library.”</blockquote><h2>Confirmed 2.0 boundaries</h2><ul><li>Android and desktop each build an independent view layer over the same logic layer.</li><li>Notes are unified into Note; Plan merges into Note.</li><li>Conversation and Import remain independent types.</li><li>Add automatic expiry and a storage quota for Clips; do not restore daily notes.</li><li>Sensitive content is redacted by default and Vault stays off by default; Git is the only sync backend.</li></ul><div class="callout"><strong>Next step</strong>Derive the information architecture for desktop and Android separately; no shared UI code.</div>`
+    },
+    {
+      id: 'n2', kind: 'plan', kindLabel: 'Plan', chip: 'chip-plan', favorite: true,
+      title: 'Conflict copy policy',
+      excerpt: 'Local wins; the remote version is saved alongside as a conflict copy — no overwrite, no data loss.',
+      updated: 'Yesterday 22:10', source: 'Claude Code Plan', origin: 'notes/plan/sync-conflict-policy.md',
+      body: `<h2>Goal</h2><p>When pull or push conflicts, neither version may be silently overwritten. Keep the local file intact, while writing the remote version to a sibling <code>*.conflict-YYYYMMDD-HHMMSS*</code> copy and committing both.</p><h2>Rules</h2><ul><li>Never force push; never auto-merge unrelated histories.</li><li>Checkout never removes untracked files, avoiding accidental deletion of local state or pending screenshots.</li><li>Network operations use a repo lock, non-interactive mode, and timeouts.</li><li>Conflict copies are indexed and searchable, ready for manual merging.</li></ul><blockquote>“Keep both sides on conflict: leave the local file alone, save the remote version alongside as a copy, then commit them together.”</blockquote>`
+    },
+    {
+      id: 'n3', kind: 'scratch', kindLabel: 'Scratch', chip: 'chip-scratch', favorite: false,
+      title: 'Wednesday fragments',
+      excerpt: 'Text clips expire after 30 days by default; favorites and Notes are never cleaned up.',
+      updated: 'Yesterday 18:42', source: 'Scratch', origin: 'notes/scratch/2026-12-29-ideas.md',
+      body: `<h2>Cleanup rules</h2><p>Automatic capture is high-volume data and needs boundaries: text clips expire after 30 days, screenshots follow the storage quota. Once starred or turned into a Note, an item is excluded from automatic cleanup.</p><p>Vault is off by default. Sensitive clipboard content is redacted before entering Clips; only when Vault is on and unlocked is the raw text also encrypted locally.</p>`
+    },
+    {
+      id: 'n4', kind: 'import', kindLabel: 'Imported', chip: 'chip-import', favorite: false,
+      title: 'Clarity brand board notes',
+      excerpt: 'Forest / Cream / Coral palette, Georgia serif headings, and rounded cards.',
+      updated: 'Yesterday 17:31', source: 'Imported Markdown', origin: 'notes/import/clarity-brand-board.md',
+      body: `<h2>Visual language</h2><p>Primary forest <code>#123C3A</code>, cream background <code>#F6F1E7</code>, coral accent <code>#E76F51</code>. Large headings use Georgia serif, small labels use tracked uppercase, and cards use 20–28px radii.</p><blockquote>Quiet, editorial, trustworthy.</blockquote><h2>Relation to GitMemo</h2><p>This mood fits a “personal memory library”: not a cold developer tool, but a personal reading room you can stay in, browse, and tidy.</p>`
+    },
+    {
+      id: 'n5', kind: 'manual', kindLabel: 'Manual', chip: 'chip-note', favorite: false,
+      title: 'Login-as-init with OAuth',
+      excerpt: 'No SSH keys: sign in to automatically discover or create a private repo and attach it locally.',
+      updated: '28 Dec 16:05', source: 'Manual', origin: 'notes/manual/oauth-login-as-init.md',
+      body: `<h2>Flow</h2><ol><li>The user chooses GitHub or Gitee.</li><li>GitHub uses Device Flow to show a device code; Gitee uses a local loopback callback.</li><li>After sign-in, discover an existing private repository or explicitly create a new one.</li><li>Attach the local repo to an HTTPS remote, pull existing content or initialize an empty repo, then configure tracking.</li></ol><h2>Security</h2><p>Tokens are stored only in the system keychain; repository config never contains a token. The flow only creates private repositories.</p>`
+    },
+    {
+      id: 'n6', kind: 'scratch', kindLabel: 'Scratch', chip: 'chip-scratch', favorite: false,
+      title: 'Android view layer principles',
+      excerpt: 'Share the logic layer, not UI code; design independently for mobile habits.',
+      updated: '27 Dec 10:30', source: 'Scratch', origin: 'notes/scratch/android-view-layer.md',
+      body: `<h2>Boundary</h2><p>Android and desktop each implement their own view layer while sharing the same logic-layer capabilities and interfaces — not one UI codebase stretched across both platforms.</p><p>Desktop is built around keyboards, search, and side-by-side browsing; Android is built around quick capture, system share intake, and fast glances. The interactions are naturally different.</p>`
+    }
+  ];
+  let noteFilter = 'all';
+  let selectedNoteId = notes[0].id;
+
+  function renderNotes() {
+    const list = $('#note-list');
+    const detail = $('#note-detail');
+    if (!list || !detail) return;
+    const visible = notes.filter(n => noteFilter === 'all' || n.kind === noteFilter);
+    if (!visible.some(n => n.id === selectedNoteId) && visible.length) selectedNoteId = visible[0].id;
+    list.innerHTML = visible.map(n => `
+      <button class="note-row ${n.id === selectedNoteId ? 'active' : ''}" data-note-id="${n.id}">
+        <div class="note-row-main">
+          <div class="note-row-title">${n.title}</div>
+          <div class="note-row-excerpt">${n.excerpt}</div>
+          <div class="note-row-meta"><span class="chip ${n.chip}">${n.kindLabel}</span><span>${n.updated}</span></div>
+        </div>
+        ${n.favorite ? '<span class="note-row-star">★</span>' : ''}
+      </button>`).join('');
+    $$('.note-row', list).forEach(row => row.addEventListener('click', () => {
+      selectedNoteId = row.dataset.noteId;
+      renderNotes();
+    }));
+    const note = notes.find(n => n.id === selectedNoteId) || visible[0] || notes[0];
+    if (!note) { detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">Nothing here yet</div>'; return; }
+    detail.innerHTML = `
+      <div class="detail-top">
+        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}</div>
+        <div class="detail-actions">
+          <button class="icon-btn" id="note-star-btn" title="Star">${note.favorite ? '<svg class="ico" style="color:var(--gold);fill:var(--gold)"><use href="#i-star"/></svg>' : '<svg class="ico"><use href="#i-star"/></svg>'}</button>
+          <button class="icon-btn" id="note-copy-path" title="Copy path"><svg class="ico"><use href="#i-copy"/></svg></button>
+        </div>
+      </div>
+      <h2 class="detail-title">${note.title}</h2>
+      <div class="detail-meta"><span>Updated ${note.updated}</span><span class="dot"></span><span>${note.source}</span><span class="dot"></span><span>Plain Markdown</span></div>
+      <div class="detail-provenance"><svg class="ico" style="width:14px;height:14px"><use href="#i-note"/></svg><code>${note.origin}</code></div>
+      <div class="detail-rule"></div>
+      <div class="detail-body">${note.body}</div>`;
+    $('#note-star-btn').addEventListener('click', () => {
+      note.favorite = !note.favorite;
+      toast(note.favorite ? 'Starred — excluded from auto cleanup' : 'Removed from favorites');
+      renderNotes();
+    });
+    $('#note-copy-path').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(note.origin); } catch (_) {}
+      toast('Relative path copied');
+    });
+  }
+  $$('[data-note-filter]').forEach(btn => btn.addEventListener('click', () => {
+    noteFilter = btn.dataset.noteFilter;
+    $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    renderNotes();
+  }));
+  function createNewNote() {
+    const id = 'n' + (notes.length + 1);
+    notes.unshift({
+      id, kind: 'scratch', kindLabel: 'Scratch', chip: 'chip-scratch', favorite: false,
+      title: 'Untitled Note',
+      excerpt: 'A fresh quick note — start writing…',
+      updated: 'Just now', source: 'Scratch', origin: `notes/scratch/${new Date().toISOString().slice(0,10)}-untitled.md`,
+      body: `<h2>Untitled Note</h2><p>Write down what's on your mind. It saves as a scratch note first; promote it to a manual when it's ready.</p>`
+    });
+    noteFilter = 'all';
+    $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b.dataset.noteFilter === 'all'));
+    selectedNoteId = id;
+    goPage('notes');
+    toast('New Note created (prototype)');
+  }
+  $('#top-new-note').addEventListener('click', createNewNote);
+  $('#new-note-btn').addEventListener('click', createNewNote);
+
+  /* ---------- conversation & clip filters ---------- */
+  $$('[data-conv-filter]').forEach(btn => btn.addEventListener('click', () => {
+    const f = btn.dataset.convFilter;
+    $$('[data-conv-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    $$('#conv-grid [data-conv-tool]').forEach(card => {
+      card.hidden = f !== 'all' && card.dataset.convTool !== f;
+    });
+  }));
+  $$('[data-clip-filter]').forEach(btn => btn.addEventListener('click', () => {
+    const f = btn.dataset.clipFilter;
+    $$('[data-clip-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    $$('#clip-grid [data-clip-kind]').forEach(card => {
+      card.hidden = f !== 'all' && card.dataset.clipKind !== f;
+    });
+  }));
+
+  /* ---------- vault ---------- */
+  const vaultLocked = $('#vault-locked');
+  const vaultUnlocked = $('#vault-unlocked');
+  const vaultNavCount = $('[data-nav="vault"] .nav-count');
+  $('#vault-unlock-btn').addEventListener('click', () => {
+    vaultLocked.hidden = true;
+    vaultUnlocked.hidden = false;
+    if (vaultNavCount) vaultNavCount.textContent = '3';
+    toast('Vault unlocked (prototype)');
+  });
+  $('#vault-lock-btn').addEventListener('click', () => {
+    vaultUnlocked.hidden = true;
+    vaultLocked.hidden = false;
+    if (vaultNavCount) vaultNavCount.textContent = 'Locked';
+    toast('Vault locked');
+  });
+
+  /* ---------- sync buttons ---------- */
+  function simulateSync(btn) {
+    if (btn) btn.style.pointerEvents = 'none';
+    toast('Syncing to Git…');
+    setTimeout(() => { toast('Synced · main is up to date'); if (btn) btn.style.pointerEvents = ''; }, 900);
+  }
+  $('#sync-now-btn').addEventListener('click', e => simulateSync(e.currentTarget));
+  $('#top-sync-btn').addEventListener('click', e => simulateSync(e.currentTarget));
+
+  /* ---------- search overlay ---------- */
+  const searchData = [
+    { title: 'GitMemo 2.0 rewrite plan', sub: 'Notes · Manual · Today 14:20', chip: 'chip-note', label: 'Note', page: 'notes' },
+    { title: 'Conflict copy policy', sub: 'Notes · Plan · Yesterday 22:10', chip: 'chip-plan', label: 'Plan', page: 'notes' },
+    { title: 'Refactoring the OAuth flow', sub: 'Conversations · Claude Code · Today 11:48', chip: 'chip-conv', label: 'Conversation', page: 'conversations' },
+    { title: 'Debugging the 504 on curl', sub: 'Clips · Text · Today 14:06', chip: 'chip-clip', label: 'Clip', page: 'clips' },
+    { title: 'Clarity — brand exploration.pdf', sub: 'Imports · PDF · 2.1 MB', chip: 'chip-import', label: 'Import', page: 'imports' },
+    { title: 'claude-config/CLAUDE.md', sub: 'Editor config · Claude Code · 2 minutes ago', chip: 'chip-config', label: 'Config', page: 'config' },
+    { title: 'BUILD-SPEC.md', sub: 'Local files · External file · Today 15:02', chip: 'chip-muted', label: 'Local file', page: 'localfiles' },
+    { title: 'API key from clipboard', sub: 'Vault · Local encrypted entry', chip: 'chip-coral', label: 'Vault', page: 'vault' },
+    { title: 'Android view layer principles', sub: 'Notes · Scratch · 27 Dec', chip: 'chip-scratch', label: 'Note', page: 'notes' },
+    { title: 'Separating the search index from unread state', sub: 'Conversations · Codex · 27 Dec', chip: 'chip-conv', label: 'Conversation', page: 'conversations' }
+  ];
+  const searchOverlay = $('#search-overlay');
+  const searchInput = $('#search-input');
+  const searchResults = $('#search-results');
+  function renderSearch(query = '') {
+    const q = query.trim().toLowerCase();
+    const items = searchData.filter(it => !q || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.label.toLowerCase().includes(q));
+    if (!items.length) {
+      searchResults.innerHTML = '<div class="search-empty">Nothing matches<br><span style="font-size:11px;color:var(--faint)">Try “OAuth”, “Clip”, or “Plan”</span></div>';
+      return;
+    }
+    searchResults.innerHTML = `<div class="search-group-label">${q ? `Results · ${items.length}` : 'Recent & all content'}</div>` + items.map((it, i) => `
+      <button class="search-result ${i === 0 ? 'active' : ''}" data-search-page="${it.page}">
+        <span class="chip ${it.chip}">${it.label}</span>
+        <span class="search-result-copy"><strong>${it.title}</strong><span>${it.sub}</span></span>
+        <svg class="ico" style="color:var(--faint)"><use href="#i-chev"/></svg>
+      </button>`).join('');
+    $$('.search-result', searchResults).forEach(btn => btn.addEventListener('click', () => {
+      closeSearch(); goPage(btn.dataset.searchPage);
+    }));
+  }
+  function openSearch() {
+    searchOverlay.hidden = false;
+    searchInput.value = '';
+    renderSearch();
+    setTimeout(() => searchInput.focus(), 30);
+  }
+  function closeSearch() { searchOverlay.hidden = true; }
+  $('#search-trigger').addEventListener('click', openSearch);
+  searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
+  searchInput.addEventListener('input', () => renderSearch(searchInput.value));
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchOverlay.hidden ? openSearch() : closeSearch(); }
+    if (e.key === 'Escape' && !searchOverlay.hidden) closeSearch();
+  });
+
+  /* ---------- prototype bar ---------- */
+  $$('.proto-bar button').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.proto === 'onboarding') { showOb('ob-step-1'); }
+    else { enterApp(btn.dataset.proto || 'overview'); }
+  }));
+
+  /* keep the desktop window fully visible at any preview size */
+  function fitStage() {
+    const stage = $('#stage');
+    if (!stage) return;
+    const scale = Math.min(window.innerWidth / 1440, window.innerHeight / 900);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  /* initial */
+  const params = new URLSearchParams(location.search);
+  if (params.get('view') === 'app') {
+    enterApp(params.get('page') || 'overview');
+  } else {
+    const step = params.get('step');
+    if (step === 'github') showOb('ob-step-2');
+    else if (step === 'gitee') showOb('ob-gitee');
+    else if (step === 'success') showOb('ob-success');
+    else showOb('ob-step-1');
+  }
+})();
+</script>
+</body>
+</html>
