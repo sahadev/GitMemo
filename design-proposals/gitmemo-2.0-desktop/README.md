@@ -2,7 +2,7 @@
 
 Open `index.html` to view the interactive desktop prototype. No external dependencies; works offline.
 
-The visual direction is inspired by `clarity-ios/docs/brand/index.html`: Forest / Cream / Coral palette, Georgia + Songti serif headlines, tracked uppercase eyebrows, rounded cards, and restrained linework.
+The visual direction is inspired by `clarity-ios/docs/brand/index.html`: Forest / Cream / Coral palette, tracked uppercase eyebrows, rounded cards, and restrained linework — with one unified sans-serif typeface across the whole desktop UI.
 
 The prototype renders as a fixed 1440 × 900 desktop window and scales to fit any preview pane, so the desktop layout (sidebar, split panes, keyboard-first flows) stays intact. It is not a mobile layout.
 
