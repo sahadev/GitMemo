@@ -24,6 +24,7 @@ fn main() -> Result<()> {
             | Commands::Uninstall { .. }
             | Commands::McpServe
             | Commands::Capture { .. }
+            | Commands::Auth { .. }
     ) && sync_dir.exists()
     {
         let _ = services::startup::run_startup(&sync_dir, StartupMode::Cli);
@@ -63,6 +64,7 @@ fn main() -> Result<()> {
             dry_run,
             quiet,
         } => commands::cmd_capture(&sync_dir, project, dry_run, quiet)?,
+        Commands::Auth { action } => commands::cmd_auth(action)?,
         Commands::Upgrade { check } => commands::cmd_upgrade(check)?,
     }
 

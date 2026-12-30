@@ -1,3 +1,4 @@
+mod auth;
 mod common;
 mod init;
 mod notes;
@@ -6,6 +7,7 @@ mod status;
 mod sync;
 mod upgrade;
 
+pub use auth::cmd_auth;
 pub use init::{cmd_init, cmd_uninstall};
 pub use notes::{cmd_capture, cmd_manual, cmd_note};
 pub use search::{cmd_recent, cmd_reindex, cmd_search, cmd_stats};

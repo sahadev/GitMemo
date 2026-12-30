@@ -149,10 +149,80 @@ pub enum Commands {
         quiet: bool,
     },
 
+    /// Sign in with real OAuth (GitHub Device Flow / Gitee Authorization Code)
+    #[command(version)]
+    Auth {
+        #[command(subcommand)]
+        action: AuthAction,
+    },
+
     /// Upgrade gitmemo to the latest version
     Upgrade {
         /// Show available version without installing
         #[arg(long)]
         check: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum AuthAction {
+    /// Sign in with GitHub OAuth App Device Flow
+    #[command(version)]
+    Github {
+        /// GitHub OAuth App Client ID (or env GITMEMO_GITHUB_CLIENT_ID)
+        #[arg(long)]
+        client_id: Option<String>,
+
+        /// Private repository name to discover (or create with --create-repo)
+        #[arg(long, default_value = "gitmemo-data")]
+        repo: String,
+
+        /// Create the private repository when none is found
+        #[arg(long)]
+        create_repo: bool,
+
+        /// Print the verification URL instead of opening a browser
+        #[arg(long)]
+        no_browser: bool,
+    },
+
+    /// Sign in with Gitee OAuth Authorization Code + 127.0.0.1 loopback callback
+    #[command(version)]
+    Gitee {
+        /// Gitee OAuth App Client ID (or env GITMEMO_GITEE_CLIENT_ID)
+        #[arg(long)]
+        client_id: Option<String>,
+
+        /// Loopback bind address; must match the registered callback host:port
+        #[arg(long, default_value = "127.0.0.1:8787")]
+        callback_bind: String,
+
+        /// Private repository name to discover (or create with --create-repo)
+        #[arg(long, default_value = "gitmemo-data")]
+        repo: String,
+
+        /// Create the private repository when none is found
+        #[arg(long)]
+        create_repo: bool,
+
+        /// Print the authorization URL instead of opening a browser
+        #[arg(long)]
+        no_browser: bool,
+
+        /// Seconds to wait for the browser callback
+        #[arg(long, default_value_t = 300)]
+        timeout_secs: u64,
+    },
+
+    /// Show which OAuth providers have stored tokens (never prints tokens)
+    #[command(version)]
+    Status,
+
+    /// Remove stored OAuth tokens
+    #[command(version)]
+    Logout {
+        /// Provider to remove: github or gitee (defaults to both)
+        #[arg(long)]
+        provider: Option<String>,
     },
 }
