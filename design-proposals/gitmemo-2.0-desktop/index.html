@@ -79,6 +79,9 @@
   .toggle[data-toggle="true"]::after{transform:translateX(16px)}
   .toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:99px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100;box-shadow:0 12px 30px rgba(0,0,0,.25)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast button{margin-left:10px;color:#F1C0B2;font-weight:800;font-size:12px;text-decoration:underline}
+  .toast button:hover{color:var(--cream)}
+  .card-action:disabled{opacity:.55;cursor:default}
 
   /* ---------- onboarding ---------- */
   .onboarding{height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1.06fr) minmax(460px,.94fr);gap:54px;padding:46px 56px 54px;color:var(--cream);background:radial-gradient(900px 520px at 12% 4%,rgba(220,229,216,.13),transparent 60%),radial-gradient(700px 480px at 86% 92%,rgba(231,111,81,.12),transparent 62%),linear-gradient(155deg,#0E3230 0%,#123C3A 52%,#174441 100%)}
@@ -305,6 +308,56 @@
   .note-tool-btn.danger:hover{color:var(--red);background:rgba(185,74,56,.08)}
   .note-tool-btn.primary{background:var(--forest);color:var(--cream)}
   .note-tool-btn.primary:hover{background:var(--forest-2);color:var(--cream)}
+  .note-tool-btn.is-readonly{background:var(--cream);color:var(--muted);cursor:default}
+  .note-tool-btn.is-readonly:hover{background:var(--cream);color:var(--muted)}
+  .note-toolbar-meta{font-size:10.5px;color:var(--faint);margin-left:6px;white-space:nowrap}
+  .toolbar-btn{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:7px 11px;font-family:var(--sans);font-size:11.5px;font-weight:650;color:var(--muted);line-height:1}
+  .toolbar-btn:hover{border-color:var(--line-strong);color:var(--ink)}
+  .toolbar-btn.primary{background:var(--forest);border-color:var(--forest);color:var(--cream)}
+  .toolbar-btn.primary:hover{background:var(--forest-2);color:var(--cream)}
+  .toolbar-btn svg{width:13px;height:13px}
+  .card-actions{display:flex;align-items:center;gap:4px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+  .card-action{display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:8px;font-family:var(--sans);font-size:10.5px;font-weight:650;color:var(--muted);line-height:1}
+  .card-action:hover{background:var(--cream);color:var(--forest)}
+  .card-action svg{width:13px;height:13px}
+  .card-action.is-active{color:#8A641F;background:var(--gold-tint)}
+  .card-action.is-active svg{fill:var(--gold);stroke:var(--gold)}
+  .card-action.danger:hover{color:var(--red);background:rgba(185,74,56,.08)}
+  .card-action.push{margin-left:auto}
+  .clip-card{position:relative}
+  .clip-select{position:absolute;top:12px;left:12px;z-index:3;width:19px;height:19px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--paper);display:none;align-items:center;justify-content:center;color:var(--cream);font-size:12px;line-height:1}
+  .clip-grid[data-selecting="true"] .clip-select{display:flex}
+  .clip-card[data-selected="true"]{box-shadow:inset 0 0 0 2px var(--forest)}
+  .clip-card[data-selected="true"] .clip-select{background:var(--forest);border-color:var(--forest)}
+  .clip-select::after{content:"✓";opacity:0}
+  .clip-card[data-selected="true"] .clip-select::after{opacity:1}
+  .clip-batch-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:14px;background:var(--forest);color:var(--cream);border-radius:14px;font-size:12px;font-weight:650}
+  .clip-batch-bar button{border-radius:9px;padding:6px 10px;font-size:11px;font-weight:700;background:rgba(246,241,231,.14);color:var(--cream)}
+  .clip-batch-bar button:hover{background:rgba(246,241,231,.22)}
+  .clip-batch-bar .batch-danger{background:var(--coral);color:var(--cream)}
+  .clip-batch-bar .batch-danger:hover{background:var(--coral-deep)}
+  .clip-batch-bar .batch-spacer{flex:1}
+  .conv-card{display:flex;flex-direction:column;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px 18px;transition:border-color .15s,transform .15s,box-shadow .15s;cursor:pointer}
+  .conv-card:hover{border-color:var(--line-strong);transform:translateY(-1px);box-shadow:0 12px 26px rgba(18,60,58,.06)}
+  .conv-card .conv-body{display:flex;flex-direction:column;flex:1}
+  .conv-card .card-actions{margin-top:auto}
+  .import-row{grid-template-columns:42px minmax(0,1.25fr) minmax(0,1fr) 95px 90px 32px}
+  .import-row .import-open{cursor:pointer}
+  .select-overlay{position:absolute;inset:0;z-index:70;background:rgba(14,42,40,.62);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px}
+  .modal-card{width:min(560px,100%);background:var(--cream);border-radius:24px;box-shadow:0 34px 90px rgba(0,0,0,.32);overflow:hidden;max-height:82vh;display:flex;flex-direction:column}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .modal-head h2{font-family:var(--sans);font-size:19px;font-weight:650;letter-spacing:-.02em}
+  .modal-body{padding:18px 22px 22px;overflow-y:auto;font-size:13px;line-height:1.7;color:var(--muted)}
+  .modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line);background:var(--paper);flex:0 0 auto}
+  .modal-toolbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:16px;padding:8px 10px;background:var(--paper);border:1px solid var(--line);border-radius:13px}
+  .modal-toolbar .card-action{font-size:11.5px;padding:7px 9px}
+  .modal-transcript{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;color:#31403B;font-size:12.5px;line-height:1.7}
+  .modal-transcript .msg{margin-bottom:14px}
+  .modal-transcript .msg:last-child{margin-bottom:0}
+  .modal-transcript .msg b{display:block;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+  .confirm-msg{font-size:13px;line-height:1.65;color:var(--muted)}
+  .confirm-check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--ink)}
+  .confirm-check input{accent-color:var(--forest)}
   .detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
   .detail-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .detail-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -663,7 +716,7 @@
       <div class="search-trigger" id="search-trigger"><svg class="ico"><use href="#i-search"/></svg><span>Search notes, conversations, clips…</span><kbd>⌘ K</kbd></div>
       <div class="top-actions">
         <button class="icon-btn" title="Sync" id="top-sync-btn"><svg class="ico"><use href="#i-refresh"/></svg></button>
-        <button class="top-note-btn" id="top-new-note"><span>＋</span><span>New Note</span></button>
+        <button class="top-note-btn" id="top-new-note"><span>＋</span><span>Quick note</span></button>
       </div>
     </header>
     <div class="pages" id="pages">
@@ -753,6 +806,9 @@
             <h1>Notes</h1>
             <p class="sub">Manuals, scratch notes, plans, and imported Markdown — one unified type, distinguished by source and kind.</p>
           </div>
+          <div class="page-head-actions">
+            <button class="btn btn-primary btn-sm" id="new-note-btn"><span>＋</span><span>New Note</span></button>
+          </div>
         </div>
         <div class="notes-toolbar" id="note-filters">
           <button class="filter-pill active" data-note-filter="all">All <span class="count">6</span></button>
@@ -760,6 +816,7 @@
           <button class="filter-pill" data-note-filter="scratch">Scratch <span class="count">2</span></button>
           <button class="filter-pill" data-note-filter="plan">Plan <span class="count">1</span></button>
           <button class="filter-pill" data-note-filter="import">Imported <span class="count">1</span></button>
+          <button class="filter-pill" id="note-star-filter" type="button">★ Starred</button>
           <span class="filter-spacer"></span>
           <span class="toolbar-meta">420 total · 38 starred</span>
           <button class="toolbar-sort" type="button">Recently updated <svg class="ico"><use href="#i-chev"/></svg></button>
@@ -798,44 +855,87 @@
           <button class="filter-pill active" data-conv-filter="all">All <span class="count">156</span></button>
           <button class="filter-pill" data-conv-filter="claude">Claude Code <span class="count">104</span></button>
           <button class="filter-pill" data-conv-filter="codex">Codex <span class="count">52</span></button>
+          <button class="filter-pill" id="conv-star-filter" type="button">★ Starred</button>
         </div>
         <div class="conv-grid" id="conv-grid">
-          <button class="conv-card" data-conv-tool="claude">
-            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Today 11:48</span></div>
-            <div class="conv-title">Refactoring the OAuth flow: login and setup in one step</div>
-            <div class="conv-excerpt">How to let a user enter one device code, discover or create a private repository, attach the local repo, and continue…</div>
-            <div class="conv-foot"><span>34 messages</span><span>·</span><span>claude-sonnet-4</span><span style="margin-left:auto" class="chip chip-fav">★ Starred</span></div>
-          </button>
-          <button class="conv-card" data-conv-tool="claude">
-            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Yesterday 22:04</span></div>
-            <div class="conv-title">Sync conflicts: keeping both copies</div>
-            <div class="conv-excerpt">Why we no longer use file_favor(Ours), and instead write the remote version to a .conflict copy alongside the local file…</div>
-            <div class="conv-foot"><span>19 messages</span><span>·</span><span>claude-sonnet-4</span></div>
-          </button>
-          <button class="conv-card" data-conv-tool="codex">
-            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">Yesterday 16:20</span></div>
-            <div class="conv-title">Shaping the clipboard auto-cleanup policy</div>
-            <div class="conv-excerpt">Text clips expire after 30 days, screenshots follow the storage quota, and starred items or Notes are never deleted…</div>
-            <div class="conv-foot"><span>12 messages</span><span>·</span><span>codex-mini</span></div>
-          </button>
-          <button class="conv-card" data-conv-tool="claude">
-            <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">28 Dec</span></div>
-            <div class="conv-title">Moving from the old Storage Mode wizard to a new flow</div>
-            <div class="conv-excerpt">Drop the stacked cards and repeated copy in the old wizard; ask the user for one decision at a time…</div>
-            <div class="conv-foot"><span>28 messages</span><span>·</span><span>claude-sonnet-4</span></div>
-          </button>
-          <button class="conv-card" data-conv-tool="codex">
-            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">27 Dec</span></div>
-            <div class="conv-title">Separating the search index from unread state</div>
-            <div class="conv-excerpt">The index can be rebuilt; unread state only describes changes on this machine and should not sync to other devices…</div>
-            <div class="conv-foot"><span>9 messages</span><span>·</span><span>codex-mini</span></div>
-          </button>
-          <button class="conv-card" data-conv-tool="codex">
-            <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">26 Dec</span></div>
-            <div class="conv-title">Scope of the independent Android view layer</div>
-            <div class="conv-excerpt">Share the logic layer, not UI code; Android gets mobile-native OAuth and local file interactions…</div>
-            <div class="conv-foot"><span>16 messages</span><span>·</span><span>codex-mini</span></div>
-          </button>
+          <article class="conv-card" data-conv-tool="claude" data-favorite="true" data-conv-id="claude-oauth" data-title="Refactoring the OAuth flow: login and setup in one step" data-date="Today 11:48" data-messages="34" data-model="claude-sonnet-4" data-path="conversations/claude-code/2026-12-30-oauth-flow.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Today 11:48</span></div>
+              <div class="conv-title">Refactoring the OAuth flow: login and setup in one step</div>
+              <div class="conv-excerpt">How to let a user enter one device code, discover or create a private repository, attach the local repo, and continue…</div>
+              <div class="conv-foot"><span>34 messages</span><span>·</span><span>claude-sonnet-4</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action is-active" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Starred</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
+          <article class="conv-card" data-conv-tool="claude" data-conv-id="claude-conflict" data-title="Sync conflicts: keeping both copies" data-date="Yesterday 22:04" data-messages="19" data-model="claude-sonnet-4" data-path="conversations/claude-code/2026-12-29-conflict-copies.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">Yesterday 22:04</span></div>
+              <div class="conv-title">Sync conflicts: keeping both copies</div>
+              <div class="conv-excerpt">Why we no longer use file_favor(Ours), and instead write the remote version to a .conflict copy alongside the local file…</div>
+              <div class="conv-foot"><span>19 messages</span><span>·</span><span>claude-sonnet-4</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
+          <article class="conv-card" data-conv-tool="codex" data-conv-id="codex-cleanup" data-title="Shaping the clipboard auto-cleanup policy" data-date="Yesterday 16:20" data-messages="12" data-model="codex-mini" data-path="conversations/codex/2026-12-29-clip-cleanup.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">Yesterday 16:20</span></div>
+              <div class="conv-title">Shaping the clipboard auto-cleanup policy</div>
+              <div class="conv-excerpt">Text clips expire after 30 days, screenshots follow the storage quota, and starred items or Notes are never deleted…</div>
+              <div class="conv-foot"><span>12 messages</span><span>·</span><span>codex-mini</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
+          <article class="conv-card" data-conv-tool="claude" data-conv-id="claude-wizard" data-title="Moving from the old Storage Mode wizard to a new flow" data-date="28 Dec" data-messages="28" data-model="claude-sonnet-4" data-path="conversations/claude-code/2026-12-28-wizard-rework.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool"><i></i>Claude Code</span><span class="conv-date">28 Dec</span></div>
+              <div class="conv-title">Moving from the old Storage Mode wizard to a new flow</div>
+              <div class="conv-excerpt">Drop the stacked cards and repeated copy in the old wizard; ask the user for one decision at a time…</div>
+              <div class="conv-foot"><span>28 messages</span><span>·</span><span>claude-sonnet-4</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
+          <article class="conv-card" data-conv-tool="codex" data-conv-id="codex-index" data-title="Separating the search index from unread state" data-date="27 Dec" data-messages="9" data-model="codex-mini" data-path="conversations/codex/2026-12-27-index-unread.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">27 Dec</span></div>
+              <div class="conv-title">Separating the search index from unread state</div>
+              <div class="conv-excerpt">The index can be rebuilt; unread state only describes changes on this machine and should not sync to other devices…</div>
+              <div class="conv-foot"><span>9 messages</span><span>·</span><span>codex-mini</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
+          <article class="conv-card" data-conv-tool="codex" data-conv-id="codex-android" data-title="Scope of the independent Android view layer" data-date="26 Dec" data-messages="16" data-model="codex-mini" data-path="conversations/codex/2026-12-26-android-view-layer.md">
+            <div class="conv-body">
+              <div class="conv-top"><span class="conv-tool codex"><i></i>Codex</span><span class="conv-date">26 Dec</span></div>
+              <div class="conv-title">Scope of the independent Android view layer</div>
+              <div class="conv-excerpt">Share the logic layer, not UI code; Android gets mobile-native OAuth and local file interactions…</div>
+              <div class="conv-foot"><span>16 messages</span><span>·</span><span>codex-mini</span></div>
+            </div>
+            <div class="card-actions">
+              <button class="card-action" data-conv-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+              <button class="card-action" data-conv-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+              <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -853,62 +953,114 @@
         <div class="retention-banner">
           <div class="ret-icon"><svg class="ico"><use href="#i-clock"/></svg></div>
           <div class="ret-copy"><strong>Auto cleanup is on</strong><span>Unstarred text clips are cleaned up after 30 days · Using 1.2 GB / 4 GB · Favorites and Notes are never cleaned up</span></div>
+          <button class="btn btn-soft btn-sm" id="cleanup-now-btn">Clean up now</button>
           <button class="btn btn-soft btn-sm" data-nav="settings">Adjust rules</button>
         </div>
         <div class="filter-row" id="clip-filters">
           <button class="filter-pill active" data-clip-filter="all">All <span class="count">1,280</span></button>
           <button class="filter-pill" data-clip-filter="text">Text <span class="count">1,012</span></button>
           <button class="filter-pill" data-clip-filter="image">Screenshots <span class="count">268</span></button>
+          <button class="filter-pill" id="clip-star-filter" type="button">★ Starred</button>
           <span class="filter-spacer"></span>
-          <span style="font-size:11px;color:var(--faint)">2 screenshots waiting to sync to Git</span>
+          <button class="toolbar-btn" id="sync-pending-btn"><svg class="ico"><use href="#i-refresh"/></svg>Sync pending (2)</button>
+          <button class="toolbar-btn" id="clip-select-btn"><svg class="ico"><use href="#i-check"/></svg>Select</button>
+        </div>
+        <div class="clip-batch-bar" id="clip-batch-bar" hidden>
+          <span id="clip-batch-count">0 selected</span>
+          <span class="batch-spacer"></span>
+          <button class="batch-danger" id="clip-batch-delete">Delete selected</button>
+          <button id="clip-batch-sync">Sync selected screenshots</button>
+          <button id="clip-batch-cancel">Cancel</button>
         </div>
         <div class="clip-grid" id="clip-grid">
-          <div class="clip-card" data-clip-kind="text">
+          <div class="clip-card" data-clip-kind="text" data-card-id="c1">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-body">
               <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-coral">Redacted</span></div>
               <div class="clip-text mono">Authorization: Bearer ***<br>GET https://api.github.com/user/repos?per_page=100</div>
               <div class="clip-foot"><span>Today 14:06</span><span class="clip-tags"><span class="chip chip-muted">#api</span><span class="chip chip-muted">#shell</span></span></div>
+              <div class="card-actions">
+                <button class="card-action" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action danger push" data-clip-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+              </div>
             </div>
           </div>
-          <div class="clip-card" data-clip-kind="image">
+          <div class="clip-card" data-clip-kind="image" data-card-id="c2">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-image">
               <div class="shot-mock"><div class="shot-bar"></div><div class="shot-line w85"></div><div class="shot-line w70"></div><div class="shot-line w55"></div><div class="shot-chip"></div></div>
               <span class="clip-img-badge">PNG · 1440 × 900</span>
             </div>
             <div class="clip-body" style="flex:0 0 auto;padding-top:12px">
-              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · LOCAL ONLY</span><span class="chip chip-local">Pending sync</span></div>
-              <div class="clip-foot"><span>Today 13:52</span><span>Local only</span></div>
+              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · LOCAL ONLY</span><span class="chip chip-local" data-sync-chip>Pending sync</span></div>
+              <div class="clip-foot"><span>Today 13:52</span><span data-sync-note>Local only · 2 pending</span></div>
+              <div class="card-actions">
+                <button class="card-action" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action" data-clip-action="sync"><svg class="ico"><use href="#i-refresh"/></svg>Sync</button>
+              </div>
             </div>
           </div>
-          <div class="clip-card" data-clip-kind="text">
+          <div class="clip-card" data-clip-kind="text" data-card-id="c3">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-body">
               <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-muted">Prompt</span></div>
               <div class="clip-text">Turn this research into a standalone document. Lead with the conclusion, risks, and next actions — no recap of the background.</div>
               <div class="clip-foot"><span>Today 12:10</span><span class="clip-tags"><span class="chip chip-muted">#ai</span></span></div>
+              <div class="card-actions">
+                <button class="card-action" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action danger push" data-clip-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+              </div>
             </div>
           </div>
-          <div class="clip-card" data-clip-kind="text">
+          <div class="clip-card" data-clip-kind="text" data-card-id="c4" data-favorite="true">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-body">
               <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-fav">★ Starred</span></div>
               <div class="clip-text mono">error: failed to push some refs to 'github.com:sahadev/GitMemo.git'<br>hint: Updates were rejected because the remote contains work…</div>
               <div class="clip-foot"><span>Yesterday 22:31</span><span>Starred · kept forever</span></div>
+              <div class="card-actions">
+                <button class="card-action is-active" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Starred</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action danger push" data-clip-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+              </div>
             </div>
           </div>
-          <div class="clip-card" data-clip-kind="image">
+          <div class="clip-card" data-clip-kind="image" data-card-id="c5">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-image alt">
               <div class="shot-mock alt"><div class="shot-bar"></div><div class="shot-line w70"></div><div class="shot-line w85"></div><div class="shot-line w55"></div><div class="shot-chip"></div></div>
               <span class="clip-img-badge" style="background:rgba(23,34,31,.72)">PNG · Synced</span>
             </div>
             <div class="clip-body" style="flex:0 0 auto;padding-top:12px">
-              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · SYNCED</span><span class="chip chip-local">Synced</span></div>
+              <div class="clip-top" style="margin-bottom:0"><span class="clip-kind">SCREENSHOT · SYNCED</span><span class="chip chip-local" data-sync-chip>Synced</span></div>
               <div class="clip-foot"><span>Yesterday 17:20</span><span>Committed to Git</span></div>
+              <div class="card-actions">
+                <button class="card-action" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action" data-clip-action="sync" disabled><svg class="ico"><use href="#i-check"/></svg>Synced</button>
+              </div>
             </div>
           </div>
-          <div class="clip-card" data-clip-kind="text">
+          <div class="clip-card" data-clip-kind="text" data-card-id="c6">
+            <button class="clip-select" type="button" aria-label="Select clip"></button>
             <div class="clip-body">
               <div class="clip-top"><span class="clip-kind">TEXT · CLIPBOARD</span><span class="chip chip-muted">Code</span></div>
               <div class="clip-text mono">git commit -m "fix(desktop): keep setup primary button text legible on hover and disabled"</div>
               <div class="clip-foot"><span>29 Dec</span><span class="clip-tags"><span class="chip chip-muted">#git</span></span></div>
+              <div class="card-actions">
+                <button class="card-action" data-clip-action="star"><svg class="ico"><use href="#i-star"/></svg>Star</button>
+                <button class="card-action" data-clip-action="copy"><svg class="ico"><use href="#i-copy"/></svg>Copy</button>
+                <button class="card-action" data-clip-action="path"><svg class="ico"><use href="#i-note"/></svg>Path</button>
+                <button class="card-action danger push" data-clip-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+              </div>
             </div>
           </div>
         </div>
@@ -925,8 +1077,14 @@
             <button class="btn btn-primary btn-sm"><svg class="ico"><use href="#i-import"/></svg>Import files</button>
           </div>
         </div>
+        <div class="filter-row" id="import-filters">
+          <button class="filter-pill active" data-import-filter="all">All <span class="count">64</span></button>
+          <button class="filter-pill" data-import-filter="starred">★ Starred <span class="count">1</span></button>
+          <span class="filter-spacer"></span>
+          <span style="font-size:11px;color:var(--faint)">Import size limit 2 MB</span>
+        </div>
         <div class="import-list">
-          <button class="import-row">
+          <button class="import-row" data-favorite="true" data-import-title="Clarity — brand exploration.pdf" data-import-meta="PDF · 2.1 MB · imported Yesterday 17:31" data-import-path="imports/2026-12-29-clarity-brand-exploration.md">
             <span class="file-badge pdf">PDF</span>
             <div><div class="import-name">Clarity — brand exploration.pdf</div><div class="import-origin">~/Desktop/clarity-brand-board.pdf</div></div>
             <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-29-clarity-brand-exploration.md</code></div>
@@ -934,7 +1092,7 @@
             <div class="import-meta">2.1 MB</div>
             <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
           </button>
-          <button class="import-row">
+          <button class="import-row" data-import-title="screenshot-2026-12-28.png" data-import-meta="PNG · 418 KB · imported 28 Dec" data-import-path="imports/2026-12-28-screenshot.md">
             <span class="file-badge img">PNG</span>
             <div><div class="import-name">screenshot-2026-12-28.png</div><div class="import-origin">Attachment pasted into a Note</div></div>
             <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-28-screenshot.md</code></div>
@@ -942,7 +1100,7 @@
             <div class="import-meta">418 KB</div>
             <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
           </button>
-          <button class="import-row">
+          <button class="import-row" data-import-title="sync-policy.ts" data-import-meta="TS · 6.4 KB · imported 27 Dec" data-import-path="imports/2026-12-27-sync-policy.md">
             <span class="file-badge code">TS</span>
             <div><div class="import-name">sync-policy.ts</div><div class="import-origin">~/Code/GitMemo-desktop/scripts/sync-policy.ts</div></div>
             <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-27-sync-policy.md</code></div>
@@ -950,7 +1108,7 @@
             <div class="import-meta">6.4 KB</div>
             <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
           </button>
-          <button class="import-row">
+          <button class="import-row" data-import-title="Q4 product review.docx" data-import-meta="DOCX · 84 KB · imported 23 Dec" data-import-path="imports/2026-12-23-q4-product-review.md">
             <span class="file-badge doc">DOCX</span>
             <div><div class="import-name">Q4 product review.docx</div><div class="import-origin">Imported from a folder · hidden folders skipped</div></div>
             <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-23-q4-product-review.md</code></div>
@@ -958,7 +1116,7 @@
             <div class="import-meta">84 KB</div>
             <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
           </button>
-          <button class="import-row">
+          <button class="import-row" data-import-title="logo-02-second-opinion.svg" data-import-meta="SVG · 12 KB · imported 22 Dec" data-import-path="imports/2026-12-22-logo-02-second-opinion.md">
             <span class="file-badge img">SVG</span>
             <div><div class="import-name">logo-02-second-opinion.svg</div><div class="import-origin">~/Code/Presence/clarity-ios/docs/brand/</div></div>
             <div class="import-companion"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg><code>imports/2026-12-22-logo-02-second-opinion.md</code></div>
@@ -1153,6 +1311,21 @@
   </div>
 </div>
 
+<div id="item-overlay" class="select-overlay" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="item-modal-title">Item</h2><button class="icon-btn" id="item-modal-close" aria-label="Close"><svg class="ico"><use href="#i-chev" style="transform:rotate(90deg)"/></svg></button></div>
+    <div class="modal-body" id="item-modal-body"></div>
+  </div>
+</div>
+
+<div id="confirm-overlay" class="select-overlay" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="confirm-title">Confirm</h2><button class="icon-btn" id="confirm-close" aria-label="Close"><svg class="ico"><use href="#i-chev" style="transform:rotate(90deg)"/></svg></button></div>
+    <div class="modal-body"><p class="confirm-msg" id="confirm-message"></p><label class="confirm-check" id="confirm-check-wrap" hidden><input type="checkbox" id="confirm-check"><span id="confirm-check-label"></span></label></div>
+    <div class="modal-actions"><button class="btn btn-soft btn-sm" id="confirm-cancel">Cancel</button><button class="btn btn-primary btn-sm" id="confirm-ok">Confirm</button></div>
+  </div>
+</div>
+
 <div class="proto-bar">
   <span class="proto-label">Prototype</span>
   <button data-proto="onboarding">Onboarding</button>
@@ -1171,8 +1344,60 @@
     toastEl.textContent = message;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
   }
+  function toastUndo(message, actionLabel = 'Undo', onAction) {
+    toastEl.innerHTML = `<span></span><button type="button">${actionLabel}</button>`;
+    toastEl.querySelector('span').textContent = message;
+    toastEl.querySelector('button').addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      toastEl.classList.remove('show');
+      onAction();
+    }, { once: true });
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 5000);
+  }
+
+  /* ---------- confirm & item modals ---------- */
+  const confirmOverlay = $('#confirm-overlay');
+  let confirmCallback = null;
+  function openConfirm({ title, message, confirmLabel = 'Delete', checkLabel = null, onConfirm }) {
+    $('#confirm-title').textContent = title;
+    $('#confirm-message').textContent = message;
+    $('#confirm-ok').textContent = confirmLabel;
+    const wrap = $('#confirm-check-wrap');
+    const check = $('#confirm-check');
+    if (checkLabel) {
+      wrap.hidden = false;
+      $('#confirm-check-label').textContent = checkLabel;
+      check.checked = false;
+    } else {
+      wrap.hidden = true;
+    }
+    confirmCallback = onConfirm;
+    confirmOverlay.hidden = false;
+  }
+  function closeConfirm() { confirmOverlay.hidden = true; confirmCallback = null; }
+  $('#confirm-close').addEventListener('click', closeConfirm);
+  $('#confirm-cancel').addEventListener('click', closeConfirm);
+  confirmOverlay.addEventListener('click', e => { if (e.target === confirmOverlay) closeConfirm(); });
+  $('#confirm-ok').addEventListener('click', () => {
+    const cb = confirmCallback;
+    const checked = $('#confirm-check').checked;
+    closeConfirm();
+    if (cb) cb(checked);
+  });
+
+  const itemOverlay = $('#item-overlay');
+  function openItemModal({ title, meta, bodyHtml, toolbarHtml }) {
+    $('#item-modal-title').textContent = title;
+    $('#item-modal-body').innerHTML = `${toolbarHtml || ''}${meta ? `<p style="margin:0 0 12px;font-size:11.5px;color:var(--faint)">${meta}</p>` : ''}${bodyHtml}`;
+    itemOverlay.hidden = false;
+  }
+  function closeItemModal() { itemOverlay.hidden = true; }
+  $('#item-modal-close').addEventListener('click', closeItemModal);
+  itemOverlay.addEventListener('click', e => { if (e.target === itemOverlay) closeItemModal(); });
 
   /* ---------- onboarding ---------- */
   let countdownTimers = [];
@@ -1300,34 +1525,38 @@
   let noteFilter = 'all';
   let selectedNoteId = notes[0].id;
   let editingNoteId = null;
+  let noteStarOnly = false;
 
   function renderNotes() {
     const list = $('#note-list');
     const detail = $('#note-detail');
     if (!list || !detail) return;
-    const visible = notes.filter(n => noteFilter === 'all' || n.kind === noteFilter);
+    const visible = notes.filter(n => (noteFilter === 'all' || n.kind === noteFilter) && (!noteStarOnly || n.favorite));
     if (!visible.some(n => n.id === selectedNoteId) && visible.length) selectedNoteId = visible[0].id;
     list.innerHTML = visible.map(n => `
       <button class="note-row ${n.id === selectedNoteId ? 'active' : ''}" data-note-id="${n.id}">
         <div class="note-row-main">
           <div class="note-row-title">${n.title}</div>
           <div class="note-row-excerpt">${n.excerpt}</div>
-          <div class="note-row-meta"><span class="chip ${n.chip}">${n.kindLabel}</span><span>${n.updated}</span></div>
+          <div class="note-row-meta"><span class="chip ${n.chip}">${n.kindLabel}</span><span>${n.updated}</span>${n.kind === 'plan' ? '<span class="chip chip-muted">Read-only</span>' : ''}</div>
         </div>
         ${n.favorite ? '<span class="note-row-star">★</span>' : ''}
-      </button>`).join('');
+      </button>`).join('') || '<div style="padding:26px 14px;font-size:12px;color:var(--muted);text-align:center">No notes match this filter.</div>';
     $$('.note-row', list).forEach(row => row.addEventListener('click', () => {
       selectedNoteId = row.dataset.noteId;
+      editingNoteId = null;
       renderNotes();
     }));
     const note = notes.find(n => n.id === selectedNoteId) || visible[0] || notes[0];
     if (!note) { detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">Nothing here yet</div>'; return; }
+    const editable = note.kind !== 'plan';
     const editing = editingNoteId === note.id;
     detail.innerHTML = `
       <div class="note-toolbar" role="toolbar" aria-label="Note actions">
         <div class="note-toolbar-group">
-          <button class="note-tool-btn ${editing ? 'primary' : ''}" id="note-edit-btn"><svg class="ico"><use href="${editing ? '#i-check' : '#i-edit'}"/></svg><span>${editing ? 'Save' : 'Edit'}</span></button>
-          <span class="note-toolbar-sep"></span>
+          ${editable
+            ? `<button class="note-tool-btn ${editing ? 'primary' : ''}" id="note-edit-btn"><svg class="ico"><use href="${editing ? '#i-check' : '#i-edit'}"/></svg><span>${editing ? 'Save' : 'Edit'}</span></button><span class="note-toolbar-sep"></span>`
+            : `<span class="note-tool-btn is-readonly" title="Plan snapshots are synced from Claude Code / Cursor and stay read-only"><svg class="ico"><use href="#i-lock"/></svg><span>Read-only snapshot</span></span><span class="note-toolbar-sep"></span>`}
           <button class="note-tool-btn ${note.favorite ? 'is-active' : ''}" id="note-star-btn"><svg class="ico"><use href="#i-star"/></svg><span>${note.favorite ? 'Starred' : 'Star'}</span></button>
           <button class="note-tool-btn" id="note-copy-path"><svg class="ico"><use href="#i-copy"/></svg><span>Copy path</span></button>
         </div>
@@ -1336,7 +1565,7 @@
         </div>
       </div>
       <div class="detail-top">
-        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${editing ? '<span class="chip chip-muted">Editing</span>' : ''}</div>
+        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${editing ? '<span class="chip chip-muted">Editing</span>' : ''}${!editable ? '<span class="chip chip-muted">Read-only</span>' : ''}</div>
       </div>
       <h2 class="detail-title">${note.title}</h2>
       <div class="detail-meta"><span>Updated ${note.updated}</span><span class="dot"></span><span>${note.source}</span><span class="dot"></span><span>Plain Markdown</span></div>
@@ -1350,7 +1579,8 @@
       body.style.borderRadius = '4px';
       body.focus();
     }
-    $('#note-edit-btn').addEventListener('click', () => {
+    const editBtn = $('#note-edit-btn');
+    if (editBtn) editBtn.addEventListener('click', () => {
       if (editing) {
         const body = $('#note-body');
         if (body) note.body = body.innerHTML;
@@ -1372,7 +1602,30 @@
       toast('Relative path copied');
     });
     $('#note-delete-btn').addEventListener('click', () => {
-      toast('Moved to Recently Deleted · Undo available in toast');
+      if (!editable) {
+        openConfirm({
+          title: 'Delete plan snapshot?',
+          message: 'This plan snapshot will be removed from Notes. The original plan file in your editor folder can be kept or deleted together.',
+          confirmLabel: 'Delete plan',
+          checkLabel: 'Also delete original plan file in ~/.claude/plans',
+          onConfirm: (alsoSource) => {
+            notes.splice(notes.indexOf(note), 1);
+            renderNotes();
+            toast(alsoSource ? 'Plan snapshot and original file deleted' : 'Plan snapshot deleted · original file kept');
+          }
+        });
+      } else {
+        const index = notes.indexOf(note);
+        notes.splice(index, 1);
+        selectedNoteId = notes[Math.min(index, notes.length - 1)]?.id || null;
+        renderNotes();
+        toastUndo('Note moved to Recently Deleted', 'Undo', () => {
+          notes.splice(index, 0, note);
+          selectedNoteId = note.id;
+          renderNotes();
+          toast('Note restored');
+        });
+      }
     });
   }
   $$('[data-note-filter]').forEach(btn => btn.addEventListener('click', () => {
@@ -1380,40 +1633,324 @@
     $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b === btn));
     renderNotes();
   }));
-  function createNewNote() {
+  $('#note-star-filter').addEventListener('click', () => {
+    noteStarOnly = !noteStarOnly;
+    $('#note-star-filter').classList.toggle('active', noteStarOnly);
+    renderNotes();
+  });
+  function createNewNote(kind = 'scratch') {
     const id = 'n' + (notes.length + 1);
+    const isManual = kind === 'manual';
     notes.unshift({
-      id, kind: 'scratch', kindLabel: 'Scratch', chip: 'chip-scratch', favorite: false,
+      id, kind, kindLabel: isManual ? 'Manual' : 'Scratch', chip: isManual ? 'chip-note' : 'chip-scratch', favorite: false,
       title: 'Untitled Note',
-      excerpt: 'A fresh quick note — start writing…',
-      updated: 'Just now', source: 'Scratch', origin: `notes/scratch/${new Date().toISOString().slice(0,10)}-untitled.md`,
-      body: `<h2>Untitled Note</h2><p>Write down what's on your mind. It saves as a scratch note first; promote it to a manual when it's ready.</p>`
+      excerpt: isManual ? 'A fresh document — start writing…' : 'A fresh quick note — start writing…',
+      updated: 'Just now', source: isManual ? 'Manual' : 'Scratch',
+      origin: isManual ? 'notes/manual/untitled-note.md' : `notes/scratch/${new Date().toISOString().slice(0,10)}-untitled.md`,
+      body: `<h2>Untitled Note</h2><p>${isManual ? 'Write a long-form note. It will be saved as a manual document.' : 'Write down what\'s on your mind. It saves as a scratch note first; promote it to a manual when it\'s ready.'}</p>`
     });
     noteFilter = 'all';
+    noteStarOnly = false;
+    $('#note-star-filter').classList.remove('active');
     $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b.dataset.noteFilter === 'all'));
     selectedNoteId = id;
+    editingNoteId = id;
     goPage('notes');
-    toast('New Note created (prototype)');
+    toast(isManual ? 'New Note created · editing' : 'Quick note created · editing');
   }
-  $('#top-new-note').addEventListener('click', createNewNote);
+  $('#top-new-note').addEventListener('click', () => createNewNote('scratch'));
   const newNoteBtn = $('#new-note-btn');
-  if (newNoteBtn) newNoteBtn.addEventListener('click', createNewNote);
+  if (newNoteBtn) newNoteBtn.addEventListener('click', () => createNewNote('manual'));
 
-  /* ---------- conversation & clip filters ---------- */
-  $$('[data-conv-filter]').forEach(btn => btn.addEventListener('click', () => {
-    const f = btn.dataset.convFilter;
-    $$('[data-conv-filter]').forEach(b => b.classList.toggle('active', b === btn));
+  /* ---------- conversations ---------- */
+  let convTool = 'all';
+  let convStarOnly = false;
+  function applyConvFilters() {
     $$('#conv-grid [data-conv-tool]').forEach(card => {
-      card.hidden = f !== 'all' && card.dataset.convTool !== f;
+      const fav = card.dataset.favorite === 'true';
+      card.hidden = !((convTool === 'all' || card.dataset.convTool === convTool) && (!convStarOnly || fav));
     });
+  }
+  $$('[data-conv-filter]').forEach(btn => btn.addEventListener('click', () => {
+    convTool = btn.dataset.convFilter;
+    $$('[data-conv-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    applyConvFilters();
   }));
-  $$('[data-clip-filter]').forEach(btn => btn.addEventListener('click', () => {
-    const f = btn.dataset.clipFilter;
-    $$('[data-clip-filter]').forEach(b => b.classList.toggle('active', b === btn));
+  const convStarFilter = $('#conv-star-filter');
+  if (convStarFilter) convStarFilter.addEventListener('click', () => {
+    convStarOnly = !convStarOnly;
+    convStarFilter.classList.toggle('active', convStarOnly);
+    applyConvFilters();
+  });
+  function setStarButton(button, active, onLabel = 'Starred', offLabel = 'Star') {
+    if (!button) return;
+    button.classList.toggle('is-active', active);
+    button.innerHTML = `<svg class="ico"><use href="#i-star"/></svg>${active ? onLabel : offLabel}`;
+  }
+  function updateConvStar(card, fav) {
+    card.dataset.favorite = String(fav);
+    $$('[data-conv-action="star"]', card).forEach(b => setStarButton(b, fav));
+  }
+  function handleConvAction(action, card, button) {
+    if (action === 'star') {
+      const next = card.dataset.favorite !== 'true';
+      updateConvStar(card, next);
+      if (itemOverlay && itemOverlay.dataset.itemId === card.dataset.convId) {
+        const modalStar = itemOverlay.querySelector('[data-modal-action="star"]');
+        setStarButton(modalStar, next);
+      }
+      applyConvFilters();
+      toast(next ? 'Starred conversation' : 'Removed from favorites');
+    } else if (action === 'copy-path') {
+      navigator.clipboard?.writeText(card.dataset.path || '').catch(() => {});
+      toast('Relative path copied');
+    } else if (action === 'delete') {
+      openConfirm({
+        title: 'Delete conversation?',
+        message: 'This archived conversation will be moved to Recently Deleted. Conversations are read-only; deleting uses the new 2.0 delete command with undo.',
+        confirmLabel: 'Delete conversation',
+        onConfirm: () => {
+          const parent = card.parentNode;
+          const next = card.nextSibling;
+          card.remove();
+          closeItemModal();
+          toastUndo('Conversation moved to Recently Deleted', 'Undo', () => {
+            parent.insertBefore(card, next);
+            toast('Conversation restored');
+          });
+        }
+      });
+    }
+  }
+  function openConversationModal(card) {
+    const fav = card.dataset.favorite === 'true';
+    const toolbar = `<div class="modal-toolbar">
+      <button class="card-action ${fav ? 'is-active' : ''}" data-modal-action="star"><svg class="ico"><use href="#i-star"/></svg>${fav ? 'Starred' : 'Star'}</button>
+      <button class="card-action" data-modal-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+      <button class="card-action danger push" data-modal-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+    </div>`;
+    const body = `<div class="modal-transcript">
+      <div class="msg"><b>User</b>How should login and memory-library setup fit together for a first-time user?</div>
+      <div class="msg"><b>Assistant</b>Make sign-in the setup step. Once the user approves a device code, discover or create the private repository, attach it to the local folder, and continue automatically.</div>
+      <div class="msg"><b>User</b>What about users who already have a repository under an older name?</div>
+      <div class="msg"><b>Assistant</b>If there is exactly one private repository containing “gitmemo”, reuse it instead of creating another one. Keep manual SSH setup as an advanced fallback.</div>
+    </div>`;
+    openItemModal({ title: card.dataset.title, meta: `${card.dataset.date} · ${card.dataset.messages} messages · ${card.dataset.model} · Read-only`, bodyHtml: body, toolbarHtml: toolbar });
+    itemOverlay.dataset.itemId = card.dataset.convId;
+    $$('[data-modal-action]', itemOverlay).forEach(btn => btn.addEventListener('click', () => handleConvAction(btn.dataset.modalAction, card, btn)));
+  }
+  $('#conv-grid').addEventListener('click', e => {
+    const card = e.target.closest('.conv-card');
+    if (!card) return;
+    const actionBtn = e.target.closest('[data-conv-action]');
+    if (actionBtn) { e.stopPropagation(); handleConvAction(actionBtn.dataset.convAction, card, actionBtn); return; }
+    openConversationModal(card);
+  });
+
+  /* ---------- clips ---------- */
+  let clipType = 'all';
+  let clipStarOnly = false;
+  let clipSelecting = false;
+  let pendingClipScreenshots = 2;
+  const selectedClipIds = new Set();
+  function applyClipFilters() {
     $$('#clip-grid [data-clip-kind]').forEach(card => {
-      card.hidden = f !== 'all' && card.dataset.clipKind !== f;
+      const fav = card.dataset.favorite === 'true';
+      card.hidden = !((clipType === 'all' || card.dataset.clipKind === clipType) && (!clipStarOnly || fav));
     });
+  }
+  $$('[data-clip-filter]').forEach(btn => btn.addEventListener('click', () => {
+    clipType = btn.dataset.clipFilter;
+    $$('[data-clip-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    applyClipFilters();
   }));
+  const clipStarFilter = $('#clip-star-filter');
+  if (clipStarFilter) clipStarFilter.addEventListener('click', () => {
+    clipStarOnly = !clipStarOnly;
+    clipStarFilter.classList.toggle('active', clipStarOnly);
+    applyClipFilters();
+  });
+  function updateClipBatchBar() {
+    const bar = $('#clip-batch-bar');
+    const count = selectedClipIds.size;
+    $('#clip-batch-count').textContent = `${count} selected`;
+    bar.hidden = !clipSelecting;
+  }
+  function setClipSelecting(on) {
+    clipSelecting = on;
+    const grid = $('#clip-grid');
+    grid.dataset.selecting = on ? 'true' : 'false';
+    if (!on) {
+      selectedClipIds.clear();
+      $$('.clip-card', grid).forEach(card => card.dataset.selected = 'false');
+    }
+    const btn = $('#clip-select-btn');
+    if (btn) btn.classList.toggle('primary', on);
+    updateClipBatchBar();
+  }
+  $('#clip-select-btn')?.addEventListener('click', () => setClipSelecting(!clipSelecting));
+  $('#clip-batch-cancel')?.addEventListener('click', () => setClipSelecting(false));
+  function updatePendingUI() {
+    const btn = $('#sync-pending-btn');
+    if (!btn) return;
+    btn.innerHTML = `<svg class="ico"><use href="#i-refresh"/></svg>Sync pending (${pendingClipScreenshots})`;
+    btn.disabled = pendingClipScreenshots <= 0;
+  }
+  function syncClipCard(card) {
+    if (!card || card.dataset.clipKind !== 'image') return false;
+    const syncBtn = card.querySelector('[data-clip-action="sync"]');
+    if (!syncBtn || syncBtn.disabled) return false;
+    syncBtn.disabled = true;
+    syncBtn.innerHTML = '<svg class="ico"><use href="#i-check"/></svg>Synced';
+    const chip = card.querySelector('[data-sync-chip]');
+    if (chip) { chip.textContent = 'Synced'; chip.className = 'chip chip-local'; }
+    const note = card.querySelector('[data-sync-note]');
+    if (note) note.textContent = 'Committed to Git';
+    const badge = card.querySelector('.clip-img-badge');
+    if (badge) badge.textContent = 'PNG · Synced';
+    pendingClipScreenshots = Math.max(0, pendingClipScreenshots - 1);
+    updatePendingUI();
+    return true;
+  }
+  function handleClipAction(action, card, button) {
+    if (action === 'star') {
+      const next = card.dataset.favorite !== 'true';
+      card.dataset.favorite = String(next);
+      setStarButton(button, next);
+      applyClipFilters();
+      toast(next ? 'Starred clip · excluded from auto cleanup' : 'Removed from favorites');
+    } else if (action === 'copy') {
+      navigator.clipboard?.writeText(card.querySelector('.clip-text')?.textContent || '[screenshot]').catch(() => {});
+      toast('Clip content copied');
+    } else if (action === 'path') {
+      toast('Relative path copied');
+    } else if (action === 'sync') {
+      if (syncClipCard(card)) toast('Screenshot synced · committed to Git');
+    } else if (action === 'delete') {
+      const parent = card.parentNode;
+      const next = card.nextSibling;
+      card.remove();
+      selectedClipIds.delete(card.dataset.cardId);
+      updateClipBatchBar();
+      toastUndo(card.dataset.clipKind === 'image' ? 'Screenshot moved to Recently Deleted' : 'Clip moved to Recently Deleted', 'Undo', () => {
+        parent.insertBefore(card, next);
+        toast('Clip restored');
+      });
+    }
+  }
+  $('#clip-grid')?.addEventListener('click', e => {
+    const card = e.target.closest('.clip-card');
+    if (!card) return;
+    if (e.target.closest('.clip-select')) {
+      const id = card.dataset.cardId;
+      if (selectedClipIds.has(id)) { selectedClipIds.delete(id); card.dataset.selected = 'false'; }
+      else { selectedClipIds.add(id); card.dataset.selected = 'true'; }
+      updateClipBatchBar();
+      return;
+    }
+    const actionBtn = e.target.closest('[data-clip-action]');
+    if (actionBtn) { e.stopPropagation(); handleClipAction(actionBtn.dataset.clipAction, card, actionBtn); return; }
+    if (clipSelecting) {
+      const id = card.dataset.cardId;
+      if (selectedClipIds.has(id)) { selectedClipIds.delete(id); card.dataset.selected = 'false'; }
+      else { selectedClipIds.add(id); card.dataset.selected = 'true'; }
+      updateClipBatchBar();
+    }
+  });
+  $('#clip-batch-delete')?.addEventListener('click', () => {
+    const count = selectedClipIds.size;
+    if (!count) { toast('Select clips first'); return; }
+    openConfirm({
+      title: `Delete ${count} selected clip${count > 1 ? 's' : ''}?`,
+      message: 'Batch deletion removes the selected clips immediately. Unlike single-clip delete, batch delete has no undo.',
+      confirmLabel: `Delete ${count}`,
+      onConfirm: () => {
+        $$('#clip-grid .clip-card').forEach(card => {
+          if (selectedClipIds.has(card.dataset.cardId)) card.remove();
+        });
+        setClipSelecting(false);
+        toast(`Deleted ${count} clips`);
+      }
+    });
+  });
+  $('#clip-batch-sync')?.addEventListener('click', () => {
+    let count = 0;
+    $$('#clip-grid .clip-card').forEach(card => {
+      if (selectedClipIds.has(card.dataset.cardId) && syncClipCard(card)) count += 1;
+    });
+    if (count) toast(`Synced ${count} screenshot${count > 1 ? 's' : ''} to Git`);
+    else toast('No pending screenshots in selection');
+  });
+  $('#sync-pending-btn')?.addEventListener('click', () => {
+    let count = 0;
+    $$('#clip-grid .clip-card').forEach(card => { if (syncClipCard(card)) count += 1; });
+    if (count) toast(`Synced ${count} screenshots · committed to Git`);
+    else toast('All screenshots are already synced');
+  });
+  $('#cleanup-now-btn')?.addEventListener('click', () => {
+    toast('Cleanup complete · 0 expired text clips · starred clips protected');
+  });
+  updatePendingUI();
+
+  /* ---------- imports ---------- */
+  let importStarOnly = false;
+  function applyImportFilters() {
+    $$('.import-row').forEach(row => {
+      row.hidden = importStarOnly && row.dataset.favorite !== 'true';
+    });
+  }
+  $$('[data-import-filter]').forEach(btn => btn.addEventListener('click', () => {
+    importStarOnly = btn.dataset.importFilter === 'starred';
+    $$('[data-import-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    applyImportFilters();
+  }));
+  function handleImportAction(action, row, button) {
+    if (action === 'star') {
+      const next = row.dataset.favorite !== 'true';
+      row.dataset.favorite = String(next);
+      setStarButton(button, next);
+      const modalStar = itemOverlay.querySelector('[data-modal-action="star"]');
+      if (!itemOverlay.hidden && modalStar) setStarButton(modalStar, next);
+      applyImportFilters();
+      toast(next ? 'Starred import' : 'Removed from favorites');
+    } else if (action === 'copy-path') {
+      navigator.clipboard?.writeText(row.dataset.importPath || '').catch(() => {});
+      toast('Relative path copied');
+    } else if (action === 'delete') {
+      openConfirm({
+        title: 'Delete import?',
+        message: 'This removes both the imported file and its companion .md note. Import delete uses the new 2.0 delete command with undo.',
+        confirmLabel: 'Delete import',
+        onConfirm: () => {
+          const parent = row.parentNode;
+          const next = row.nextSibling;
+          row.remove();
+          closeItemModal();
+          toastUndo('Import moved to Recently Deleted', 'Undo', () => {
+            parent.insertBefore(row, next);
+            toast('Import restored');
+          });
+        }
+      });
+    }
+  }
+  function openImportModal(row) {
+    const fav = row.dataset.favorite === 'true';
+    const toolbar = `<div class="modal-toolbar">
+      <button class="card-action ${fav ? 'is-active' : ''}" data-modal-action="star"><svg class="ico"><use href="#i-star"/></svg>${fav ? 'Starred' : 'Star'}</button>
+      <button class="card-action" data-modal-action="copy-path"><svg class="ico"><use href="#i-copy"/></svg>Copy path</button>
+      <button class="card-action danger push" data-modal-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
+    </div>`;
+    const body = `<div class="modal-transcript">
+      <p style="margin:0 0 10px"><b>File:</b> original imported file stays alongside its companion note under <code>imports/</code>.</p>
+      <p style="margin:0 0 10px"><b>Companion note:</b> searchable Markdown record created on import.</p>
+      <p style="margin:0"><b>Actions:</b> read-only preview; star, copy path, or delete both files together (with undo in 2.0).</p>
+    </div>`;
+    openItemModal({ title: row.dataset.importTitle, meta: row.dataset.importMeta, bodyHtml: body, toolbarHtml: toolbar });
+    itemOverlay.dataset.itemId = row.dataset.importPath;
+    $$('[data-modal-action]', itemOverlay).forEach(btn => btn.addEventListener('click', () => handleImportAction(btn.dataset.modalAction, row, btn)));
+  }
+  $$('.import-row').forEach(row => row.addEventListener('click', () => openImportModal(row)));
 
   /* ---------- vault ---------- */
   const vaultLocked = $('#vault-locked');
@@ -1486,7 +2023,11 @@
   searchInput.addEventListener('input', () => renderSearch(searchInput.value));
   document.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchOverlay.hidden ? openSearch() : closeSearch(); }
-    if (e.key === 'Escape' && !searchOverlay.hidden) closeSearch();
+    if (e.key === 'Escape') {
+      if (!searchOverlay.hidden) closeSearch();
+      if (!itemOverlay.hidden) closeItemModal();
+      if (!confirmOverlay.hidden) closeConfirm();
+    }
   });
 
   /* ---------- prototype bar ---------- */
