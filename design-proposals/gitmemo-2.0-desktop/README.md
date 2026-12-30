@@ -8,12 +8,14 @@ The prototype renders as a fixed 1440 × 900 desktop window and scales to fit an
 
 This revision follows `docs/2.0-functional-inventory.md` and `docs/2.0-interface-requirements.md` (including the confirmed decisions):
 
-- Note: unified Manual / Scratch / Plan / Imported; per-note toolbar with Edit/Save (manual, scratch, import), Read-only snapshot badge for Plan; Star, Copy path, Delete (undo/confirm; plan has "also delete original" option); Starred filter; page has the single primary New Note action.
-- Conversations: independent read-only type; per-card toolbar Star / Copy path / Delete; detail modal with toolbar; Starred filter; Capture now.
-- Clips: per-card toolbar Star / Copy / Path / Sync / Delete; single delete undo toast; Select mode with batch delete and batch screenshot sync; Sync pending; Clean up now; Starred filter; auto-cleanup rules banner.
-- Imports: independent type; Starred filter; detail modal with Star / Copy path / Delete toolbar; import size limit.
-- Editor config, Local files, Vault, Settings, Overview, Onboarding, global search: retained from the previous visual pass and aligned with the provisional spec where applicable.
-- No unimplemented actions are shown as available (e.g. Clip/Conversation/ConfigSnapshot have no Edit; Vault has no manual add/edit; ConfigSnapshot has no Delete).
+- Note: unified Manual / Scratch / Plan / Imported; full document detail toolbar matching the reference — Refresh, Favorite, Edit, Delete, More menu (Reveal in Finder, Copy full path on this device, Export PDF); editing state with split preview toggle, Cancel, Save, and Markdown formatting toolbar; Plan read-only; Starred filter; page has the single primary New Note action.
+- Conversations: editable read-only-on-mobile detail modal with full toolbar (Refresh, Favorite, Edit/Save/Cancel, Split preview, Delete, More — no Export PDF); per-card toolbar; Starred filter; Capture now.
+- Clips: feed/masonry layout so text cards never leave blank space; image cards are image-only with status overlays at top/bottom and hover overlay actions (Star, Sync, Copy, Path, Delete); text cards keep visible per-card actions; detail modal with full toolbar & editing; Select mode adds Save as note + batch delete + batch screenshot sync; Sync pending; Clean up now; top More menu (Image Cleanup, Save current clipboard, Start/Stop watching).
+- Imports: independent type; Starred filter; detail modal with full toolbar (Refresh, Favorite, Edit/Preview toggle, Split, Delete, More with Export PDF); import size limit.
+- Editor config: snapshots open with read-only detail toolbar (Refresh, Favorite, More); Local files: external/editor rows open detail modal with edit/split/delete/more and page toolbar actions.
+- Favorites: standalone cross-type view with detail toolbar (edit when applicable, split preview, More/Export PDF, favorite remove).
+- Settings: appearance, language, large file cleanup, sync logs, full 11-shortcut cloud, updates/about; Overview, Onboarding, global search retained.
+- No unimplemented actions are shown as available (e.g. ConfigSnapshot has no Edit/Delete; Vault has no manual add/edit).
 
 Use the `Prototype` pill at the bottom to switch between Onboarding and Library. Direct links via query params:
 
