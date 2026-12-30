@@ -294,6 +294,17 @@
   .note-row-meta{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--faint)}
   .note-row-star{color:var(--gold);flex:0 0 auto;margin-top:2px}
   .note-detail{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:28px 32px 30px;min-height:600px}
+  .note-toolbar{position:sticky;top:56px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-12px -14px 18px;padding:8px 10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(18,60,58,.05)}
+  .note-toolbar-group{display:flex;align-items:center;gap:4px;min-width:0}
+  .note-toolbar-sep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:0 0 auto}
+  .note-tool-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:9px;font-family:var(--sans);font-size:11.5px;font-weight:650;color:var(--muted);line-height:1;white-space:nowrap;transition:background .15s,color .15s}
+  .note-tool-btn svg{width:14px;height:14px}
+  .note-tool-btn:hover{background:var(--cream);color:var(--forest)}
+  .note-tool-btn.is-active{color:#8A641F;background:var(--gold-tint)}
+  .note-tool-btn.is-active svg{fill:var(--gold);stroke:var(--gold)}
+  .note-tool-btn.danger:hover{color:var(--red);background:rgba(185,74,56,.08)}
+  .note-tool-btn.primary{background:var(--forest);color:var(--cream)}
+  .note-tool-btn.primary:hover{background:var(--forest-2);color:var(--cream)}
   .detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
   .detail-chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .detail-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -482,6 +493,8 @@
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
 </svg>
 
 <div id="stage">
@@ -1265,9 +1278,9 @@
     {
       id: 'n4', kind: 'import', kindLabel: 'Imported', chip: 'chip-import', favorite: false,
       title: 'Clarity brand board notes',
-      excerpt: 'Forest / Cream / Coral palette, Georgia serif headings, and rounded cards.',
+      excerpt: 'Forest / Cream / Coral palette, unified sans-serif type, and rounded cards.',
       updated: 'Yesterday 17:31', source: 'Imported Markdown', origin: 'notes/import/clarity-brand-board.md',
-      body: `<h2>Visual language</h2><p>Primary forest <code>#123C3A</code>, cream background <code>#F6F1E7</code>, coral accent <code>#E76F51</code>. Large headings use Georgia serif, small labels use tracked uppercase, and cards use 20–28px radii.</p><blockquote>Quiet, editorial, trustworthy.</blockquote><h2>Relation to GitMemo</h2><p>This mood fits a “personal memory library”: not a cold developer tool, but a personal reading room you can stay in, browse, and tidy.</p>`
+      body: `<h2>Visual language</h2><p>Primary forest <code>#123C3A</code>, cream background <code>#F6F1E7</code>, coral accent <code>#E76F51</code>. Headings use a single sans-serif family, small labels use tracked uppercase, and cards use 20–28px radii.</p><blockquote>Quiet, editorial, trustworthy.</blockquote><h2>Relation to GitMemo</h2><p>This mood fits a “personal memory library”: not a cold developer tool, but a personal reading room you can stay in, browse, and tidy.</p>`
     },
     {
       id: 'n5', kind: 'manual', kindLabel: 'Manual', chip: 'chip-note', favorite: false,
@@ -1286,6 +1299,7 @@
   ];
   let noteFilter = 'all';
   let selectedNoteId = notes[0].id;
+  let editingNoteId = null;
 
   function renderNotes() {
     const list = $('#note-list');
@@ -1308,19 +1322,46 @@
     }));
     const note = notes.find(n => n.id === selectedNoteId) || visible[0] || notes[0];
     if (!note) { detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">Nothing here yet</div>'; return; }
+    const editing = editingNoteId === note.id;
     detail.innerHTML = `
-      <div class="detail-top">
-        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}</div>
-        <div class="detail-actions">
-          <button class="icon-btn" id="note-star-btn" title="Star">${note.favorite ? '<svg class="ico" style="color:var(--gold);fill:var(--gold)"><use href="#i-star"/></svg>' : '<svg class="ico"><use href="#i-star"/></svg>'}</button>
-          <button class="icon-btn" id="note-copy-path" title="Copy path"><svg class="ico"><use href="#i-copy"/></svg></button>
+      <div class="note-toolbar" role="toolbar" aria-label="Note actions">
+        <div class="note-toolbar-group">
+          <button class="note-tool-btn ${editing ? 'primary' : ''}" id="note-edit-btn"><svg class="ico"><use href="${editing ? '#i-check' : '#i-edit'}"/></svg><span>${editing ? 'Save' : 'Edit'}</span></button>
+          <span class="note-toolbar-sep"></span>
+          <button class="note-tool-btn ${note.favorite ? 'is-active' : ''}" id="note-star-btn"><svg class="ico"><use href="#i-star"/></svg><span>${note.favorite ? 'Starred' : 'Star'}</span></button>
+          <button class="note-tool-btn" id="note-copy-path"><svg class="ico"><use href="#i-copy"/></svg><span>Copy path</span></button>
         </div>
+        <div class="note-toolbar-group">
+          <button class="note-tool-btn danger" id="note-delete-btn"><svg class="ico"><use href="#i-trash"/></svg><span>Delete</span></button>
+        </div>
+      </div>
+      <div class="detail-top">
+        <div class="detail-chips"><span class="chip ${note.chip}">${note.kindLabel}</span>${note.favorite ? '<span class="chip chip-fav">★ Starred</span>' : ''}${editing ? '<span class="chip chip-muted">Editing</span>' : ''}</div>
       </div>
       <h2 class="detail-title">${note.title}</h2>
       <div class="detail-meta"><span>Updated ${note.updated}</span><span class="dot"></span><span>${note.source}</span><span class="dot"></span><span>Plain Markdown</span></div>
       <div class="detail-provenance"><svg class="ico" style="width:14px;height:14px"><use href="#i-note"/></svg><code>${note.origin}</code></div>
       <div class="detail-rule"></div>
-      <div class="detail-body">${note.body}</div>`;
+      <div class="detail-body" id="note-body" ${editing ? 'contenteditable="true" spellcheck="false"' : ''}>${note.body}</div>`;
+    if (editing) {
+      const body = $('#note-body');
+      body.style.outline = '2px dashed var(--line-strong)';
+      body.style.outlineOffset = '10px';
+      body.style.borderRadius = '4px';
+      body.focus();
+    }
+    $('#note-edit-btn').addEventListener('click', () => {
+      if (editing) {
+        const body = $('#note-body');
+        if (body) note.body = body.innerHTML;
+        note.updated = 'Just now';
+        editingNoteId = null;
+        toast('Note saved · committed to Git');
+      } else {
+        editingNoteId = note.id;
+      }
+      renderNotes();
+    });
     $('#note-star-btn').addEventListener('click', () => {
       note.favorite = !note.favorite;
       toast(note.favorite ? 'Starred — excluded from auto cleanup' : 'Removed from favorites');
@@ -1329,6 +1370,9 @@
     $('#note-copy-path').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(note.origin); } catch (_) {}
       toast('Relative path copied');
+    });
+    $('#note-delete-btn').addEventListener('click', () => {
+      toast('Moved to Recently Deleted · Undo available in toast');
     });
   }
   $$('[data-note-filter]').forEach(btn => btn.addEventListener('click', () => {
