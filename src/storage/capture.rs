@@ -707,7 +707,7 @@ pub fn run_capture(
     project_filter: Option<&str>,
     dry_run: bool,
 ) -> Result<CaptureResult> {
-    let state_path = sync_dir.join(".metadata").join("capture_state.json");
+    let state_path = crate::storage::files::metadata_dir(sync_dir).join("capture_state.json");
     let mut state = CaptureState::load(&state_path);
 
     let history_path = dirs::home_dir()

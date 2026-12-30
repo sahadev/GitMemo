@@ -127,11 +127,11 @@ impl Drop for IndexWriteLockGuard {
 }
 
 pub fn index_db_path(sync_dir: &Path) -> PathBuf {
-    sync_dir.join(".metadata").join("index.db")
+    crate::storage::files::metadata_dir(sync_dir).join("index.db")
 }
 
 fn index_lock_path(sync_dir: &Path) -> PathBuf {
-    sync_dir.join(".metadata").join("index.lock")
+    crate::storage::files::metadata_dir(sync_dir).join("index.lock")
 }
 
 fn acquire_index_file_lock(lock_path: PathBuf) -> Result<IndexWriteLockGuard> {

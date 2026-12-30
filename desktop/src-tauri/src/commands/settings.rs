@@ -208,19 +208,8 @@ struct CliUpdateInfo {
     notes: Vec<String>,
 }
 
-#[cfg(desktop)]
 fn settings_path() -> std::path::PathBuf {
-    files::sync_dir().join(".metadata").join(SETTINGS_FILE)
-}
-
-#[cfg(not(desktop))]
-fn settings_path() -> std::path::PathBuf {
-    std::env::var("HOME")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir())
-        .join(".gitmemo")
-        .join(".metadata")
-        .join(SETTINGS_FILE)
+    files::state_dir().join(SETTINGS_FILE)
 }
 
 fn load_settings() -> DesktopSettings {

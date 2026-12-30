@@ -64,7 +64,9 @@ fn get_clipboard_status_sync() -> Result<ClipboardStatus, String> {
     let sync_dir = gitmemo_core::storage::files::sync_dir();
     let clips_dir = sync_dir.join("clips");
 
-    let count = match database::open_existing(&sync_dir.join(".metadata").join("index.db")) {
+    let count = match database::open_existing(
+        &gitmemo_core::storage::files::metadata_dir(&sync_dir).join("index.db"),
+    ) {
         Ok(conn) => database::count_documents_in_folder(&conn, "clips").unwrap_or(0),
         Err(_) => {
             if clips_dir.exists() {
@@ -157,7 +159,7 @@ fn remove_duplicate_clips(sync_dir: &std::path::Path, new_content: &str) -> Resu
     // Prefer the SQLite index for the recent-clip window; walking every clip on
     // every copy gets linearly slower as the history grows.
     let indexed: Option<Vec<std::path::PathBuf>> = (|| {
-        let db_path = sync_dir.join(".metadata").join("index.db");
+        let db_path = gitmemo_core::storage::files::metadata_dir(sync_dir).join("index.db");
         let conn = database::open_existing(&db_path).ok()?;
         if !database::index_is_ready(&conn).ok()? {
             return None;

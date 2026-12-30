@@ -53,8 +53,7 @@ fn anonymous_root_dir() -> Result<PathBuf, String> {
 }
 
 fn metadata_root_dir() -> Result<PathBuf, String> {
-    let home = home_dir().ok_or_else(|| "HOME/USERPROFILE not set".to_string())?;
-    Ok(home.join(".gitmemo").join(".metadata"))
+    Ok(gitmemo_core::storage::files::state_dir())
 }
 
 fn external_files_index_path() -> Result<PathBuf, String> {

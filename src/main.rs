@@ -10,8 +10,11 @@ pub(crate) use gitmemo_core::{inject, mcp, platform, services, storage, utils};
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    // Init i18n from config (except during init itself, where we ask the user)
-    if !matches!(cli.command, Commands::Init { .. }) {
+    // Init i18n from config (except for commands that must stay read-only/before config exists)
+    if !matches!(
+        cli.command,
+        Commands::Init { .. } | Commands::Doctor | Commands::Migrate { .. }
+    ) {
         utils::i18n::init_from_config();
     }
 
@@ -25,6 +28,8 @@ fn main() -> Result<()> {
             | Commands::McpServe
             | Commands::Capture { .. }
             | Commands::Auth { .. }
+            | Commands::Doctor
+            | Commands::Migrate { .. }
     ) && sync_dir.exists()
     {
         let _ = services::startup::run_startup(&sync_dir, StartupMode::Cli);
@@ -65,6 +70,10 @@ fn main() -> Result<()> {
             quiet,
         } => commands::cmd_capture(&sync_dir, project, dry_run, quiet)?,
         Commands::Auth { action } => commands::cmd_auth(action)?,
+        Commands::Doctor => commands::cmd_doctor(&sync_dir)?,
+        Commands::Migrate { dry_run, rollback } => {
+            commands::cmd_migrate(&sync_dir, dry_run, rollback)?
+        }
         Commands::Upgrade { check } => commands::cmd_upgrade(check)?,
     }
 

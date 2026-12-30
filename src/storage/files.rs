@@ -107,6 +107,116 @@ pub fn sync_dir() -> PathBuf {
         .join(".gitmemo")
 }
 
+/// Per-device application state directory (index, thumbnails, logs, settings, config).
+///
+/// `GITMEMO_STATE_DIR` overrides the location (useful for tests/packaging).
+pub fn app_state_dir() -> Option<PathBuf> {
+    if let Ok(dir) = std::env::var("GITMEMO_STATE_DIR") {
+        let dir = dir.trim();
+        if !dir.is_empty() {
+            return Some(PathBuf::from(dir));
+        }
+    }
+    dirs::data_local_dir()
+        .or_else(dirs::data_dir)
+        .map(|dir| dir.join("GitMemo"))
+}
+
+/// Device-local state directory for a content repository at `base`.
+///
+/// The canonical `~/.gitmemo` repository stores state in the OS app-data dir
+/// (1.5 layout). Custom/test repository paths keep the legacy `<base>/.metadata`
+/// layout so existing tooling and tests stay self-contained.
+pub fn metadata_dir(base: &Path) -> PathBuf {
+    let target = metadata_dir_target(base);
+    if base == sync_dir() && app_state_dir().is_some() {
+        migrate_legacy_metadata(base, &target);
+    }
+    target
+}
+
+/// State directory path without performing legacy migration (safe for dry-run / doctor).
+pub fn metadata_dir_target(base: &Path) -> PathBuf {
+    if base == sync_dir() {
+        if let Some(target) = app_state_dir() {
+            return target;
+        }
+    }
+    base.join(".metadata")
+}
+
+/// State directory for the canonical repository.
+pub fn state_dir() -> PathBuf {
+    metadata_dir(&sync_dir())
+}
+
+fn migrate_legacy_metadata(base: &Path, target: &Path) {
+    let legacy = base.join(".metadata");
+    if !legacy.is_dir() {
+        return;
+    }
+    let legacy_config = legacy.join("config.toml");
+    if legacy_config.exists() {
+        let backups = base.join(".backups");
+        if std::fs::create_dir_all(&backups).is_ok() {
+            let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+            let backup = backups.join(format!("config.toml.pre-1.5-{stamp}.bak"));
+            if !backup.exists() {
+                let _ = std::fs::copy(&legacy_config, backup);
+            }
+        }
+    }
+    if !target.exists() {
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if std::fs::rename(&legacy, target).is_ok() {
+            return;
+        }
+        if copy_dir_all(&legacy, target).is_ok() {
+            let _ = std::fs::remove_dir_all(&legacy);
+        }
+        return;
+    }
+    // Target already exists (e.g. partially initialized): copy only missing files.
+    copy_missing_entries(&legacy, target);
+}
+
+fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let dest = dst.join(entry.file_name());
+        if file_type.is_dir() {
+            copy_dir_all(&entry.path(), &dest)?;
+        } else if file_type.is_file() {
+            std::fs::copy(entry.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_missing_entries(src: &Path, dst: &Path) {
+    let Ok(entries) = std::fs::read_dir(src) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let dest = dst.join(entry.file_name());
+        if dest.exists() {
+            continue;
+        }
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
+            let _ = copy_dir_all(&entry.path(), &dest);
+        } else if file_type.is_file() {
+            let _ = std::fs::copy(entry.path(), dest);
+        }
+    }
+}
+
 /// Create the directory structure for the sync repo
 pub fn create_directory_structure(base: &Path) -> Result<()> {
     let dirs = [
@@ -114,12 +224,12 @@ pub fn create_directory_structure(base: &Path) -> Result<()> {
         "favorites/items",
         "notes/manual",
         "notes/scratch",
-        ".metadata",
     ];
 
     for dir in &dirs {
         std::fs::create_dir_all(base.join(dir))?;
     }
+    std::fs::create_dir_all(metadata_dir(base))?;
 
     // Create .gitignore
     std::fs::write(base.join(".gitignore"), ".metadata/\n.ssh/\n.backups/\n")?;

@@ -15,9 +15,7 @@ mod desktop {
     static GENERATED_SINCE_PRUNE: AtomicU64 = AtomicU64::new(0);
 
     fn cache_dir() -> PathBuf {
-        gitmemo_core::storage::files::sync_dir()
-            .join(".metadata")
-            .join(THUMBNAIL_CACHE_DIR)
+        gitmemo_core::storage::files::state_dir().join(THUMBNAIL_CACHE_DIR)
     }
 
     fn cache_key(file_path: &str, full_path: &Path, max_edge: u32) -> String {

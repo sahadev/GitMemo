@@ -33,7 +33,7 @@ pub fn normalize(rel: &str) -> String {
 }
 
 fn registry_path(repo_path: &Path) -> PathBuf {
-    repo_path.join(".metadata").join(REGISTRY_FILE)
+    crate::storage::files::metadata_dir(repo_path).join(REGISTRY_FILE)
 }
 
 /// Repo-relative paths currently waiting for a manual image sync.
@@ -99,7 +99,7 @@ struct RegistryGuard {
 /// background commits can interleave read-modify-write cycles and silently drop
 /// entries, which is what let images slip into git unnoticed.
 fn acquire_registry_lock(repo_path: &Path) -> Option<RegistryGuard> {
-    let path = repo_path.join(".metadata").join(REGISTRY_LOCK_FILE);
+    let path = crate::storage::files::metadata_dir(repo_path).join(REGISTRY_LOCK_FILE);
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }

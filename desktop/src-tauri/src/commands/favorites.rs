@@ -72,7 +72,7 @@ fn legacy_sync_favorites_path() -> PathBuf {
 }
 
 fn legacy_favorites_path() -> PathBuf {
-    sync_dir().join(".metadata").join(LEGACY_FAVORITES_FILE)
+    gitmemo_core::storage::files::state_dir().join(LEGACY_FAVORITES_FILE)
 }
 
 fn normalize_rel_path(input: &str) -> Result<String, String> {

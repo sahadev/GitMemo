@@ -44,9 +44,7 @@ impl Config {
     }
 
     pub fn config_path() -> PathBuf {
-        crate::storage::files::sync_dir()
-            .join(".metadata")
-            .join("config.toml")
+        crate::storage::files::state_dir().join("config.toml")
     }
 }
 

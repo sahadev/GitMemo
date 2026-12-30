@@ -90,7 +90,7 @@ fn count_image_files(dir: &Path) -> usize {
 }
 
 fn latest_activity_ts(sync_dir: &Path) -> Option<i64> {
-    let db_path = sync_dir.join(".metadata").join("index.db");
+    let db_path = gitmemo_core::storage::files::metadata_dir(sync_dir).join("index.db");
     if !db_path.exists() {
         return None;
     }
@@ -149,7 +149,7 @@ fn get_stats_sync() -> Result<AppStats, String> {
 }
 
 fn get_stats_from_index(sync_dir: &Path) -> Result<AppStats, String> {
-    let db_path = sync_dir.join(".metadata").join("index.db");
+    let db_path = gitmemo_core::storage::files::metadata_dir(sync_dir).join("index.db");
     if !db_path.exists() {
         return Err("Search index is not initialized".into());
     }
@@ -422,7 +422,7 @@ fn recent_item_from_index(sync_dir: &Path, row: database::RecentDocumentItem) ->
 }
 
 fn get_recent_activity_from_index(sync_dir: &Path) -> Result<Vec<RecentItem>, String> {
-    let db_path = sync_dir.join(".metadata").join("index.db");
+    let db_path = gitmemo_core::storage::files::metadata_dir(sync_dir).join("index.db");
     if !db_path.exists() {
         return Err("Search index is not initialized".into());
     }

@@ -21,7 +21,7 @@ struct IndexTask {
 static TASK_TX: OnceLock<Sender<IndexTask>> = OnceLock::new();
 
 fn index_db_path(dir: &Path) -> PathBuf {
-    dir.join(".metadata").join("index.db")
+    gitmemo_core::storage::files::metadata_dir(dir).join("index.db")
 }
 
 fn run_job(job: IndexJob) {

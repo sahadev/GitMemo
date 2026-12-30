@@ -3,28 +3,8 @@ use std::io::Write;
 use std::path::PathBuf;
 
 /// Directory for crash logs
-#[cfg(desktop)]
 fn crash_log_dir() -> PathBuf {
-    // Use the gitmemo sync dir's .metadata/crash_logs for cross-platform consistency.
-    // Fallback to HOME-based path if sync dir doesn't exist yet.
-    let sync_dir = gitmemo_core::storage::files::sync_dir();
-    if sync_dir.exists() {
-        return sync_dir.join(".metadata").join("crash_logs");
-    }
-    let home = std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("."));
-    home.join(".gitmemo").join(".metadata").join("crash_logs")
-}
-
-#[cfg(not(desktop))]
-fn crash_log_dir() -> PathBuf {
-    std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir())
-        .join(".gitmemo")
-        .join(".metadata")
-        .join("crash_logs")
+    gitmemo_core::storage::files::state_dir().join("crash_logs")
 }
 
 /// Write a crash log entry (panic or unhandled error).

@@ -6,17 +6,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 fn sync_log_dir() -> PathBuf {
-    let sync_dir = files::sync_dir();
-    if sync_dir.exists() {
-        return sync_dir.join(".metadata").join("sync_logs");
-    }
-
-    std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| std::env::temp_dir())
-        .join(".gitmemo")
-        .join(".metadata")
-        .join("sync_logs")
+    files::metadata_dir(&files::sync_dir()).join("sync_logs")
 }
 
 pub fn write_sync_log(operation: &str, ok: bool, message: &str, detail: Option<&str>) {

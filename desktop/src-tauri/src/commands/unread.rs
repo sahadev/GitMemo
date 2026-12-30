@@ -70,7 +70,7 @@ fn state_path(app: &tauri::AppHandle) -> PathBuf {
     match app.path().app_data_dir() {
         Ok(dir) => dir.join(STATE_FILE_NAME),
         // `.metadata` is gitignored, so this fallback still stays local.
-        Err(_) => files::sync_dir().join(".metadata").join(STATE_FILE_NAME),
+        Err(_) => files::state_dir().join(STATE_FILE_NAME),
     }
 }
 

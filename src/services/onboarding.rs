@@ -46,10 +46,11 @@ pub fn resolve_or_create_repo(
 /// in sync: an existing remote is cloned; an empty remote gets an initial commit.
 pub fn attach_remote(sync_dir: &Path, repo: &RepoInfo, lang: &str) -> Result<ConnectOutcome> {
     let initialized_local = !sync_dir.join(".git").exists();
-    std::fs::create_dir_all(sync_dir.join(".metadata"))
-        .with_context(|| format!("创建目录失败：{}", sync_dir.display()))?;
+    let metadata_dir = crate::storage::files::metadata_dir(sync_dir);
+    std::fs::create_dir_all(&metadata_dir)
+        .with_context(|| format!("创建目录失败：{}", metadata_dir.display()))?;
 
-    let config_path = sync_dir.join(".metadata").join("config.toml");
+    let config_path = metadata_dir.join("config.toml");
     if config_path.exists() {
         // Keep a rollback copy of the 1.0 configuration before pointing it at HTTPS/OAuth.
         let backup_dir = sync_dir.join(".backups");
@@ -132,10 +133,10 @@ fn ensure_standard_dirs(sync_dir: &Path) -> Result<()> {
         "favorites/items",
         "notes/manual",
         "notes/scratch",
-        ".metadata",
     ] {
         std::fs::create_dir_all(sync_dir.join(dir))?;
     }
+    std::fs::create_dir_all(crate::storage::files::metadata_dir(sync_dir))?;
     let gitignore = sync_dir.join(".gitignore");
     if !gitignore.exists() {
         std::fs::write(&gitignore, ".metadata/\n.ssh/\n.backups/\n")?;
@@ -195,7 +196,7 @@ mod tests {
         assert!(outcome.initialized_local);
         assert!(outcome.pulled);
         assert!(local.join("notes/welcome.md").exists());
-        let loaded = Config::load(&local.join(".metadata/config.toml")).unwrap();
+        let loaded = Config::load(&crate::storage::files::metadata_dir(&local).join("config.toml")).unwrap();
         assert_eq!(loaded.git.remote, repo.clone_url);
         assert_eq!(loaded.git.branch, "main");
         assert!(loaded.git.access_token.is_none());

@@ -203,7 +203,7 @@ fn init_gitmemo_sync(
             "Creating local metadata directory...",
             "正在创建本地元数据目录...",
         );
-        if let Err(e) = std::fs::create_dir_all(sync_dir.join(".metadata")) {
+        if let Err(e) = std::fs::create_dir_all(gitmemo_core::storage::files::metadata_dir(&sync_dir)) {
             result.add_err("directories", &format!("Failed: {e}"));
             progress.error(
                 "directories",
@@ -465,7 +465,7 @@ fn init_gitmemo_android_sync(
         "Creating local metadata directory...",
         "正在创建本地元数据目录...",
     );
-    if let Err(e) = std::fs::create_dir_all(sync_dir.join(".metadata")) {
+    if let Err(e) = std::fs::create_dir_all(gitmemo_core::storage::files::metadata_dir(&sync_dir)) {
         result.add_err("directories", &format!("Failed: {e}"));
         progress.error(
             "directories",

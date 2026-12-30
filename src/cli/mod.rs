@@ -156,6 +156,22 @@ pub enum Commands {
         action: AuthAction,
     },
 
+    /// Inspect repository, state directory, OAuth and index health (read-only)
+    #[command(version)]
+    Doctor,
+
+    /// Migrate 1.0 repository config / state directory to the 1.5 layout
+    #[command(version)]
+    Migrate {
+        /// Show what would change without writing anything
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Restore the latest pre-1.5 config backup and move state back to ~/.gitmemo/.metadata
+        #[arg(long)]
+        rollback: bool,
+    },
+
     /// Upgrade gitmemo to the latest version
     Upgrade {
         /// Show available version without installing

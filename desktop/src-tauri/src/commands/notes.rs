@@ -1357,7 +1357,7 @@ fn list_files_page_from_index(
     limit: usize,
     clip_kind_filter: ClipKindFilter,
 ) -> Result<FilePage, String> {
-    let db_path = dir.join(".metadata").join("index.db");
+    let db_path = gitmemo_core::storage::files::metadata_dir(dir).join("index.db");
     let conn = match database::open_existing(&db_path) {
         Ok(conn) => conn,
         Err(err) => {

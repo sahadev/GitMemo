@@ -55,7 +55,7 @@ mod process_group {
 }
 
 fn config_value(repo_path: &Path, key: &str) -> Option<String> {
-    let config_path = repo_path.join(".metadata").join("config.toml");
+    let config_path = crate::storage::files::metadata_dir(repo_path).join("config.toml");
     let content = std::fs::read_to_string(config_path).ok()?;
     let config = toml::from_str::<toml::Value>(&content).ok()?;
     config
@@ -366,7 +366,7 @@ impl Drop for RepoNetworkLockGuard {
 }
 
 fn try_acquire_repo_network_lock(repo_path: &Path) -> Option<RepoNetworkLockGuard> {
-    let lock_path = repo_path.join(".metadata").join("git-network.lock");
+    let lock_path = crate::storage::files::metadata_dir(repo_path).join("git-network.lock");
     if let Some(dir) = lock_path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
