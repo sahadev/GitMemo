@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PagedResult } from "../types/data";
 import { useAutoLoadMore } from "./useAutoLoadMore";
 
-export interface PagedResult<T> {
-  items: T[];
-  hasMore: boolean;
-  total?: number;
-}
+export type { PagedResult };
 
 export interface UsePagedListOptions<T> {
   /** Load one page from the logic layer. Use `offset` and `limit`. */

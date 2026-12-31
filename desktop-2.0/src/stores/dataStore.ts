@@ -1,206 +1,366 @@
 import { create } from "zustand";
+import { fetchOverview } from "../services";
+import type {
+  DataStatus,
+  OverviewData,
+  PagedQuerySnapshot,
+  PagedResult,
+  QuerySnapshot,
+} from "../types/data";
 
-export type ActivityType = "note" | "plan" | "conversation" | "clip" | "import" | "config";
-export type ActivityState = "new" | "draft" | "synced";
-export type DataStatus = "idle" | "loading" | "ready" | "error";
+export const OVERVIEW_QUERY_KEY = "overview";
 
-export interface NoteStats {
-  total: number;
-  manual: number;
-  scratch: number;
-  plan: number;
+export interface FetchQueryOptions {
+  /** Bypass the ready cache and refetch. */
+  force?: boolean;
 }
 
-export interface ConversationStats {
-  total: number;
-  claudeCode: number;
-  codex: number;
-}
-
-export interface ClipStats {
-  total: number;
-  text: number;
-  images: number;
-}
-
-export interface OverviewStats {
-  totalItems: number;
-  notes: NoteStats;
-  conversations: ConversationStats;
-  clips: ClipStats;
-  favorites: number;
-  repositorySizeMb: number;
-  unpushedItems: number;
-}
-
-export interface RecentActivityItem {
-  id: string;
-  title: string;
-  type: ActivityType;
-  path: string;
-  state: ActivityState;
-  source: string;
-  /** Pre-formatted display time, e.g. "Today 14:20". */
-  timeLabel: string;
-  /** ISO timestamp for sorting/relative formatting later. */
-  timestamp: string;
-}
-
-export interface StorageSummary {
-  clipsUsedGb: number;
-  clipsQuotaGb: number;
-  textClips: number;
-  images: number;
-}
-
-export type CliStatus = "ok" | "update-available" | "outdated" | "not-installed" | "unknown";
-
-export interface CliInfo {
-  status: CliStatus;
-  installedVersion: string | null;
-  minRequiredVersion: string;
-  latestVersion: string | null;
-}
-
-export interface OverviewData {
-  stats: OverviewStats;
-  recentActivity: RecentActivityItem[];
-  storage: StorageSummary;
-  cli: CliInfo;
+export interface FetchPagedQueryOptions {
+  /** Fetch the first page (start over). Default false = load the next page. */
+  reset?: boolean;
+  /** With `reset`, refetch even if cached. */
+  force?: boolean;
+  pageSize?: number;
+  maxItems?: number;
 }
 
 interface DataState {
-  overview: OverviewData;
-  overviewStatus: DataStatus;
-  overviewError: string | null;
-  overviewLoadedAt: string | null;
+  /** Single-entity / aggregate query cache, keyed by query key. */
+  queries: Record<string, QuerySnapshot<unknown>>;
+  /** Paginated query cache, keyed by list key (list + filters + sort). */
+  pagedQueries: Record<string, PagedQuerySnapshot<unknown>>;
 
-  setOverviewStats: (stats: OverviewStats) => void;
-  setRecentActivity: (items: RecentActivityItem[]) => void;
-  setStorageSummary: (storage: StorageSummary) => void;
-  setCliInfo: (cli: CliInfo) => void;
-  setOverviewStatus: (status: DataStatus) => void;
-  setOverviewError: (error: string | null) => void;
-  /** Placeholder loading flow until the logic-layer overview query is wired. */
-  refreshOverview: () => Promise<void>;
+  fetchQuery: <T>(
+    key: string,
+    loader: () => Promise<T>,
+    options?: FetchQueryOptions,
+  ) => Promise<T | null>;
+  setQueryData: <T>(
+    key: string,
+    data: T | ((current: T | null) => T | null),
+  ) => void;
+  invalidateQuery: (key: string) => void;
+  invalidateQueries: (prefix?: string) => void;
+
+  loadOverview: (force?: boolean) => Promise<OverviewData | null>;
+
+  fetchPagedQuery: <T>(
+    key: string,
+    loader: (offset: number, limit: number) => Promise<PagedResult<T>>,
+    options?: FetchPagedQueryOptions,
+  ) => Promise<void>;
+  setPagedQueryData: <T>(
+    key: string,
+    updater: (current: PagedQuerySnapshot<T>) => PagedQuerySnapshot<T>,
+  ) => void;
+  invalidatePagedQuery: (key: string) => void;
+  invalidatePagedQueries: (prefix?: string) => void;
+
+  /** Drop every cached query page. In-flight requests are ignored when they settle. */
+  resetData: () => void;
 }
 
-const MOCK_OVERVIEW_DATA: OverviewData = {
-  stats: {
-    totalItems: 1920,
-    notes: { total: 420, manual: 186, scratch: 198, plan: 36 },
-    conversations: { total: 156, claudeCode: 104, codex: 52 },
-    clips: { total: 1280, text: 1012, images: 268 },
-    favorites: 38,
-    repositorySizeMb: 184,
-    unpushedItems: 1,
-  },
-  recentActivity: [
-    {
-      id: "act-1",
-      title: "GitMemo 2.0 rewrite plan",
-      type: "note",
-      path: "notes/manual/gitmemo-2.0-rewrite-plan.md",
-      state: "synced",
-      source: "Manual",
-      timeLabel: "Today 14:20",
-      timestamp: "2026-12-30T14:20:00+08:00",
-    },
-    {
-      id: "act-2",
-      title: "Authorization: Bearer ***",
-      type: "clip",
-      path: "clips/2026-12-30/14-06-clip.md",
-      state: "new",
-      source: "Clipboard",
-      timeLabel: "Today 14:06",
-      timestamp: "2026-12-30T14:06:00+08:00",
-    },
-    {
-      id: "act-3",
-      title: "Refactoring the OAuth login flow",
-      type: "conversation",
-      path: "conversations/claude-code/2026-12-30-oauth-flow.md",
-      state: "synced",
-      source: "Claude Code",
-      timeLabel: "Today 11:48",
-      timestamp: "2026-12-30T11:48:00+08:00",
-    },
-    {
-      id: "act-4",
-      title: "Clarity — brand exploration.pdf",
-      type: "import",
-      path: "imports/2026-12-29-clarity-brand-exploration.md",
-      state: "draft",
-      source: "Imported",
-      timeLabel: "Yesterday 17:31",
-      timestamp: "2026-12-29T17:31:00+08:00",
-    },
-    {
-      id: "act-5",
-      title: "Conflict copy policy",
-      type: "plan",
-      path: "notes/plan/sync-conflict-policy.md",
-      state: "synced",
-      source: "Claude Plan",
-      timeLabel: "Yesterday 22:10",
-      timestamp: "2026-12-29T22:10:00+08:00",
-    },
-    {
-      id: "act-6",
-      title: "Wednesday fragments",
-      type: "note",
-      path: "notes/scratch/2026-12-29-ideas.md",
-      state: "synced",
-      source: "Scratch",
-      timeLabel: "29 Dec 18:42",
-      timestamp: "2026-12-29T18:42:00+08:00",
-    },
-    {
-      id: "act-7",
-      title: "Claude Code snapshot",
-      type: "config",
-      path: "claude-config/CLAUDE.md",
-      state: "synced",
-      source: "Claude Code",
-      timeLabel: "29 Dec 15:02",
-      timestamp: "2026-12-29T15:02:00+08:00",
-    },
-  ],
-  storage: {
-    clipsUsedGb: 1.2,
-    clipsQuotaGb: 4,
-    textClips: 1012,
-    images: 268,
-  },
-  cli: {
-    status: "outdated",
-    installedVersion: "1.0.9",
-    minRequiredVersion: "1.1.0",
-    latestVersion: "1.2.0",
-  },
+const EMPTY_PAGED_SNAPSHOT: PagedQuerySnapshot<never> = {
+  items: [],
+  hasMore: false,
+  total: 0,
+  status: "idle",
+  loadingMore: false,
+  error: null,
+  loadedAt: null,
 };
 
-export const useDataStore = create<DataState>()((set) => ({
-  overview: MOCK_OVERVIEW_DATA,
-  overviewStatus: "ready",
-  overviewError: null,
-  overviewLoadedAt: "2026-12-30T14:20:00+08:00",
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
 
-  setOverviewStats: (stats) =>
-    set((state) => ({ overview: { ...state.overview, stats } })),
-  setRecentActivity: (recentActivity) =>
-    set((state) => ({ overview: { ...state.overview, recentActivity } })),
-  setStorageSummary: (storage) =>
-    set((state) => ({ overview: { ...state.overview, storage } })),
-  setCliInfo: (cli) =>
-    set((state) => ({ overview: { ...state.overview, cli } })),
-  setOverviewStatus: (overviewStatus) => set({ overviewStatus }),
-  setOverviewError: (overviewError) => set({ overviewError }),
+function matchesPrefix(key: string, prefix?: string): boolean {
+  return prefix === undefined || key.startsWith(prefix);
+}
 
-  refreshOverview: async () => {
-    set({ overviewStatus: "loading", overviewError: null });
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    set({ overviewStatus: "ready", overviewLoadedAt: new Date().toISOString() });
-  },
-}));
+export const useDataStore = create<DataState>()((set, get) => {
+  const queryInFlight = new Map<string, Promise<unknown>>();
+  const queryTokens = new Map<string, number>();
+  const pagedInFlight = new Map<string, { token: number; kind: "reset" | "more"; promise: Promise<void> }>();
+  const pagedTokens = new Map<string, number>();
+
+  const nextToken = (tokens: Map<string, number>, key: string): number => {
+    const token = (tokens.get(key) ?? 0) + 1;
+    tokens.set(key, token);
+    return token;
+  };
+
+  return {
+    queries: {},
+    pagedQueries: {},
+
+    fetchQuery: async <T,>(
+      key: string,
+      loader: () => Promise<T>,
+      options: FetchQueryOptions = {},
+    ): Promise<T | null> => {
+      const { force = false } = options;
+      const existing = get().queries[key] as QuerySnapshot<T> | undefined;
+
+      if (!force && existing?.status === "ready") return existing.data;
+      if (!force) {
+        const pending = queryInFlight.get(key) as Promise<T | null> | undefined;
+        if (pending) return pending;
+      }
+
+      const token = nextToken(queryTokens, key);
+      set((state) => ({
+        queries: {
+          ...state.queries,
+          [key]: {
+            status: "loading",
+            data: (state.queries[key]?.data as T | null | undefined) ?? null,
+            error: null,
+            loadedAt: state.queries[key]?.loadedAt ?? null,
+          },
+        },
+      }));
+
+      let task: Promise<T | null> | null = null;
+      task = (async () => {
+        try {
+          const data = await loader();
+          if (queryTokens.get(key) === token) {
+            set((state) => ({
+              queries: {
+                ...state.queries,
+                [key]: {
+                  status: "ready" satisfies DataStatus,
+                  data,
+                  error: null,
+                  loadedAt: new Date().toISOString(),
+                },
+              },
+            }));
+          }
+          return data;
+        } catch (cause) {
+          const error = errorMessage(cause);
+          if (queryTokens.get(key) === token) {
+            set((state) => ({
+              queries: {
+                ...state.queries,
+                [key]: {
+                  status: "error" satisfies DataStatus,
+                  data: (state.queries[key]?.data as T | null | undefined) ?? null,
+                  error,
+                  loadedAt: state.queries[key]?.loadedAt ?? null,
+                },
+              },
+            }));
+          }
+          return null;
+        } finally {
+          if (task && queryInFlight.get(key) === task) queryInFlight.delete(key);
+        }
+      })();
+
+      queryInFlight.set(key, task);
+      return task;
+    },
+
+    setQueryData: <T,>(
+      key: string,
+      data: T | ((current: T | null) => T | null),
+    ): void => {
+      set((state) => {
+        const current = state.queries[key] as QuerySnapshot<T> | undefined;
+        const nextData =
+          typeof data === "function"
+            ? (data as (current: T | null) => T | null)(current?.data ?? null)
+            : data;
+        return {
+          queries: {
+            ...state.queries,
+            [key]: {
+              status: "ready",
+              data: nextData,
+              error: null,
+              loadedAt: new Date().toISOString(),
+            },
+          },
+        };
+      });
+    },
+
+    invalidateQuery: (key: string): void => {
+      nextToken(queryTokens, key);
+      queryInFlight.delete(key);
+      set((state) => {
+        if (!(key in state.queries)) return state;
+        const queries = { ...state.queries };
+        delete queries[key];
+        return { queries };
+      });
+    },
+
+    invalidateQueries: (prefix?: string): void => {
+      for (const key of Array.from(queryTokens.keys())) {
+        if (matchesPrefix(key, prefix)) nextToken(queryTokens, key);
+      }
+      for (const key of Array.from(queryInFlight.keys())) {
+        if (matchesPrefix(key, prefix)) queryInFlight.delete(key);
+      }
+      set((state) => {
+        const queries: Record<string, QuerySnapshot<unknown>> = {};
+        for (const [key, snapshot] of Object.entries(state.queries)) {
+          if (!matchesPrefix(key, prefix)) queries[key] = snapshot;
+        }
+        return { queries };
+      });
+    },
+
+    loadOverview: (force = false) =>
+      get().fetchQuery<OverviewData>(OVERVIEW_QUERY_KEY, fetchOverview, { force }),
+
+    fetchPagedQuery: async <T,>(
+      key: string,
+      loader: (offset: number, limit: number) => Promise<PagedResult<T>>,
+      options: FetchPagedQueryOptions = {},
+    ): Promise<void> => {
+      const { reset = false, force = false, pageSize = 20, maxItems = 1000 } = options;
+      const snapshot = get().pagedQueries[key] as PagedQuerySnapshot<T> | undefined;
+      const pending = pagedInFlight.get(key);
+
+      if (!reset) {
+        if (pending) return pending.promise;
+        if (!snapshot || snapshot.status !== "ready" || snapshot.loadingMore || !snapshot.hasMore) {
+          return;
+        }
+      } else if (!force && pending && pending.kind === "reset") {
+        return pending.promise;
+      }
+
+      const offset = reset ? 0 : snapshot?.items.length ?? 0;
+      const token = nextToken(pagedTokens, key);
+
+      set((state) => {
+        const current =
+          (state.pagedQueries[key] as PagedQuerySnapshot<T> | undefined) ??
+          (EMPTY_PAGED_SNAPSHOT as PagedQuerySnapshot<T>);
+        return {
+          pagedQueries: {
+            ...state.pagedQueries,
+            [key]: reset
+              ? { ...current, status: "loading" satisfies DataStatus, loadingMore: false, error: null }
+              : { ...current, loadingMore: true, error: null },
+          },
+        };
+      });
+
+      let task: Promise<void> | null = null;
+      task = (async () => {
+        try {
+          const page = await loader(offset, pageSize);
+          if (pagedTokens.get(key) !== token) return;
+          const pageItems = Array.isArray(page?.items) ? page.items : [];
+          set((state) => {
+            const current = state.pagedQueries[key] as PagedQuerySnapshot<T> | undefined;
+            const existingItems = reset ? [] : current?.items ?? [];
+            const merged = existingItems.concat(pageItems).slice(0, maxItems);
+            const hasMore = Boolean(page?.hasMore) && merged.length < maxItems;
+            return {
+              pagedQueries: {
+                ...state.pagedQueries,
+                [key]: {
+                  items: merged,
+                  hasMore,
+                  total: typeof page?.total === "number" ? page.total : merged.length,
+                  status: "ready" satisfies DataStatus,
+                  loadingMore: false,
+                  error: null,
+                  loadedAt: new Date().toISOString(),
+                },
+              },
+            };
+          });
+        } catch (cause) {
+          if (pagedTokens.get(key) !== token) return;
+          const error = errorMessage(cause);
+          set((state) => {
+            const current = state.pagedQueries[key] as PagedQuerySnapshot<T> | undefined;
+            if (!current) return state;
+            return {
+              pagedQueries: {
+                ...state.pagedQueries,
+                [key]: {
+                  ...current,
+                  status:
+                    current.items.length === 0
+                      ? ("error" satisfies DataStatus)
+                      : current.status,
+                  loadingMore: false,
+                  error,
+                },
+              },
+            };
+          });
+        } finally {
+          const entry = pagedInFlight.get(key);
+          if (entry && entry.token === token) pagedInFlight.delete(key);
+        }
+      })();
+
+      if (!task) return;
+      pagedInFlight.set(key, { token, kind: reset ? "reset" : "more", promise: task });
+      return task;
+    },
+
+    setPagedQueryData: <T,>(
+      key: string,
+      updater: (current: PagedQuerySnapshot<T>) => PagedQuerySnapshot<T>,
+    ): void => {
+      set((state) => {
+        const current =
+          (state.pagedQueries[key] as PagedQuerySnapshot<T> | undefined) ??
+          (EMPTY_PAGED_SNAPSHOT as PagedQuerySnapshot<T>);
+        return {
+          pagedQueries: {
+            ...state.pagedQueries,
+            [key]: updater(current),
+          },
+        };
+      });
+    },
+
+    invalidatePagedQuery: (key: string): void => {
+      nextToken(pagedTokens, key);
+      pagedInFlight.delete(key);
+      set((state) => {
+        if (!(key in state.pagedQueries)) return state;
+        const pagedQueries = { ...state.pagedQueries };
+        delete pagedQueries[key];
+        return { pagedQueries };
+      });
+    },
+
+    invalidatePagedQueries: (prefix?: string): void => {
+      for (const key of Array.from(pagedTokens.keys())) {
+        if (matchesPrefix(key, prefix)) nextToken(pagedTokens, key);
+      }
+      for (const key of Array.from(pagedInFlight.keys())) {
+        if (matchesPrefix(key, prefix)) pagedInFlight.delete(key);
+      }
+      set((state) => {
+        const pagedQueries: Record<string, PagedQuerySnapshot<unknown>> = {};
+        for (const [key, snapshot] of Object.entries(state.pagedQueries)) {
+          if (!matchesPrefix(key, prefix)) pagedQueries[key] = snapshot;
+        }
+        return { pagedQueries };
+      });
+    },
+
+    resetData: (): void => {
+      for (const key of Array.from(queryTokens.keys())) nextToken(queryTokens, key);
+      for (const key of Array.from(pagedTokens.keys())) nextToken(pagedTokens, key);
+      queryInFlight.clear();
+      pagedInFlight.clear();
+      set({ queries: {}, pagedQueries: {} });
+    },
+  };
+});

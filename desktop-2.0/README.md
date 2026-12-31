@@ -36,7 +36,20 @@ Design tokens live in `src/styles/tokens.css`. Component classes are prefixed wi
 
 ## Stores
 
-Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` holds the homepage data — overview statistics, recent activity, clip storage summary and CLI status — with explicit setters and a `refreshOverview` loading/error flow (currently seeded with mock data until the logic layer is wired).
+Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` is the single gateway to backend/database data. It owns two caches:
+- `queries`: single-entity / aggregate snapshots (`QuerySnapshot<T>`), e.g. `overview`
+- `pagedQueries`: paginated list snapshots (`PagedQuerySnapshot<T>`) with `loadMore` / `refresh` / stale-response protection
+
+## Data access rule
+
+Database / Tauri IPC access is only allowed through this chain:
+
+1. `src/services/` — the only place calling `invoke` (`fetchOverview` → `get_overview`; browser dev falls back to mock data)
+2. `src/stores/dataStore.ts` — store actions call services and cache results globally (`loadOverview`, `fetchQuery`, `fetchPagedQuery`, invalidation, optimistic `setQueryData` / `setPagedQueryData`)
+3. `src/hooks/` — hooks derived from the global store (`useOverview`, `useQuerySnapshot`, `usePagedQuery`)
+4. Components / pages — consume only these hooks; never import `src/services/` or call `invoke` directly
+
+Add a new data need by adding a service function, a named store action, and a domain hook (wrapping `useQuerySnapshot` or `usePagedQuery` with a fixed loader).
 
 ## Hooks
 

@@ -1,6 +1,11 @@
 export { useAppStore } from "./appStore";
 export type { AppView, Locale, Theme } from "./appStore";
-export { useDataStore } from "./dataStore";
+export {
+  useDataStore,
+  OVERVIEW_QUERY_KEY,
+  type FetchQueryOptions,
+  type FetchPagedQueryOptions,
+} from "./dataStore";
 export type {
   ActivityState,
   ActivityType,
@@ -12,6 +17,9 @@ export type {
   NoteStats,
   OverviewData,
   OverviewStats,
+  PagedQuerySnapshot,
+  PagedResult,
+  QuerySnapshot,
   RecentActivityItem,
   StorageSummary,
-} from "./dataStore";
+} from "../types/data";
