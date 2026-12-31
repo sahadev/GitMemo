@@ -1203,6 +1203,14 @@
   .pagination-bar .btn{height:32px;padding:0 12px;font-size:11.5px}
   .pagination-bar .btn .ico{width:12px;height:12px;transform:rotate(90deg)}
   .pagination-bar.done{justify-content:center;text-align:center}
+
+  /* Detail modal: fill the remaining height in read / edit / split views */
+  #item-overlay .modal-card.is-detail .modal-body{display:flex;flex-direction:column;overflow:hidden;flex:1;min-height:0}
+  #item-overlay .modal-card.is-detail .modal-body > .modal-transcript{flex:1;min-height:0;overflow:auto}
+  #item-overlay .modal-card.is-detail .modal-body > .split-view{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+  #item-overlay .modal-card.is-detail .split-view .edit-area,
+  #item-overlay .modal-card.is-detail .split-view .preview-pane{height:100%;min-height:0;max-height:none;resize:none;overflow:auto}
+  #item-overlay .modal-card.is-detail .modal-body > .edit-area{flex:1;min-height:0;max-height:none;resize:none;overflow:auto}
 </style>
 </head>
 <body>
@@ -1212,6 +1220,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
@@ -2819,7 +2828,7 @@ hint: the remote repository is over its storage quota.</pre></div>
         <button class="dt-btn ${favorite ? 'is-active' : ''}" type="button" data-modal-action="star" title="Favorite (⌘⇧S)">${star}</button>
         <button class="dt-btn ${split ? 'accent' : ''}" type="button" data-modal-action="split" title="Toggle split preview (⌘\\)"><svg class="ico"><use href="#i-split"/></svg></button>
         <span class="dt-sep"></span>
-        <button class="dt-btn" type="button" data-modal-action="cancel" title="${cancelTitle} (Esc)"><svg class="ico"><use href="#${cancelEye ? 'i-eye' : 'i-x'}"/></svg></button>
+        <button class="dt-btn" type="button" data-modal-action="cancel" title="${cancelTitle} (Esc)"><svg class="ico"><use href="#${cancelEye ? 'i-eye' : 'i-back'}"/></svg></button>
         <button class="dt-btn save" type="button" data-modal-action="save" title="Save (⌘S)"><svg class="ico"><use href="#i-save"/></svg></button>
         <button class="dt-btn" type="button" data-modal-close title="Close (Esc)"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>${markdownToolbarMarkup()}`;
