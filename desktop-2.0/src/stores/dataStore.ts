@@ -18,8 +18,6 @@ export interface FetchQueryOptions {
 export interface FetchPagedQueryOptions {
   /** Fetch the first page (start over). Default false = load the next page. */
   reset?: boolean;
-  /** With `reset`, refetch even if cached. */
-  force?: boolean;
   pageSize?: number;
   maxItems?: number;
 }
@@ -94,7 +92,7 @@ export const useDataStore = create<DataState>()((set, get) => {
     queries: {},
     pagedQueries: {},
 
-    fetchQuery: async <T,>(
+    fetchQuery: <T,>(
       key: string,
       loader: () => Promise<T>,
       options: FetchQueryOptions = {},
@@ -102,11 +100,11 @@ export const useDataStore = create<DataState>()((set, get) => {
       const { force = false } = options;
       const existing = get().queries[key] as QuerySnapshot<T> | undefined;
 
-      if (!force && existing?.status === "ready") return existing.data;
-      if (!force) {
-        const pending = queryInFlight.get(key) as Promise<T | null> | undefined;
-        if (pending) return pending;
-      }
+      if (!force && existing?.status === "ready") return Promise.resolve(existing.data);
+      // Single-flight per key: concurrent callers (mounts, duplicate panels, repeated
+      // refresh clicks) share the in-flight request instead of hitting the backend again.
+      const pending = queryInFlight.get(key) as Promise<T | null> | undefined;
+      if (pending) return pending;
 
       const token = nextToken(queryTokens, key);
       set((state) => ({
@@ -223,16 +221,18 @@ export const useDataStore = create<DataState>()((set, get) => {
       loader: (offset: number, limit: number) => Promise<PagedResult<T>>,
       options: FetchPagedQueryOptions = {},
     ): Promise<void> => {
-      const { reset = false, force = false, pageSize = 20, maxItems = 1000 } = options;
+      const { reset = false, pageSize = 20, maxItems = 1000 } = options;
       const snapshot = get().pagedQueries[key] as PagedQuerySnapshot<T> | undefined;
       const pending = pagedInFlight.get(key);
 
       if (!reset) {
+        // Single-flight: a load-more already running (or an initial load) is reused.
         if (pending) return pending.promise;
         if (!snapshot || snapshot.status !== "ready" || snapshot.loadingMore || !snapshot.hasMore) {
           return;
         }
-      } else if (!force && pending && pending.kind === "reset") {
+      } else if (pending && pending.kind === "reset") {
+        // First-page load / refresh already running: share it, even for forced refreshes.
         return pending.promise;
       }
 

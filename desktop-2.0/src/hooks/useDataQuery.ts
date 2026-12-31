@@ -74,7 +74,6 @@ export function usePagedQuery<T>(
     () =>
       useDataStore.getState().fetchPagedQuery<T>(key, callLoader, {
         reset: true,
-        force: true,
         pageSize,
         maxItems,
       }),

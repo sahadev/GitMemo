@@ -13,6 +13,13 @@ Required chain:
 
 When adding a new data need: add a service function → add a named store action → add a domain hook. No shortcuts.
 
+### Single source of truth
+
+- Global state holds exactly one cached snapshot per query key / list key; every component reads that same snapshot through derived hooks.
+- Hooks must never fetch into local component state (`useState`) or use local per-component caches (`usePagedList` etc.) for database data. Only the store owns fetched data and loading/error status.
+- One query key = one in-flight request. Concurrent mounts, multiple components using the same hook, and repeated refreshes must reuse the in-flight promise or the ready cache; they must never issue duplicate Tauri/DB queries.
+- Changes that affect cached data must go through store mutations or invalidation (`setQueryData`, `setPagedQueryData`, `invalidateQuery`, `invalidatePagedQueries`) so all consumers update together.
+
 ## UI / platform conventions
 
 - All basic UI primitives live under `src/components/ui/` (barrel export `src/components/ui/index.ts`). Reuse them instead of ad-hoc controls.
