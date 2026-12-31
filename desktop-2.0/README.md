@@ -33,3 +33,7 @@ Basic primitives live under `src/components/ui/` (barrel export `src/components/
 - `icons` (shared inline SVG icons), `cx` helper, `ui.css`
 
 Design tokens live in `src/styles/tokens.css`. Component classes are prefixed with `ui-` and can be imported from `src/components/ui`.
+
+## Stores
+
+Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`).
