@@ -1149,6 +1149,60 @@
 
   .drop-card h2{font-size:24px}
   .cleaner-head h2{font-size:22px}
+
+  /* Vault: use the full content width instead of a narrow centered card */
+  .vault-wrap{max-width:none;width:100%;margin:0}
+  .vault-card{width:100%}
+  .vault-entries{width:100%}
+  .vault-entry{width:100%}
+  .vault-card p{max-width:520px}
+  .vault-card#vault-unlocked{padding:26px 30px 24px;text-align:left}
+
+  /* detail modals occupy 90% × 90% of the 1440×900 interface */
+  #item-overlay.is-detail{padding:0}
+  #item-overlay .modal-card.is-detail{width:90%;height:90%;max-height:none;border-radius:24px}
+  #item-overlay .modal-card.is-detail .modal-body{flex:1;min-height:0;padding:20px 26px 26px}
+  #item-overlay .modal-card.is-detail .detail-toolbar.in-modal{margin-bottom:16px}
+  #item-overlay .modal-card.is-detail .modal-transcript{min-height:120px}
+
+  /* Local files: stack External files and Editor workspace vertically */
+  .two-col{grid-template-columns:minmax(0,1fr);gap:18px}
+
+  /* ===== unified empty states ===== */
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:52px 24px;min-height:260px;text-align:center;color:var(--muted);grid-column:1/-1}
+  .empty-state.paper{background:var(--paper);border:1px solid var(--line);border-radius:22px}
+  .empty-state .es-icon{width:46px;height:46px;border-radius:15px;background:var(--cream);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);margin-bottom:6px}
+  .empty-state .es-icon svg{width:20px;height:20px}
+  .empty-state h3{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:-.02em;color:var(--ink)}
+  .empty-state p{max-width:360px;font-size:11.5px;line-height:1.65;color:var(--muted);text-wrap:balance}
+  .empty-state .btn{margin-top:8px}
+  .empty-state.compact{padding:28px 16px;min-height:190px;gap:4px}
+  .empty-state.compact .es-icon{width:38px;height:38px;border-radius:12px;margin-bottom:4px}
+  .empty-state.compact .es-icon svg{width:17px;height:17px}
+  .empty-state.compact h3{font-size:15px}
+  .empty-state.compact p{font-size:11px}
+  .note-detail > .empty-state{min-height:520px}
+  .search-page-left .empty-state{min-height:300px}
+  .search-page-detail > .empty-state{min-height:470px}
+  .file-table .empty-state{border-top:1px solid var(--line);min-height:210px}
+  .vault-entries .empty-state{padding:34px 12px;min-height:200px}
+  .search-results .empty-state{min-height:220px;padding:32px 18px;background:transparent}
+  .search-card .empty-state{min-height:220px;padding:32px 18px}
+  .search-page-results .empty-state{min-height:300px;padding:34px 12px}
+  .cleaner-body > .empty-state{background:var(--paper);border:1px solid var(--line);border-radius:14px;min-height:420px}
+
+  /* Notes sticky filter bar must cover content directly under the topbar (pages has 30px top padding) */
+  .notes-toolbar{top:-30px}
+
+  /* ===== pagination / load more ===== */
+  .list-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 2px;padding:12px 6px 4px;border-top:1px solid var(--line);font-size:10.5px;color:var(--faint)}
+  .list-pagination .btn{height:30px;padding:0 11px;font-size:11px}
+  .list-pagination .btn .ico{width:12px;height:12px;transform:rotate(90deg)}
+  .list-pagination.done{justify-content:center;text-align:center}
+  .pagination-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:0 2px;font-size:10.5px;color:var(--faint)}
+  .pagination-bar .btn{height:32px;padding:0 12px;font-size:11.5px}
+  .pagination-bar .btn .ico{width:12px;height:12px;transform:rotate(90deg)}
+  .pagination-bar.done{justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -1157,6 +1211,7 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
@@ -1705,6 +1760,16 @@
               <button class="card-action danger push" data-conv-action="delete"><svg class="ico"><use href="#i-trash"/></svg>Delete</button>
             </div>
           </article>
+        
+          <div class="empty-state paper" id="conv-empty" hidden>
+            <div class="es-icon"><svg class="ico"><use href="#i-chat"/></svg></div>
+            <h3 id="conv-empty-title">No conversations match</h3>
+            <p id="conv-empty-desc">Try another source or clear the Starred filter. Captured sessions from Claude Code and Codex appear here automatically.</p>
+            <button class="btn btn-soft btn-sm" id="conv-empty-reset" type="button">Show all conversations</button>
+          </div></div>
+        <div class="pagination-bar" id="conv-pagination" hidden>
+          <span id="conv-page-info"></span>
+          <button class="btn btn-soft btn-sm" id="conv-load-more" type="button"><svg class="ico"><use href="#i-chev"/></svg><span>Load more</span></button>
         </div>
       </section>
 
@@ -1839,6 +1904,16 @@
             </div>
           </div>
         </div>
+        <div class="empty-state paper" id="clips-empty" hidden>
+          <div class="es-icon"><svg class="ico"><use href="#i-clip"/></svg></div>
+          <h3 id="clips-empty-title">No clips match</h3>
+          <p id="clips-empty-desc">Nothing in this view yet. Clear the filter to see all clips.</p>
+          <button class="btn btn-soft btn-sm" id="clips-empty-reset" type="button">Show all clips</button>
+        </div>
+        <div class="pagination-bar" id="clips-pagination" hidden>
+          <span id="clips-page-info"></span>
+          <button class="btn btn-soft btn-sm" id="clips-load-more" type="button"><svg class="ico"><use href="#i-chev"/></svg><span>Load more</span></button>
+        </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:0 4px"><span style="font-size:10px;color:var(--faint)">1,280 clips total</span><button class="link-btn" id="clips-back-top" type="button" style="font-size:10px">Back to top ↑</button></div>
       </section>
 
@@ -1891,6 +1966,16 @@
             <div class="fav-foot"><span>~/Desktop/old-spec-draft.md</span><span>Yesterday</span></div>
           </button>
         </div>
+        <div class="empty-state paper" id="fav-empty" hidden>
+          <div class="es-icon"><svg class="ico"><use href="#i-star"/></svg></div>
+          <h3 id="fav-empty-title">No favorites match</h3>
+          <p id="fav-empty-desc">Nothing matches this filter. Clear it to browse everything you have starred.</p>
+          <button class="btn btn-soft btn-sm" id="fav-empty-reset" type="button">Show all favorites</button>
+        </div>
+        <div class="pagination-bar" id="fav-pagination" hidden>
+          <span id="fav-page-info"></span>
+          <button class="btn btn-soft btn-sm" id="fav-load-more" type="button"><svg class="ico"><use href="#i-chev"/></svg><span>Load more</span></button>
+        </div>
       </section>
 
       <section class="page" data-page="imports">
@@ -1911,7 +1996,7 @@
           <span class="filter-spacer"></span>
           <span style="font-size:11px;color:var(--faint)">Import size limit 2 MB</span>
         </div>
-        <div class="import-list">
+        <div class="import-list" id="imports-list">
           <button class="import-row" data-favorite="true" data-import-title="Clarity — brand exploration.pdf" data-import-meta="PDF · 2.1 MB · imported Yesterday 17:31" data-import-path="imports/2026-12-29-clarity-brand-exploration.md">
             <span class="file-badge pdf">PDF</span>
             <div><div class="import-name">Clarity — brand exploration.pdf</div><div class="import-origin">~/Desktop/clarity-brand-board.pdf</div></div>
@@ -1952,6 +2037,16 @@
             <div class="import-meta">12 KB</div>
             <div class="icon-btn"><svg class="ico"><use href="#i-chev"/></svg></div>
           </button>
+        </div>
+        <div class="empty-state paper" id="imports-empty" hidden>
+          <div class="es-icon"><svg class="ico"><use href="#i-import"/></svg></div>
+          <h3 id="imports-empty-title">No starred imports</h3>
+          <p id="imports-empty-desc">Nothing matches the Starred filter. Clear the filter to browse all imported files.</p>
+          <button class="btn btn-soft btn-sm" id="imports-empty-reset" type="button">Show all imports</button>
+        </div>
+        <div class="pagination-bar" id="imports-pagination" hidden>
+          <span id="imports-page-info"></span>
+          <button class="btn btn-soft btn-sm" id="imports-load-more" type="button"><svg class="ico"><use href="#i-chev"/></svg><span>Load more</span></button>
         </div>
         <p style="margin-top:14px;font-size:11px;color:var(--faint)">Import size limit 2 MB · 64 files in Imports.</p>
       </section>
@@ -2049,6 +2144,12 @@
             <div class="file-row" data-kind="external" data-exists="true" data-pdf="false"><span class="file-badge doc">TXT</span><div class="file-copy"><strong>release-notes.txt</strong><span>~/Desktop/release-notes.txt</span></div><span class="file-time">Yesterday 18:11</span></div>
             <div class="file-row" data-kind="external" data-exists="true"><span class="file-badge code" style="background:#4A5F7C">MD</span><div class="file-copy"><strong>SYNC-POLICY.md</strong><span>~/Code/other/GitMemo-desktop/docs/sync-policy.md</span></div><span class="file-time">28 Dec</span></div>
             <div class="file-row" data-kind="external" data-exists="false" data-missing="true"><span class="file-badge doc">MD</span><div class="file-copy"><strong>old-spec-draft.md</strong><span>~/Desktop/old-spec-draft.md</span></div><span class="file-time">26 Dec</span></div>
+          <div class="empty-state compact" id="external-empty" hidden>
+            <div class="es-icon"><svg class="ico"><use href="#i-files"/></svg></div>
+            <h3>No external files</h3>
+            <p>Open a Markdown file to reference it here. External files stay local-only and are never synced to Git.</p>
+            <button class="btn btn-soft btn-sm" id="external-empty-open" type="button">Open Markdown file</button>
+          </div>
           </div>
           <div class="file-table" id="editor-table">
             <div class="file-table-head"><div><h3>Editor workspace</h3><span>Local dirs · edits write directly to disk</span></div><span class="chip chip-muted">Desktop only</span></div>
@@ -2066,6 +2167,12 @@
             <div class="file-row" data-kind="editor" data-root="claude"><span class="file-badge code" style="background:#9B6A3D">MD</span><div class="file-copy"><strong>CLAUDE.md</strong><span>~/.claude/CLAUDE.md</span></div><span class="file-time">Yesterday 19:40</span></div>
             <div class="file-row" data-kind="editor" data-root="cursor"><span class="file-badge code" style="background:#9B6A3D">JSON</span><div class="file-copy"><strong>mcp.json</strong><span>~/.cursor/mcp.json</span></div><span class="file-time">27 Dec</span></div>
             <div class="file-row" data-kind="editor" data-root="codex"><span class="file-badge code" style="background:#9B6A3D">TOML</span><div class="file-copy"><strong>config.toml</strong><span>~/.codex/config.toml</span></div><span class="file-time">27 Dec</span></div>
+            <div class="empty-state compact" id="editor-empty" hidden>
+              <div class="es-icon"><svg class="ico"><use href="#i-edit"/></svg></div>
+              <h3>No files in this workspace</h3>
+              <p>Create a new file here or switch to another editor root.</p>
+              <button class="btn btn-soft btn-sm" id="editor-empty-new" type="button">New File</button>
+            </div>
           </div>
         </div>
         <p style="margin-top:12px;font-size:10.5px;color:var(--faint)">External files over 8 MB open in your external editor · non-Markdown files preview as a monospace block · Import to GitMemo copies the file into managed storage, Remove from list never deletes the file on disk.</p>
@@ -2133,6 +2240,11 @@
                 <span class="file-badge" style="background:#4A5F7C">SSH</span>
                 <div class="vault-entry-copy"><strong>Private key from clipboard</strong><span class="vault-secret">-----BEGIN OPENSSH PRIVATE KEY-----</span><small style="display:block;margin-top:3px;font-size:9px;color:var(--faint)">kind: private_key · fingerprint 1c3f08 · 28 Dec 21:40</small></div>
                 <div class="vault-entry-actions"><button type="button" data-vault-action="reveal">Reveal</button><button type="button" data-vault-action="copy">Copy</button><button type="button" class="danger" data-vault-action="delete">Delete</button></div>
+              </div>
+              <div class="empty-state compact" id="vault-empty" hidden>
+                <div class="es-icon"><svg class="ico"><use href="#i-lock"/></svg></div>
+                <h3>No vault entries</h3>
+                <p>Sensitive clipboard items will be saved here encrypted when Vault is unlocked and capture is on.</p>
               </div>
               <div class="vault-note" style="margin-top:16px"><svg class="ico"><use href="#i-lock"/></svg><span>Argon2id + XChaCha20-Poly1305 · local only · copied secrets clear from clipboard after 30s if unchanged</span></div>
             </div>
@@ -2557,6 +2669,8 @@ hint: the remote repository is over its storage quota.</pre></div>
   function openItemModal({ title, meta, bodyHtml, toolbarHtml, hideHead = false }) {
     const head = itemOverlay.querySelector('.modal-head');
     if (head) head.hidden = Boolean(hideHead);
+    itemOverlay.classList.toggle('is-detail', Boolean(hideHead));
+    itemOverlay.querySelector('.modal-card')?.classList.toggle('is-detail', Boolean(hideHead));
     $('#item-modal-title').textContent = title;
     $('#item-modal-body').innerHTML = `${toolbarHtml || ''}${meta ? `<p style="margin:0 0 12px;font-size:11.5px;color:var(--faint)">${meta}</p>` : ''}${bodyHtml}`;
     itemOverlay.querySelectorAll('[data-modal-close]').forEach(btn => btn.addEventListener('click', closeItemModal));
@@ -2914,6 +3028,8 @@ hint: the remote repository is over its storage quota.</pre></div>
   let noteStarOnly = false;
   let noteDraft = '';
   let noteSplitPreview = false;
+  const NOTE_PAGE_SIZE = 4;
+  let noteVisibleLimit = NOTE_PAGE_SIZE;
   let noteComposerTitle = '';
   let noteComposerText = '';
   let noteIdSeq = 100;
@@ -2950,18 +3066,127 @@ hint: the remote repository is over its storage quota.</pre></div>
     toast('Note created · committed to Git');
   }
 
+  let noteModalEditing = false;
+  let noteModalSplit = false;
+  let noteModalDraft = '';
+  function openNoteModal(note, startEditing = false, draft = null, split = false) {
+    if (!note) return;
+    const editable = note.kind !== 'plan';
+    noteModalEditing = editable && Boolean(startEditing);
+    noteModalDraft = draft != null ? draft : htmlToDraft(note.body);
+    noteModalSplit = noteModalEditing && Boolean(split) && editable;
+    const editing = noteModalEditing;
+    const toolbar = modalToolbarMarkup({
+      title: note.title,
+      subtitle: `${note.kindLabel}${note.favorite ? ' · Starred' : ''}${editable ? '' : ' · Read-only'} · ${note.updated}`,
+      editable, editing, favorite: note.favorite, split: noteModalSplit,
+      allowPdf: true, path: note.origin, deletable: true, cancelTitle: 'Cancel'
+    });
+    const readHtml = `<div class="modal-transcript">${note.body}</div>`;
+    const body = modalEditorBody({ editing, split: noteModalSplit, draft: noteModalDraft, previewHtml: draftToHtml(noteModalDraft), readHtml });
+    openItemModal({ title: note.title, bodyHtml: body, toolbarHtml: toolbar, hideHead: true });
+    if (editing) bindModalEditor();
+    bindMoreMenu(itemOverlay);
+    $$('[data-modal-action]', itemOverlay).forEach(btn => btn.addEventListener('click', () => {
+      const action = btn.dataset.modalAction;
+      const textarea = $('#modal-edit-area');
+      if (textarea) noteModalDraft = textarea.value;
+      if (action === 'star') {
+        note.favorite = !note.favorite;
+        toast(note.favorite ? 'Added to favorites' : 'Removed from favorites');
+        renderNotes();
+        openNoteModal(note, editing, noteModalDraft, noteModalSplit);
+      } else if (action === 'refresh') {
+        renderNotes();
+        openNoteModal(note, editing, htmlToDraft(note.body), noteModalSplit);
+        toast('Note refreshed from disk');
+      } else if (action === 'edit' && editable) {
+        noteModalDraft = htmlToDraft(note.body);
+        noteModalEditing = true;
+        noteModalSplit = false;
+        openNoteModal(note, true, noteModalDraft, false);
+      } else if (action === 'split') {
+        noteModalSplit = !noteModalSplit;
+        openNoteModal(note, true, noteModalDraft, noteModalSplit);
+      } else if (action === 'cancel') {
+        noteModalEditing = false;
+        noteModalSplit = false;
+        openNoteModal(note, false, htmlToDraft(note.body), false);
+        toast('Editing cancelled · changes discarded');
+      } else if (action === 'save') {
+        noteModalDraft = textarea ? textarea.value : noteModalDraft;
+        note.body = draftToHtml(noteModalDraft);
+        const firstLine = noteModalDraft.split(/\r?\n/).map(l => l.replace(/^#+\s*/, '').trim()).find(Boolean) || note.title;
+        note.excerpt = firstLine;
+        note.updated = 'Just now';
+        noteModalEditing = false;
+        noteModalSplit = false;
+        editingNoteId = null;
+        noteSplitPreview = false;
+        renderNotes();
+        openNoteModal(note, false, htmlToDraft(note.body), false);
+        toast('Note saved · committed to Git');
+      } else if (action === 'delete') {
+        if (!editable) {
+          openConfirm({
+            title: 'Delete plan snapshot?',
+            message: 'This plan snapshot will be removed from Notes. The original plan file in your editor folder can be kept or deleted together.',
+            confirmLabel: 'Delete plan',
+            checkLabel: 'Also delete original plan file in ~/.claude/plans',
+            onConfirm: (alsoSource) => {
+              const idx = notes.indexOf(note);
+              if (idx >= 0) notes.splice(idx, 1);
+              closeItemModal();
+              editingNoteId = null;
+              selectedNoteId = notes[Math.min(idx, notes.length - 1)]?.id || null;
+              renderNotes();
+              toast(alsoSource ? 'Plan snapshot and original file deleted' : 'Plan snapshot deleted · original file kept');
+            }
+          });
+        } else {
+          const idx = notes.indexOf(note);
+          openConfirm({
+            title: 'Delete note?',
+            message: 'This note will be moved to Recently Deleted. You can undo right after.',
+            confirmLabel: 'Delete note',
+            onConfirm: () => {
+              notes.splice(idx, 1);
+              closeItemModal();
+              editingNoteId = null;
+              selectedNoteId = notes[Math.min(idx, notes.length - 1)]?.id || null;
+              renderNotes();
+              toastUndo('Note moved to Recently Deleted', 'Undo', () => {
+                notes.splice(idx, 0, note);
+                selectedNoteId = note.id;
+                renderNotes();
+                toast('Note restored');
+              });
+            }
+          });
+        }
+      }
+    }));
+  }
   function renderNotes() {
     const list = $('#note-list');
     const detail = $('#note-detail');
     if (!list || !detail) return;
     const visible = notes.filter(n => (noteFilter === 'all' || n.kind === noteFilter) && (!noteStarOnly || n.favorite));
-    if (!visible.some(n => n.id === selectedNoteId) && visible.length) selectedNoteId = visible[0].id;
+    const selectedIndex = visible.findIndex(n => n.id === selectedNoteId);
+    if (selectedIndex === -1 && visible.length) selectedNoteId = visible[0].id;
+    const selectedPos = visible.findIndex(n => n.id === selectedNoteId);
+    if (selectedPos >= noteVisibleLimit) noteVisibleLimit = selectedPos + 1;
+    const shown = visible.slice(0, noteVisibleLimit);
+    const noteEmptyHtml = `<div class="empty-state compact"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match' : 'No notes yet'}</h3><p>${notes.length ? 'Try another kind filter or clear the Starred filter to see all notes.' : 'Create a note using the composer above or the New Note button.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-reset" type="button">Show all notes</button>' : ''}</div>`;
+    const paginationHtml = !visible.length ? '' : (visible.length > shown.length
+      ? `<div class="list-pagination"><span>Showing ${shown.length} of ${visible.length} sample notes</span><button class="btn btn-soft btn-sm" id="note-load-more-btn" type="button"><svg class="ico"><use href="#i-chev"/></svg>Load more (${visible.length - shown.length})</button></div>`
+      : `<div class="list-pagination done"><span>All ${visible.length} sample notes loaded · 420 total in library</span></div>`);
     list.innerHTML = `<div class="note-list-top"><span>Notes</span><button type="button" id="note-collapse-btn" title="Collapse list"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button></div>
       <div class="note-composer">
         <input id="note-composer-title" placeholder="Title (optional)" autocomplete="off" value="${escapeHtml(noteComposerTitle)}">
         <textarea id="note-composer-text" placeholder="Quick create a note… Enter saves · Shift+Enter new line · paste images/files as attachments">${escapeHtml(noteComposerText)}</textarea>
         <div class="note-composer-foot"><small id="note-composer-helper">Saves as a manual Note</small><button type="button" id="note-composer-send" title="Save note"><svg class="ico"><use href="#i-arrow"/></svg></button></div>
-      </div>` + (visible.map(n => `
+      </div>` + (shown.length ? shown.map(n => `
       <button class="note-row ${n.id === selectedNoteId ? 'active' : ''}" data-note-id="${n.id}">
         <div class="note-row-main">
           <div class="note-row-head">${n.unread ? '<span class="unread-dot"></span>' : ''}<div class="note-row-title">${escapeHtml(n.title)}</div></div>
@@ -2969,7 +3194,7 @@ hint: the remote repository is over its storage quota.</pre></div>
           <div class="note-row-meta"><span class="chip ${n.chip}">${n.kindLabel}</span><span>${n.updated}</span>${n.kind === 'plan' ? '<span class="chip chip-muted">Read-only</span>' : ''}</div>
         </div>
         ${n.favorite ? '<span class="note-row-star">★</span>' : ''}
-      </button>`).join('') || '<div style="padding:26px 14px;font-size:12px;color:var(--muted);text-align:center">No notes match this filter.</div>');
+      </button>`).join('') + paginationHtml : noteEmptyHtml);
     $$('.note-row', list).forEach(row => row.addEventListener('click', () => {
       if (editingNoteId && editingNoteId !== row.dataset.noteId) {
         toast('Save or cancel the current edit first');
@@ -3002,8 +3227,22 @@ hint: the remote repository is over its storage quota.</pre></div>
     });
     $('#note-composer-send', list)?.addEventListener('click', saveNoteComposer);
     $('#note-collapse-btn', list)?.addEventListener('click', () => toggleNotesList(true));
+    $('#note-load-more-btn', list)?.addEventListener('click', () => { noteVisibleLimit += NOTE_PAGE_SIZE; renderNotes(); });
+    function resetNoteFilters() {
+      noteFilter = 'all'; noteStarOnly = false; noteVisibleLimit = NOTE_PAGE_SIZE;
+      $('#note-star-filter').classList.remove('active');
+      $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b.dataset.noteFilter === 'all'));
+      renderNotes();
+    }
+    $('#note-empty-reset', list)?.addEventListener('click', resetNoteFilters);
+    if (!visible.length) {
+      detail.innerHTML = `<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match this filter' : 'No notes yet'}</h3><p>${notes.length ? 'Nothing here matches the current kind or Starred filter. Clear the filters to browse all notes.' : 'Use New Note or the composer in the list to create your first note.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-detail-reset" type="button">Show all notes</button>' : ''}</div>`;
+      $('#note-empty-detail-reset')?.addEventListener('click', resetNoteFilters);
+      refreshUnreadBadges();
+      return;
+    }
     const note = notes.find(n => n.id === selectedNoteId) || visible[0] || notes[0];
-    if (!note) { detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">Nothing here yet</div>'; return; }
+    if (!note) { detail.innerHTML = '<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>Nothing here yet</h3><p>Create your first note to get started.</p></div>'; refreshUnreadBadges(); return; }
     const editable = note.kind !== 'plan';
     const editing = editingNoteId === note.id;
     const desktopToolbar = editing ? `
@@ -3012,6 +3251,7 @@ hint: the remote repository is over its storage quota.</pre></div>
         <div class="dt-spacer"></div>
         <button class="dt-btn ${note.favorite ? 'is-active' : ''}" type="button" id="note-star-edit-btn" title="Favorite (⌘⇧S)"><svg class="ico"><use href="#i-star"/></svg></button>
         <button class="dt-btn ${noteSplitPreview ? 'accent' : ''}" type="button" id="note-split-btn" title="Toggle split preview (⌘\\)"><svg class="ico"><use href="#i-split"/></svg></button>
+        <button class="dt-btn" type="button" id="note-expand-edit-btn" title="Open in large editor (90%)"><svg class="ico"><use href="#i-expand"/></svg></button>
         <span class="dt-sep"></span>
         <button class="dt-btn" type="button" id="note-cancel-btn" title="Cancel (Esc)"><svg class="ico"><use href="#i-x"/></svg></button>
         <button class="dt-btn save" type="button" id="note-save-btn" title="Save (⌘S)"><svg class="ico"><use href="#i-save"/></svg></button>
@@ -3019,6 +3259,7 @@ hint: the remote repository is over its storage quota.</pre></div>
       <div class="detail-toolbar sticky" role="toolbar" aria-label="Note toolbar">
         <span class="dt-title">${escapeHtml(note.title)}<small>${note.kindLabel}${note.favorite ? ' · Starred' : ''}${editable ? '' : ' · Read-only'}</small></span>
         <div class="dt-spacer"></div>
+        <button class="dt-btn" type="button" id="note-expand-btn" title="Open in large editor (90%)"><svg class="ico"><use href="#i-expand"/></svg></button>
         <button class="dt-btn" type="button" id="note-find-btn" title="Find in document (⌘F)"><svg class="ico"><use href="#i-search"/></svg></button>
         <button class="dt-btn" type="button" id="note-refresh-btn" title="Refresh (⌘R)"><svg class="ico"><use href="#i-refresh"/></svg></button>
         <button class="dt-btn ${note.favorite ? 'is-active' : ''}" type="button" id="note-star-btn" title="${note.favorite ? 'Remove favorite' : 'Add favorite'} (⌘⇧S)"><svg class="ico"><use href="#i-star"/></svg></button>
@@ -3064,6 +3305,7 @@ hint: the remote repository is over its storage quota.</pre></div>
         noteSplitPreview = !noteSplitPreview;
         renderNotes();
       });
+      $('#note-expand-edit-btn').addEventListener('click', () => { noteDraft = textarea.value; openNoteModal(note, true, noteDraft, noteSplitPreview); });
       $('#note-cancel-btn').addEventListener('click', () => {
         editingNoteId = null;
         noteSplitPreview = false;
@@ -3084,6 +3326,7 @@ hint: the remote repository is over its storage quota.</pre></div>
       setTimeout(() => { if (!noteSplitPreview) textarea.focus(); }, 20);
     } else {
       $('#note-find-btn')?.addEventListener('click', () => openFindBar($('.detail-body', detail)));
+      $('#note-expand-btn')?.addEventListener('click', () => openNoteModal(note));
       $('#note-refresh-btn').addEventListener('click', () => { renderNotes(); toast('Refreshed from disk'); });
       $('#note-star-btn').addEventListener('click', () => {
         note.favorite = !note.favorite;
@@ -3129,11 +3372,13 @@ hint: the remote repository is over its storage quota.</pre></div>
   }
   $$('[data-note-filter]').forEach(btn => btn.addEventListener('click', () => {
     noteFilter = btn.dataset.noteFilter;
+    noteVisibleLimit = NOTE_PAGE_SIZE;
     $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b === btn));
     renderNotes();
   }));
   $('#note-star-filter').addEventListener('click', () => {
     noteStarOnly = !noteStarOnly;
+    noteVisibleLimit = NOTE_PAGE_SIZE;
     $('#note-star-filter').classList.toggle('active', noteStarOnly);
     renderNotes();
   });
@@ -3154,6 +3399,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     $('#note-star-filter').classList.remove('active');
     $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b.dataset.noteFilter === 'all'));
     selectedNoteId = id;
+    noteVisibleLimit = Math.max(noteVisibleLimit, NOTE_PAGE_SIZE);
     editingNoteId = id;
     noteDraft = htmlToDraft(body);
     noteSplitPreview = false;
@@ -3168,6 +3414,8 @@ hint: the remote repository is over its storage quota.</pre></div>
   /* ---------- conversations ---------- */
   let convTool = 'all';
   let convStarOnly = false;
+  const CONV_PAGE_SIZE = 4;
+  let convVisibleLimit = CONV_PAGE_SIZE;
   let activeConvCard = null;
   let convEditing = false;
   let convSplit = false;
@@ -3186,22 +3434,54 @@ What about users who already have a repository under an older name?
 ### Assistant
 If there is exactly one private repository containing “gitmemo”, reuse it instead of creating another one. Keep manual SSH setup as an advanced fallback.`;
   function applyConvFilters() {
-    $$('#conv-grid [data-conv-tool]').forEach(card => {
+    const cards = $$('#conv-grid [data-conv-tool]');
+    const matches = cards.filter(card => {
       const fav = card.dataset.favorite === 'true';
-      card.hidden = !((convTool === 'all' || card.dataset.convTool === convTool) && (!convStarOnly || fav));
+      return (convTool === 'all' || card.dataset.convTool === convTool) && (!convStarOnly || fav);
     });
+    cards.forEach(card => {
+      const idx = matches.indexOf(card);
+      card.hidden = idx === -1 || idx >= convVisibleLimit;
+    });
+    const empty = $('#conv-empty');
+    if (empty) {
+      empty.hidden = matches.length > 0;
+      const title = $('#conv-empty-title'); const desc = $('#conv-empty-desc'); const reset = $('#conv-empty-reset');
+      if (matches.length === 0) {
+        if (!cards.length) { title.textContent = 'No conversations yet'; desc.textContent = 'Captured sessions from Claude Code, Codex, and other editors will appear here automatically.'; reset.hidden = true; }
+        else { title.textContent = 'No conversations match'; desc.textContent = 'Try another source or clear the Starred filter. Captured sessions appear here automatically.'; reset.hidden = false; }
+      }
+    }
+    const pag = $('#conv-pagination');
+    if (pag) {
+      const more = matches.length > convVisibleLimit;
+      pag.hidden = matches.length === 0;
+      pag.classList.toggle('done', !more);
+      const info = $('#conv-page-info'); if (info) info.textContent = matches.length ? (more ? `Showing ${convVisibleLimit} of ${matches.length} sample conversations` : `All ${matches.length} sample conversations loaded`) : '';
+      const btn = $('#conv-load-more'); if (btn) { btn.hidden = !more; const ic = btn.querySelector('svg'); if (ic) ic.style.display = more ? '' : 'none'; }
+    }
   }
   $$('[data-conv-filter]').forEach(btn => btn.addEventListener('click', () => {
     convTool = btn.dataset.convFilter;
+    convVisibleLimit = CONV_PAGE_SIZE;
     $$('[data-conv-filter]').forEach(b => b.classList.toggle('active', b === btn));
     applyConvFilters();
   }));
   const convStarFilter = $('#conv-star-filter');
   if (convStarFilter) convStarFilter.addEventListener('click', () => {
     convStarOnly = !convStarOnly;
+    convVisibleLimit = CONV_PAGE_SIZE;
     convStarFilter.classList.toggle('active', convStarOnly);
     applyConvFilters();
   });
+  $('#conv-load-more')?.addEventListener('click', () => { convVisibleLimit += CONV_PAGE_SIZE; applyConvFilters(); });
+  $('#conv-empty-reset')?.addEventListener('click', () => {
+    convTool = 'all'; convStarOnly = false; convVisibleLimit = CONV_PAGE_SIZE;
+    $$('[data-conv-filter]').forEach(b => b.classList.toggle('active', b.dataset.convFilter === 'all'));
+    convStarFilter?.classList.remove('active');
+    applyConvFilters();
+  });
+  applyConvFilters();
   function setStarButton(button, active, onLabel = 'Starred', offLabel = 'Star') {
     if (!button) return;
     button.classList.toggle('is-active', active);
@@ -3272,9 +3552,11 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
         const parent = card.parentNode;
         const next = card.nextSibling;
         card.remove();
+        applyConvFilters();
         closeItemModal();
         toastUndo('Conversation moved to Recently Deleted', 'Undo', () => {
           parent.insertBefore(card, next);
+          applyConvFilters();
           toast('Conversation restored');
         });
       }
@@ -3307,6 +3589,8 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
   /* ---------- clips ---------- */
   let clipType = 'all';
   let clipStarOnly = false;
+  const CLIP_PAGE_SIZE = 4;
+  let clipVisibleLimit = CLIP_PAGE_SIZE;
   let clipSelecting = false;
   let pendingClipScreenshots = 2;
   let activeClipCard = null;
@@ -3315,22 +3599,58 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
   let clipDraft = '';
   const selectedClipIds = new Set();
   function applyClipFilters() {
-    $$('#clip-grid [data-clip-kind]').forEach(card => {
+    const cards = $$('#clip-grid [data-clip-kind]');
+    const matches = cards.filter(card => {
       const fav = card.dataset.favorite === 'true';
-      card.hidden = !((clipType === 'all' || card.dataset.clipKind === clipType) && (!clipStarOnly || fav));
+      return (clipType === 'all' || card.dataset.clipKind === clipType) && (!clipStarOnly || fav);
     });
+    cards.forEach(card => {
+      const idx = matches.indexOf(card);
+      card.hidden = idx === -1 || idx >= clipVisibleLimit;
+    });
+    const empty = $('#clips-empty');
+    if (empty) {
+      empty.hidden = matches.length > 0;
+      if (!matches.length) {
+        const title = $('#clips-empty-title'); const desc = $('#clips-empty-desc'); const reset = $('#clips-empty-reset');
+        if (!cards.length) { title.textContent = 'No clips yet'; desc.textContent = 'Copy text or take a screenshot and it will appear here automatically.'; reset.hidden = true; }
+        else if (clipStarOnly && clipType !== 'all') { title.textContent = 'No starred clips in this view'; desc.textContent = 'Nothing matches the current filter combination. Clear the filters to see all clips.'; reset.hidden = false; }
+        else if (clipStarOnly) { title.textContent = 'No starred clips'; desc.textContent = 'Star a clip to keep it out of auto cleanup and find it here.'; reset.hidden = false; }
+        else if (clipType === 'text') { title.textContent = 'No text clips'; desc.textContent = 'Text you copy is captured here automatically. Clear the filter to see all clips.'; reset.hidden = false; }
+        else if (clipType === 'image') { title.textContent = 'No screenshots yet'; desc.textContent = 'Screenshots you capture are saved here. Clear the filter to see all clips.'; reset.hidden = false; }
+        else { title.textContent = 'No clips match'; desc.textContent = 'Nothing in this view yet. Clear the filter to see all clips.'; reset.hidden = false; }
+      }
+    }
+    const pag = $('#clips-pagination');
+    if (pag) {
+      const more = matches.length > clipVisibleLimit;
+      pag.hidden = matches.length === 0;
+      pag.classList.toggle('done', !more);
+      const info = $('#clips-page-info'); if (info) info.textContent = matches.length ? (more ? `Showing ${clipVisibleLimit} of ${matches.length} sample clips` : `All ${matches.length} sample clips loaded`) : '';
+      const btn = $('#clips-load-more'); if (btn) { btn.hidden = !more; const ic = btn.querySelector('svg'); if (ic) ic.style.display = more ? '' : 'none'; }
+    }
   }
   $$('[data-clip-filter]').forEach(btn => btn.addEventListener('click', () => {
     clipType = btn.dataset.clipFilter;
+    clipVisibleLimit = CLIP_PAGE_SIZE;
     $$('[data-clip-filter]').forEach(b => b.classList.toggle('active', b === btn));
     applyClipFilters();
   }));
   const clipStarFilter = $('#clip-star-filter');
   if (clipStarFilter) clipStarFilter.addEventListener('click', () => {
     clipStarOnly = !clipStarOnly;
+    clipVisibleLimit = CLIP_PAGE_SIZE;
     clipStarFilter.classList.toggle('active', clipStarOnly);
     applyClipFilters();
   });
+  $('#clips-load-more')?.addEventListener('click', () => { clipVisibleLimit += CLIP_PAGE_SIZE; applyClipFilters(); });
+  $('#clips-empty-reset')?.addEventListener('click', () => {
+    clipType = 'all'; clipStarOnly = false; clipVisibleLimit = CLIP_PAGE_SIZE;
+    $$('[data-clip-filter]').forEach(b => b.classList.toggle('active', b.dataset.clipFilter === 'all'));
+    clipStarFilter?.classList.remove('active');
+    applyClipFilters();
+  });
+  applyClipFilters();
   function updateClipBatchBar() {
     const bar = $('#clip-batch-bar');
     const count = selectedClipIds.size;
@@ -3475,8 +3795,10 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
       card.remove();
       selectedClipIds.delete(card.dataset.cardId);
       updateClipBatchBar();
+      applyClipFilters();
       toastUndo(card.dataset.clipKind === 'image' ? 'Screenshot moved to Recently Deleted' : 'Clip moved to Recently Deleted', 'Undo', () => {
         parent.insertBefore(card, next);
+        applyClipFilters();
         toast('Clip restored');
       });
     }
@@ -3517,6 +3839,7 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
           if (selectedClipIds.has(card.dataset.cardId)) card.remove();
         });
         setClipSelecting(false);
+        applyClipFilters();
         toast(`Deleted ${count} clips`);
       }
     });
@@ -3580,16 +3903,51 @@ If there is exactly one private repository containing “gitmemo”, reuse it in
   let importSplit = false;
   let importDraft = '';
   let activeImportRow = null;
+  const IMPORT_PAGE_SIZE = 3;
+  let importVisibleLimit = IMPORT_PAGE_SIZE;
   function applyImportFilters() {
-    $$('.import-row').forEach(row => {
-      row.hidden = importStarOnly && row.dataset.favorite !== 'true';
+    const rows = $$('.import-row');
+    const matches = rows.filter(row => !importStarOnly || row.dataset.favorite === 'true');
+    rows.forEach(row => {
+      const idx = matches.indexOf(row);
+      row.hidden = idx === -1 || idx >= importVisibleLimit;
     });
+    const starred = rows.filter(r => r.dataset.favorite === 'true').length;
+    const sc = $('#import-filters [data-import-filter="starred"] .count');
+    if (sc) sc.textContent = String(starred);
+    const listEl = $('#imports-list'); if (listEl) listEl.hidden = matches.length === 0;
+    const empty = $('#imports-empty');
+    if (empty) {
+      empty.hidden = matches.length > 0;
+      if (!matches.length) {
+        const title = $('#imports-empty-title'); const desc = $('#imports-empty-desc'); const reset = $('#imports-empty-reset');
+        if (!rows.length) { title.textContent = 'No imports yet'; desc.textContent = 'Bring in Markdown files or other attachments to build a searchable library.'; reset.hidden = true; }
+        else if (importStarOnly) { title.textContent = 'No starred imports'; desc.textContent = 'Nothing matches the Starred filter. Star an import to keep it here, or clear the filter to see all files.'; reset.hidden = false; }
+        else { title.textContent = 'No imports match'; desc.textContent = 'Clear the filter to browse imported files.'; reset.hidden = false; }
+      }
+    }
+    const pag = $('#imports-pagination');
+    if (pag) {
+      const more = matches.length > importVisibleLimit;
+      pag.hidden = matches.length === 0;
+      pag.classList.toggle('done', !more);
+      const info = $('#imports-page-info'); if (info) info.textContent = matches.length ? (more ? `Showing ${importVisibleLimit} of ${matches.length} sample imports` : `All ${matches.length} sample imports loaded`) : '';
+      const btn = $('#imports-load-more'); if (btn) { btn.hidden = !more; const ic = btn.querySelector('svg'); if (ic) ic.style.display = more ? '' : 'none'; }
+    }
   }
   $$('[data-import-filter]').forEach(btn => btn.addEventListener('click', () => {
     importStarOnly = btn.dataset.importFilter === 'starred';
+    importVisibleLimit = IMPORT_PAGE_SIZE;
     $$('[data-import-filter]').forEach(b => b.classList.toggle('active', b === btn));
     applyImportFilters();
   }));
+  $('#imports-load-more')?.addEventListener('click', () => { importVisibleLimit += IMPORT_PAGE_SIZE; applyImportFilters(); });
+  $('#imports-empty-reset')?.addEventListener('click', () => {
+    importStarOnly = false; importVisibleLimit = IMPORT_PAGE_SIZE;
+    $$('[data-import-filter]').forEach(b => b.classList.toggle('active', b.dataset.importFilter === 'all'));
+    applyImportFilters();
+  });
+  applyImportFilters();
   function importContentFor(row) {
     if (row.dataset.content != null) return row.dataset.content;
     return `## ${row.dataset.importTitle}
@@ -3661,9 +4019,11 @@ Imported from an external file. The original file and this companion Markdown no
         const parent = row.parentNode;
         const next = row.nextSibling;
         row.remove();
+        applyImportFilters();
         closeItemModal();
         toastUndo('Import moved to Recently Deleted', 'Undo', () => {
           parent.insertBefore(row, next);
+          applyImportFilters();
           toast('Import restored');
         });
       }
@@ -3773,7 +4133,7 @@ Imported from an external file. The original file and this companion Markdown no
         <span class="file-badge code" style="width:30px;height:30px;font-size:8px">${configEditorTab === 'cursor' ? 'CU' : 'CL'}</span>
         <span class="snap-copy"><strong>${escapeHtml(f.title)}</strong><span>${escapeHtml(f.desc)} · ${escapeHtml(f.path)}</span></span>
         <span class="chip chip-muted">Read-only</span>
-      </button>`).join('') || '<div style="font-size:11px;color:var(--muted);padding:8px 2px">No snapshot files in this section yet.</div>';
+      </button>`).join('') || `<div class="empty-state compact" style="grid-column:1/-1;min-height:180px"><div class="es-icon"><svg class="ico"><use href="#i-config"/></svg></div><h3>No snapshot files</h3><p>Sync the snapshot from your editor, or choose another section to browse.</p></div>`;
     $$('[data-config-file]', list).forEach(btn => btn.addEventListener('click', () => {
       const f = files[Number(btn.dataset.configFile)];
       if (f) openConfigModal(`${configEditorTab === 'cursor' ? 'Cursor' : 'Claude Code'} · ${f.title}`, f.path, f.content);
@@ -3846,8 +4206,8 @@ Imported from an external file. The original file and this companion Markdown no
         confirmLabel: 'Remove from list',
         onConfirm: () => {
           const parent = row.parentNode; const next = row.nextSibling;
-          row.remove(); closeItemModal();
-          toastUndo('Removed from external files', 'Undo', () => { parent.insertBefore(row, next); toast('Restored to list'); });
+          row.remove(); closeItemModal(); updateLocalEmptyStates();
+          toastUndo('Removed from external files', 'Undo', () => { parent.insertBefore(row, next); updateLocalEmptyStates(); toast('Restored to list'); });
         }
       });
     });
@@ -3886,8 +4246,8 @@ Imported from an external file. The original file and this companion Markdown no
           confirmLabel: 'Delete file',
           onConfirm: () => {
             const parent = row.parentNode; const next = row.nextSibling;
-            row.remove(); closeItemModal();
-            toastUndo('Local file deleted', 'Undo', () => { parent.insertBefore(row, next); toast('Restored'); });
+            row.remove(); closeItemModal(); updateLocalEmptyStates();
+            toastUndo('Local file deleted', 'Undo', () => { parent.insertBefore(row, next); updateLocalEmptyStates(); toast('Restored'); });
           }
         });
       }
@@ -3908,25 +4268,36 @@ Imported from an external file. The original file and this companion Markdown no
     const missing = $$('#external-table .file-row[data-missing="true"]');
     if (!missing.length) { toast('No missing files'); return; }
     missing.forEach(r => r.remove());
+    updateLocalEmptyStates();
     toast(`Cleared ${missing.length} missing file${missing.length > 1 ? 's' : ''}`);
   });
   $('#local-clear-all')?.addEventListener('click', () => {
     openConfirm({ title: 'Clear all external files?', message: 'This removes every external file from the list. Files on disk are not touched.', confirmLabel: 'Clear all', onConfirm: () => {
       $$('#external-table .file-row').forEach(r => r.remove());
+      updateLocalEmptyStates();
       toast('External files list cleared · disk files untouched');
     } });
   });
   let editorRoot = 'anonymous';
   const editorRoots = { anonymous: '~/.gitmemo/editor-anonymous/', claude: '~/.claude/', cursor: '~/.cursor/', codex: '~/.codex/' };
+  function updateLocalEmptyStates() {
+    const extEmpty = $('#external-empty');
+    if (extEmpty) extEmpty.hidden = $$('#external-table .file-row').length > 0;
+    const edEmpty = $('#editor-empty');
+    if (edEmpty) edEmpty.hidden = $$('#editor-table .file-row').filter(r => !r.hidden).length > 0;
+  }
   function applyEditorRootFilter() {
     $$('#editor-root-tabs button').forEach(b => b.classList.toggle('active', b.dataset.root === editorRoot));
     $$('#editor-table .file-row').forEach(r => { r.hidden = r.dataset.root !== editorRoot; });
     const crumb = $('#editor-breadcrumb');
     if (crumb) crumb.textContent = editorRoots[editorRoot] || '~/.gitmemo/editor-anonymous/';
+    updateLocalEmptyStates();
   }
   $$('#editor-root-tabs button').forEach(b => b.addEventListener('click', () => { editorRoot = b.dataset.root; applyEditorRootFilter(); }));
   $('#editor-up-btn')?.addEventListener('click', () => toast(editorRoot === 'anonymous' ? 'Already at the workspace root' : `Up to ${editorRoots[editorRoot]}`));
   $('#editor-new-folder-btn')?.addEventListener('click', () => toast('New folder created · untitled-folder'));
+  $('#external-empty-open')?.addEventListener('click', () => toast('Choose a Markdown file to open as an External file'));
+  $('#editor-empty-new')?.addEventListener('click', () => toast(`New file created · ${editorRoots[editorRoot]}untitled.md`));
   $('#editor-new-file-btn')?.addEventListener('click', () => toast(`New file created · ${editorRoots[editorRoot]}untitled.md`));
   applyEditorRootFilter();
 
@@ -3935,16 +4306,47 @@ Imported from an external file. The original file and this companion Markdown no
   let favSplit = false;
   let favDraft = '';
   let favFilter = 'all';
+  const FAV_PAGE_SIZE = 4;
+  let favVisibleLimit = FAV_PAGE_SIZE;
   function applyFavFilters() {
-    $$('#fav-grid .fav-card').forEach(card => {
-      card.hidden = favFilter !== 'all' && card.dataset.favTypeKey !== favFilter;
+    const cards = $$('#fav-grid .fav-card');
+    const matches = cards.filter(card => favFilter === 'all' || card.dataset.favTypeKey === favFilter);
+    cards.forEach(card => {
+      const idx = matches.indexOf(card);
+      card.hidden = idx === -1 || idx >= favVisibleLimit;
     });
+    const empty = $('#fav-empty');
+    if (empty) {
+      empty.hidden = matches.length > 0;
+      if (!matches.length) {
+        const labels = { all: 'favorites', note: 'Note', clip: 'Clip', conversation: 'Conversation', external: 'External file' };
+        const title = $('#fav-empty-title'); const desc = $('#fav-empty-desc'); const reset = $('#fav-empty-reset');
+        if (!cards.length) { title.textContent = 'No favorites yet'; desc.textContent = 'Star notes, clips, conversations, or files to keep them here.'; reset.hidden = true; }
+        else { title.textContent = favFilter === 'all' ? 'No favorites match' : `No ${labels[favFilter] || ''} favorites`; desc.textContent = 'Nothing matches this filter. Clear it to browse everything you have starred.'; reset.hidden = false; }
+      }
+    }
+    const pag = $('#fav-pagination');
+    if (pag) {
+      const more = matches.length > favVisibleLimit;
+      pag.hidden = matches.length === 0;
+      pag.classList.toggle('done', !more);
+      const info = $('#fav-page-info'); if (info) info.textContent = matches.length ? (more ? `Showing ${favVisibleLimit} of ${matches.length} sample favorites` : `All ${matches.length} sample favorites loaded`) : '';
+      const btn = $('#fav-load-more'); if (btn) { btn.hidden = !more; const ic = btn.querySelector('svg'); if (ic) ic.style.display = more ? '' : 'none'; }
+    }
   }
   $$('[data-fav-filter]').forEach(btn => btn.addEventListener('click', () => {
     favFilter = btn.dataset.favFilter;
+    favVisibleLimit = FAV_PAGE_SIZE;
     $$('[data-fav-filter]').forEach(b => b.classList.toggle('active', b === btn));
     applyFavFilters();
   }));
+  $('#fav-load-more')?.addEventListener('click', () => { favVisibleLimit += FAV_PAGE_SIZE; applyFavFilters(); });
+  $('#fav-empty-reset')?.addEventListener('click', () => {
+    favFilter = 'all'; favVisibleLimit = FAV_PAGE_SIZE;
+    $$('[data-fav-filter]').forEach(b => b.classList.toggle('active', b.dataset.favFilter === 'all'));
+    applyFavFilters();
+  });
+  applyFavFilters();
   function renderFavModal(card) {
     const title = card.dataset.favTitle;
     const type = card.dataset.favType;
@@ -3971,6 +4373,7 @@ Imported from an external file. The original file and this companion Markdown no
       if (textarea) favDraft = textarea.value;
       if (action === 'star') {
         card.remove();
+        applyFavFilters();
         closeItemModal();
         toast('Removed from favorites');
       } else if (action === 'refresh') {
@@ -4340,6 +4743,12 @@ Window state restored from tray.</pre></div>
   };
   const vaultNavCount = $('[data-nav="vault"] .nav-count');
   let vaultState = 'disabled';
+  function refreshVaultEmpty() {
+    const count = $$('#vault-unlocked [data-vault-entry]').length;
+    const empty = $('#vault-empty');
+    if (empty) empty.hidden = count > 0;
+    if (vaultNavCount && vaultState === 'unlocked') vaultNavCount.textContent = String(count);
+  }
   function setVaultState(next, silent = false) {
     vaultState = next;
     Object.entries(vaultStateMap).forEach(([key, el]) => { if (el) el.hidden = key !== next; });
@@ -4348,6 +4757,7 @@ Window state restored from tray.</pre></div>
       chip.textContent = next === 'disabled' ? 'Disabled' : next === 'create' ? 'Not initialized' : next === 'locked' ? 'Locked' : 'Unlocked';
       chip.className = next === 'unlocked' ? 'chip chip-local' : next === 'disabled' ? 'chip chip-muted' : 'chip chip-coral';
     }
+    refreshVaultEmpty();
     if (vaultNavCount) vaultNavCount.textContent = next === 'disabled' ? 'Off' : next === 'unlocked' ? String($$('#vault-unlocked [data-vault-entry]').length) : 'Locked';
     if (!silent) {
       const msg = next === 'create' ? 'Vault enabled · create a password of at least 8 characters' : next === 'locked' ? 'Vault locked' : next === 'unlocked' ? 'Vault unlocked (prototype)' : 'Vault disabled';
@@ -4393,8 +4803,8 @@ Window state restored from tray.</pre></div>
         onConfirm: () => {
           const parent = entry.parentNode; const next = entry.nextSibling;
           entry.remove();
-          if (vaultNavCount) vaultNavCount.textContent = String($$('#vault-unlocked [data-vault-entry]').length);
-          toastUndo('Vault entry deleted', 'Undo', () => { parent.insertBefore(entry, next); if (vaultNavCount) vaultNavCount.textContent = String($$('#vault-unlocked [data-vault-entry]').length); toast('Restored to vault'); });
+          refreshVaultEmpty();
+          toastUndo('Vault entry deleted', 'Undo', () => { parent.insertBefore(entry, next); refreshVaultEmpty(); toast('Restored to vault'); });
         }
       });
     }
@@ -4434,7 +4844,7 @@ Window state restored from tray.</pre></div>
     const q = query.trim().toLowerCase();
     const items = searchData.filter(it => !q || it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.label.toLowerCase().includes(q));
     if (!items.length) {
-      searchResults.innerHTML = '<div class="search-empty">Nothing matches<br><span style="font-size:11px;color:var(--faint)">Try “OAuth”, “Clip”, or “Plan”</span></div>';
+      searchResults.innerHTML = '<div class="empty-state compact"><div class="es-icon"><svg class="ico"><use href="#i-search"/></svg></div><h3>Nothing matches</h3><p>Try a different keyword such as “OAuth”, “Clip”, or “Plan”.</p></div>';
       return;
     }
     searchResults.innerHTML = `<div class="search-group-label">${q ? `Results · ${items.length}` : 'Recent & all content'}</div>` + items.map((it, i) => `
@@ -4843,7 +5253,7 @@ hint: Updates were rejected because the remote contains work that you do not hav
     if (!body) return;
     updateCleanerMeta();
     if (cleanerView === 'list') {
-      if (!cleanerImages.length) { body.innerHTML = '<div class="cleaner-empty">No images left to clean up.</div>'; return; }
+      if (!cleanerImages.length) { body.innerHTML = '<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-clip"/></svg></div><h3>No images left to clean up</h3><p>Clipboard screenshots you capture will appear here, sorted by size. New captures show up automatically.</p></div>'; return; }
       body.innerHTML = `<div class="cleaner-list">` + cleanerImages.map((img, i) => `
         <button class="cleaner-row" type="button" data-cleaner-row="${i}">
           <span class="cleaner-thumb"><span class="shot-mock ${img.alt ? 'alt' : ''}" style="display:flex"><span class="shot-bar"></span><span class="shot-line w85"></span><span class="shot-line w70"></span><span class="shot-chip"></span></span></span>
@@ -5323,7 +5733,7 @@ hint: Updates were rejected because the remote contains work that you do not hav
         <span class="chip ${it.chip}">${it.label}</span>
         <span class="sp-copy"><strong>${escapeHtml(it.title)}</strong><span>${escapeHtml(it.sub)}</span></span>
         <svg class="ico" style="width:13px;height:13px;color:var(--faint)"><use href="#i-chev"/></svg>
-      </button>`).join('') : `<div class="search-empty">Nothing matches “${escapeHtml(spQuery)}”.<br><br>Browse a section:<br><button class="link-btn" data-sp-browse="notes" type="button">Notes</button> · <button class="link-btn" data-sp-browse="clips" type="button">Clips</button> · <button class="link-btn" data-sp-browse="conversations" type="button">Conversations</button></div>`;
+      </button>`).join('') : `<div class="empty-state compact"><div class="es-icon"><svg class="ico"><use href="#i-search"/></svg></div><h3>No matches for “${escapeHtml(spQuery)}”</h3><p>Try a shorter keyword, check the spelling, or browse a section instead.</p><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button class="btn btn-soft btn-sm" data-sp-browse="notes" type="button">Notes</button><button class="btn btn-soft btn-sm" data-sp-browse="clips" type="button">Clips</button><button class="btn btn-soft btn-sm" data-sp-browse="conversations" type="button">Conversations</button></div></div>`;
     $$('[data-sp-index]', resultsEl).forEach(btn => btn.addEventListener('click', () => {
       spSelectedId = btn.dataset.spIndex;
       spEditing = false;
@@ -5331,7 +5741,7 @@ hint: Updates were rejected because the remote contains work that you do not hav
     }));
     $$('[data-sp-browse]', resultsEl).forEach(btn => btn.addEventListener('click', () => goPage(btn.dataset.spBrowse)));
     const item = searchPageItems.find(it => it.id === spSelectedId);
-    if (!item) { detailEl.innerHTML = '<div class="search-empty">Select a result to preview its detail here.</div>'; return; }
+    if (!item) { detailEl.innerHTML = '<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-search"/></svg></div><h3>Nothing selected</h3><p>Choose a result on the left to preview its content and actions here.</p></div>'; return; }
     const editing = spEditing && item.editable;
     const toolbar = `<div class="detail-toolbar" style="margin:0 0 12px;box-shadow:none;background:var(--cream);border-color:var(--line)" role="toolbar" aria-label="Search result toolbar">
       <span class="dt-title">${escapeHtml(item.title)}<small>${escapeHtml(item.label)} · ${escapeHtml(item.sub)}</small></span>

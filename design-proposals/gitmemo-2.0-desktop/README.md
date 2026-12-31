@@ -46,4 +46,15 @@ The prototype has been reviewed page by page at 1440 × 900 as a visual design d
 - Quick Paste, Drop dialog, Markdown demo, Settings (six tabs), and Onboarding (OAuth, manual remote, editor selection, init log) checked at 1440 × 900; all overlays fit without clipped controls.
 - Focus-visible outlines and subtle sidebar/card depth added.
 
+### Review-driven refinements (round 2)
+
+- Every list has an explicit, styled empty state with contextual copy and a reset/primary action: Notes (list + detail), Conversations, Clips, Favorites, Imports, Local files (external files + editor workspace), Vault, Config snapshot browser, Search page, search overlay, and Image Cleanup.
+- Pagination / load more: Notes (4 per page), Conversations (4), Clips (4), Imports (3), Favorites (4), with "Showing X of Y" footers and reset-on-filter behavior.
+- Detail modals (notes, conversations, clips, imports, favorites, local files, config snapshots) now open at **90% × 90%** of the 1440×900 interface; Sync logs / confirm / privacy dialogs stay compact.
+- Notes toolbar has an "Open in large editor" button (also available while editing) that opens the 90% note modal with full Read / Edit / Split / Save / Delete flow.
+- Local files page stacks External files and Editor workspace vertically (no side-by-side columns); Vault uses the full content width; Settings cards are stacked vertically.
+- Notes sticky filter bar now sticks flush to the top of the scroll area so scrolled content cannot leak above it.
+- Prototype controls live in the topbar (or top-right on Onboarding) and no longer overlay content.
+- Page headers follow one pattern on all pages: title first, uppercase eyebrow underneath, no subtitle paragraph.
+
 > The Android view layer will get its own independent mobile prototype sharing the same logic layer — no shared UI code.
