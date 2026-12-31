@@ -1,0 +1,112 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+  background: #F6F1E7;
+  color: #17221F;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background:
+    radial-gradient(720px 480px at 12% 8%, rgba(220, 229, 216, 0.55), transparent 65%),
+    radial-gradient(620px 520px at 88% 92%, rgba(231, 111, 81, 0.08), transparent 65%),
+    #F6F1E7;
+}
+
+.blank-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px;
+  text-align: center;
+}
+
+.blank-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: #123C3A;
+  color: #F6F1E7;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  line-height: 1;
+  position: relative;
+  margin-bottom: 14px;
+  box-shadow: 0 14px 34px rgba(18, 60, 58, 0.18);
+}
+
+.blank-mark::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 11px;
+  height: 11px;
+  background: #E76F51;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.blank-eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: #C9553B;
+}
+
+h1 {
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  color: #17221F;
+}
+
+.blank-copy {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #6C7A74;
+}
+
+.blank-stack {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #123C3A;
+  background: rgba(255, 253, 248, 0.8);
+  border: 1px solid #E4DDD0;
+  border-radius: 99px;
+  padding: 8px 14px;
+}
+
+.blank-stack i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #D2C7B4;
+  display: block;
+}
