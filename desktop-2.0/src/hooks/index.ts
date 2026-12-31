@@ -41,3 +41,4 @@ export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
 export { useAppView, useTheme, type AppView, type Theme } from "./useAppState";
+export { useLibraryChanges } from "./useLibraryChanges";

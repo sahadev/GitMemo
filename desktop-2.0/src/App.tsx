@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import DataCheckPage from "./DataCheckPage";
 import Onboarding from "./Onboarding";
-import { useAppView, useTheme } from "./hooks";
+import { useAppView, useLibraryChanges, useTheme } from "./hooks";
 
 export default function App() {
+  useLibraryChanges();
   const { view, setView } = useAppView();
   const { theme } = useTheme();
 

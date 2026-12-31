@@ -110,7 +110,7 @@ pub async fn get_overview() -> Result<OverviewData, String> {
         .map_err(|e| format!("Task join error: {e}"))?
 }
 
-fn resolve_sync_dir() -> PathBuf {
+pub(crate) fn resolve_sync_dir() -> PathBuf {
     if let Ok(path) = std::env::var("GITMEMO_PATH") {
         let trimmed = path.trim();
         if !trimmed.is_empty() {
@@ -786,7 +786,12 @@ fn commit_library_changes_at(sync_dir: &Path, message: &str) -> Result<CommitRes
     } else {
         trimmed
     };
-    let result = git::commit_only(sync_dir, commit_message).map_err(|e| e.to_string())?;
+    let result = git::commit_only_with_options(
+        sync_dir,
+        commit_message,
+        git::CommitOptions { notify: false },
+    )
+    .map_err(|e| e.to_string())?;
     Ok(CommitResult {
         committed: result.committed,
     })

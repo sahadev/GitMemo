@@ -181,6 +181,58 @@ impl SyncResult {
     }
 }
 
+/// Options for commit operations.
+#[derive(Debug, Clone, Copy)]
+pub struct CommitOptions {
+    /// Publish a core change event after a commit is created. Callers that handle
+    /// their own synchronous refresh (desktop-initiated commits) can disable this.
+    pub notify: bool,
+}
+
+impl Default for CommitOptions {
+    fn default() -> Self {
+        Self { notify: true }
+    }
+}
+
+/// Repository-relative paths changed by the current HEAD commit.
+fn head_changed_paths(repo: &git2::Repository) -> Vec<String> {
+    let Ok(head) = repo.head().and_then(|head| head.peel_to_commit()) else {
+        return Vec::new();
+    };
+    let Ok(tree) = head.tree() else {
+        return Vec::new();
+    };
+    let parent_tree = head.parent(0).ok().and_then(|parent| parent.tree().ok());
+    let Ok(diff) = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), None) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<String> = diff
+        .deltas()
+        .filter_map(|delta| {
+            delta
+                .new_file()
+                .path()
+                .or_else(|| delta.old_file().path())
+                .map(|path| path.to_string_lossy().replace('\\', "/"))
+        })
+        .collect();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+/// Publish a core change event for the commit at HEAD. Best-effort.
+fn notify_commit_changes(repo_path: &Path, repo: &git2::Repository) {
+    let commit_id = repo
+        .head()
+        .ok()
+        .and_then(|head| head.target())
+        .map(|oid| oid.to_string());
+    let paths = head_changed_paths(repo);
+    crate::storage::events::publish_commit_changes(repo_path, commit_id, &paths);
+}
+
 // ── Shell git helpers ───────────────────────────────────────────────
 // All shell `git` invocations go through these helpers to reduce
 // boilerplate and ensure consistent error handling.
@@ -1324,6 +1376,10 @@ fn commit_and_push_with_token(repo_path: &Path, message: &str, token: &str) -> R
         true
     };
 
+    if committed {
+        notify_commit_changes(repo_path, &repo);
+    }
+
     if has_remote(repo_path) {
         if fetch_branch_with_token(&repo, &branch, token)? {
             merge_token_remote_into_local(&repo, &branch)?;
@@ -1551,6 +1607,16 @@ pub fn stage_all_excluding_pending_captures(
 /// SSH keys may not be configured yet.
 #[allow(dead_code)]
 pub fn commit_only(repo_path: &Path, message: &str) -> Result<SyncResult> {
+    commit_only_with_options(repo_path, message, CommitOptions::default())
+}
+
+/// Commit staged changes without pushing, with explicit notification control.
+#[allow(dead_code)]
+pub fn commit_only_with_options(
+    repo_path: &Path,
+    message: &str,
+    options: CommitOptions,
+) -> Result<SyncResult> {
     let _ = ensure_repo_clean(repo_path);
     let _ = crate::storage::files::normalize_repo_date_only_frontmatter(repo_path);
     let repo = git2::Repository::open(repo_path)?;
@@ -1569,6 +1635,10 @@ pub fn commit_only(repo_path: &Path, message: &str) -> Result<SyncResult> {
         repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[&parent])?;
     } else {
         repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[])?;
+    }
+
+    if options.notify {
+        notify_commit_changes(repo_path, &repo);
     }
 
     Ok(SyncResult {
@@ -1644,6 +1714,10 @@ fn commit_and_push_inner(
         repo.commit(Some("HEAD"), &sig, &sig, message, &tree, &[])?;
         true
     };
+
+    if committed {
+        notify_commit_changes(repo_path, &repo);
+    }
 
     // Push only if remote is configured
     if has_remote(repo_path) {

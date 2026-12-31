@@ -89,3 +89,20 @@ export interface OverviewData {
 export interface CommitResult {
   committed: boolean;
 }
+
+export type ChangeScope =
+  | "notes"
+  | "clips"
+  | "conversations"
+  | "plans"
+  | "favorites"
+  | "imports"
+  | "config"
+  | "library";
+
+export interface LibraryChangeEvent {
+  scope: ChangeScope;
+  commitId: string | null;
+  changedPaths: string[];
+  at: string;
+}

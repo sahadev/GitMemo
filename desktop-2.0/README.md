@@ -48,7 +48,9 @@ Database / Tauri IPC access is only allowed through this chain:
 3. `src/hooks/` — the only layer that imports stores; every store read/write is wrapped by a hook (`useOverview`, `useAppView`, `useTheme`, …)
 4. Components / pages — consume only hooks; never import `src/stores/`, `src/services/`, or call `invoke` directly
 
-Fetching is triggered only at initialization, by a manual refresh control, or synchronously after a successful commit: the action that commits awaits the commit service and then immediately reloads the affected domain (`commitAndRefreshOverview`). There is no watcher or change-event listener. Hooks never fetch on their own. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
+Fetching is triggered only at initialization, by a manual refresh control, synchronously after a desktop-initiated commit (`commitAndRefreshOverview` awaits the commit service then reloads the affected domain), or by a core commit change event from another process. There is no filesystem watcher. Hooks never fetch on their own.
+
+Cross-process change notifications are a core capability (`gitmemo_core::storage::events`): core commit operations publish a `ChangeEvent` over a local socket/pipe; the desktop Rust layer subscribes once and forwards it as the Tauri event `library-changed`; the single app-shell hook `useLibraryChanges()` bridges that into the data store. Desktop-initiated commits use `CommitOptions { notify: false }` because they already refresh synchronously. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
 
 ## Hooks
 

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { commitLibraryChanges, fetchOverview } from "../services";
+import { commitLibraryChanges, fetchOverview, listenLibraryChanges } from "../services";
 import type { CommitResult, DataStatus, OverviewData } from "../types/data";
 
 interface DataState {
@@ -17,6 +17,12 @@ interface DataState {
    * awaits this action and the refreshed state is written before it resolves.
    */
   commitAndRefreshOverview: (message: string) => Promise<CommitResult>;
+
+  /**
+   * Bridge core "library-changed" events (forwarded by Tauri) into this store.
+   * Returns an unsubscribe function. Mounted once by the app shell hook.
+   */
+  startLibraryChangeBridge: () => () => void;
 }
 
 /**
@@ -50,5 +56,25 @@ export const useDataStore = create<DataState>()((set, get) => ({
     const result = await commitLibraryChanges(message);
     await get().loadOverview();
     return result;
+  },
+
+  startLibraryChangeBridge: () => {
+    let disposed = false;
+    let unlisten: (() => void) | null = null;
+    void listenLibraryChanges(() => {
+      if (disposed) return;
+      // The overview aggregates every content scope; reload it for any change event.
+      void get().loadOverview();
+    }).then((stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    });
+    return () => {
+      disposed = true;
+      if (unlisten) {
+        unlisten();
+        unlisten = null;
+      }
+    };
   },
 }));
