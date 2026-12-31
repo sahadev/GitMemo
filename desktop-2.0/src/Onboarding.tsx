@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -7,6 +7,7 @@ import {
   GitHubIcon,
   LockIcon,
 } from "./components/ui/icons";
+import { useTimedCopy } from "./hooks";
 
 type Step = "step1" | "github" | "gitee" | "manual" | "editor" | "init" | "success";
 type Platform = "GitHub" | "GitLab" | "Gitee" | "Bitbucket" | "Other";
@@ -21,29 +22,12 @@ const EDITORS: { key: EditorKey; label: string; detail: string }[] = [
   { key: "opencode", label: "OpenCode", detail: "AGENTS.md, /save command, MCP" },
 ];
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-}
-
 interface OnboardingProps {
   onEnterLibrary: () => void;
 }
 
 export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
   const [step, setStep] = useState<Step>("step1");
-  const [copied, setCopied] = useState(false);
   const [platform, setPlatform] = useState<Platform>("GitHub");
   const [gitUrl, setGitUrl] = useState("git@github.com:sahadev/gitmemo-data.git");
   const [branch, setBranch] = useState("main");
@@ -55,7 +39,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     opencode: true,
   });
   const [initReady, setInitReady] = useState(false);
-  const copiedTimer = useRef<number | null>(null);
+  const { copied, copyText, clearCopied } = useTimedCopy<boolean>({ successMessage: "Copied to clipboard" });
 
   useEffect(() => {
     if (step !== "init") return;
@@ -65,10 +49,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
   }, [step]);
 
   useEffect(() => {
-    return () => {
-      if (copiedTimer.current) window.clearTimeout(copiedTimer.current);
-    };
-  }, []);
+    clearCopied();
+  }, [step, clearCopied]);
 
   const handlePlatform = (next: Platform) => {
     setPlatform(next);
@@ -76,11 +58,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     setGitUrl(next === "GitHub" ? "git@github.com:sahadev/gitmemo-data.git" : `git@${host}.com:sahadev/gitmemo-data.git`);
   };
 
-  const handleCopyDeviceCode = async () => {
-    await copyText("4714-7FBC");
-    setCopied(true);
-    if (copiedTimer.current) window.clearTimeout(copiedTimer.current);
-    copiedTimer.current = window.setTimeout(() => setCopied(false), 1800);
+  const handleCopyDeviceCode = () => {
+    void copyText("4714-7FBC");
   };
 
   const toggleEditor = (key: EditorKey) => {

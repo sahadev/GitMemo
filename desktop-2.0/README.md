@@ -37,3 +37,13 @@ Design tokens live in `src/styles/tokens.css`. Component classes are prefixed wi
 ## Stores
 
 Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` holds the homepage data — overview statistics, recent activity, clip storage summary and CLI status — with explicit setters and a `refreshOverview` loading/error flow (currently seeded with mock data until the logic layer is wired).
+
+## Hooks
+
+Shared React hooks live under `src/hooks/` (barrel export `src/hooks/index.ts`):
+
+- Feedback/overlays: `useToast` (+ `ToastProvider`), `useTimedCopy`, `useModalA11y`, `useMenuKeyboardNav`, `useClickOutside`, `useDisclosure`
+- Data/interaction: `usePagedList`, `useAutoLoadMore`, `useListNavigation`, `useListKeyboardNavigation`, `useDebouncedValue`, `useAsyncAction`, `useSelection`, `useKeyboardShortcuts`, `useResizablePanel`
+- Runtime/format: `usePlatform` / `usePlatformFlags`, `useRelativeTimeTick`
+
+`ToastProvider` is mounted in `src/main.tsx`; the Onboarding copy button uses `useTimedCopy`.
