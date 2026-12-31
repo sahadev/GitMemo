@@ -34,12 +34,14 @@ export interface NoteStats {
   manual: number;
   scratch: number;
   plan: number;
+  daily: number;
 }
 
 export interface ConversationStats {
   total: number;
   claudeCode: number;
   codex: number;
+  other: number;
 }
 
 export interface ClipStats {
@@ -53,6 +55,7 @@ export interface OverviewStats {
   notes: NoteStats;
   conversations: ConversationStats;
   clips: ClipStats;
+  imports: number;
   favorites: number;
   repositorySizeMb: number;
   unpushedItems: number;
@@ -87,9 +90,17 @@ export interface CliInfo {
   latestVersion: string | null;
 }
 
+export interface OverviewMeta {
+  syncDir: string;
+  indexDb: string;
+  indexedDocuments: number;
+  computedAt: string;
+}
+
 export interface OverviewData {
   stats: OverviewStats;
   recentActivity: RecentActivityItem[];
   storage: StorageSummary;
   cli: CliInfo;
+  meta: OverviewMeta;
 }

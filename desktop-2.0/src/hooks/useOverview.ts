@@ -28,6 +28,7 @@ export function useOverview() {
     recentActivity: data?.recentActivity ?? EMPTY_ACTIVITY,
     storage: data?.storage ?? null,
     cli: data?.cli ?? null,
+    meta: data?.meta ?? null,
     status: snapshot?.status ?? "idle",
     loading: snapshot?.status === "loading",
     error: snapshot?.error ?? null,

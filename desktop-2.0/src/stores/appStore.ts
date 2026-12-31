@@ -23,6 +23,9 @@ interface AppState extends AppPreferences {
   resetPreferences: () => void;
 }
 
+/** Dev/verification override: `VITE_START_VIEW=library pnpm build` opens the library view directly. */
+const START_VIEW: AppView = import.meta.env.VITE_START_VIEW === "library" ? "library" : "onboarding";
+
 const DEFAULT_PREFERENCES: AppPreferences = {
   theme: "light",
   locale: "en",
@@ -32,7 +35,7 @@ const DEFAULT_PREFERENCES: AppPreferences = {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      view: "onboarding",
+      view: START_VIEW,
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
       setTheme: (theme) => set({ theme }),

@@ -16,3 +16,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+gitmemo_core = { path = "../..", package = "gitmemo" }
+chrono = "0.4"
+rusqlite = { version = "0.31", features = ["bundled"] }
+walkdir = "2"
+tokio = { version = "1", features = ["full"] }

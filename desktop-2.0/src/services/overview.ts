@@ -8,9 +8,10 @@ import { invokeCommand, isTauriRuntime } from "./invoke";
 export const MOCK_OVERVIEW_DATA: OverviewData = {
   stats: {
     totalItems: 1920,
-    notes: { total: 420, manual: 186, scratch: 198, plan: 36 },
-    conversations: { total: 156, claudeCode: 104, codex: 52 },
+    notes: { total: 420, manual: 186, scratch: 198, plan: 36, daily: 0 },
+    conversations: { total: 156, claudeCode: 104, codex: 52, other: 0 },
     clips: { total: 1280, text: 1012, images: 268 },
+    imports: 64,
     favorites: 38,
     repositorySizeMb: 184,
     unpushedItems: 1,
@@ -98,6 +99,12 @@ export const MOCK_OVERVIEW_DATA: OverviewData = {
     installedVersion: "1.0.9",
     minRequiredVersion: "1.1.0",
     latestVersion: "1.2.0",
+  },
+  meta: {
+    syncDir: "~/.gitmemo (mock)",
+    indexDb: "~/.gitmemo/.metadata/index.db (mock)",
+    indexedDocuments: 1920,
+    computedAt: "2026-12-30T14:20:00+08:00",
   },
 };
 

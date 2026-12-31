@@ -60,3 +60,19 @@ Shared React hooks live under `src/hooks/` (barrel export `src/hooks/index.ts`):
 - Runtime/format: `usePlatform` / `usePlatformFlags`, `useRelativeTimeTick`
 
 `ToastProvider` is mounted in `src/main.tsx`; the Onboarding copy button uses `useTimedCopy`.
+
+## Data verification
+
+`src/DataCheckPage.tsx` is a temporary diagnostics view (opened from the library view, or via `VITE_START_VIEW=library pnpm build`) that renders the real `useOverview()` global-store snapshot from the local library.
+
+The Tauri command `get_overview` (`src-tauri/src/overview.rs`) reads the local GitMemo library (`~/.gitmemo` by default, `GITMEMO_PATH` override) and its SQLite index (`GITMEMO_STATE_DIR`, or app state dir, or legacy `.metadata/index.db`). It computes:
+
+- `totalItems = notes.total + conversations.total + clips.total + imports`
+- `notes = manual + scratch + plan + daily` (from `notes/manual`, `notes/scratch`, `plans`, `notes/daily`)
+- `conversations = claudeCode + codex + other` (indexed conversations grouped by tool source/path)
+- `clips = text + images` (image clips are `clips/**/*-screenshot.md`)
+- `imports` (`notes/imports/` + `imports/`), `favorites` (`favorites/items/*.json`)
+- `repositorySizeMb` (git object size), `unpushedItems` (git ahead count)
+- `recentActivity` (latest indexed rows in conversations/notes/clips/plans, with live git state)
+- `storage` (recursive `clips/` size against the 4 GB quota) and `cli` (installed `gitmemo --version` vs `MIN_COMPATIBLE_CLI_VERSION`)
+- `meta` (sync dir, index db path, indexed document count, computation time)
