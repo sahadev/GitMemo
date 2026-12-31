@@ -1,0 +1,58 @@
+:root {
+  /* palette */
+  --forest: #123c3a;
+  --forest-2: #1d4e4b;
+  --forest-3: #2a615c;
+  --ink: #17221f;
+  --muted: #6c7a74;
+  --faint: #9ba7a1;
+  --cream: #f6f1e7;
+  --paper: #fffdf8;
+  --sand: #efe8da;
+  --coral: #e76f51;
+  --coral-deep: #c9553b;
+  --coral-tint: #f8e5de;
+  --sage: #dce5d8;
+  --sage-deep: #bfd1bc;
+  --gold: #c9973f;
+  --gold-tint: #f1e7cf;
+  --green: #2f7a58;
+  --green-tint: #e2efe5;
+  --red: #b94a38;
+  --red-tint: #f6e4e0;
+  --line: #e4ddd0;
+  --line-strong: #d2c7b4;
+
+  /* extra tones used by chips/badges */
+  --tone-clip-bg: #e7eef2;
+  --tone-clip-ink: #2f5e73;
+  --tone-conv-bg: #e9e4f2;
+  --tone-conv-ink: #5a4b7c;
+  --tone-import-bg: #f0e5d8;
+  --tone-import-ink: #7a5235;
+  --tone-config-bg: #e4e9e7;
+  --tone-config-ink: #405b56;
+  --tone-plan-ink: #7e5b1c;
+
+  /* type */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "PingFang SC", "Segoe UI", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* shape + elevation */
+  --r-sm: 11px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --shadow-sm: 0 4px 14px rgba(18, 60, 58, 0.06);
+  --shadow-md: 0 12px 32px rgba(18, 60, 58, 0.1);
+  --shadow-lg: 0 34px 90px rgba(0, 0, 0, 0.28);
+  --focus-ring: 0 0 0 3px rgba(18, 60, 58, 0.14);
+}
+
+:root {
+  font-family: var(--sans);
+  color: var(--ink);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

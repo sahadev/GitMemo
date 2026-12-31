@@ -1,28 +1,4 @@
-:root {
-  color-scheme: light;
-  --forest: #123C3A;
-  --forest-2: #1D4E4B;
-  --forest-3: #2A615C;
-  --ink: #17221F;
-  --muted: #6C7A74;
-  --faint: #9BA7A1;
-  --cream: #F6F1E7;
-  --paper: #FFFDF8;
-  --sand: #EFE8DA;
-  --coral: #E76F51;
-  --coral-deep: #C9553B;
-  --coral-tint: #F8E5DE;
-  --sage: #DCE5D8;
-  --sage-deep: #BFD1BC;
-  --line: #E4DDD0;
-  --line-strong: #D2C7B4;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "PingFang SC", "Segoe UI", Arial, sans-serif;
-  font-family: var(--sans);
-  color: var(--ink);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-}
+/* Global shell + onboarding page styles. Tokens live in src/styles/tokens.css. */
 
 * {
   box-sizing: border-box;

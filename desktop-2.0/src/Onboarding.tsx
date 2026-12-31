@@ -6,7 +6,7 @@ import {
   ExternalIcon,
   GitHubIcon,
   LockIcon,
-} from "./icons";
+} from "./components/ui/icons";
 
 type Step = "step1" | "github" | "gitee" | "manual" | "editor" | "init" | "success";
 type Platform = "GitHub" | "GitLab" | "Gitee" | "Bitbucket" | "Other";

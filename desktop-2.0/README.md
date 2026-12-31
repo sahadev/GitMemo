@@ -22,3 +22,14 @@ pnpm tauri build
 The macOS app bundle is written to `src-tauri/target/release/bundle/macos/GitMemo.app`.
 
 > Visual direction, feature inventory and desktop/Android view-layer boundaries live in `../design-proposals/gitmemo-2.0-desktop/` and `../docs/2.0-*.md`.
+
+## UI components
+
+Basic primitives live under `src/components/ui/` (barrel export `src/components/ui/index.ts`):
+
+- `Button`, `IconButton`
+- `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `SegmentedControl`
+- `Badge`, `Card`, `Tabs`, `Dialog`, `EmptyState`, `Kbd`
+- `icons` (shared inline SVG icons), `cx` helper, `ui.css`
+
+Design tokens live in `src/styles/tokens.css`. Component classes are prefixed with `ui-` and can be imported from `src/components/ui`.
