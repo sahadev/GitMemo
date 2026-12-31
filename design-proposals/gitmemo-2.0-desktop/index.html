@@ -3039,8 +3039,6 @@ hint: the remote repository is over its storage quota.</pre></div>
   let noteSplitPreview = false;
   const NOTE_PAGE_SIZE = 4;
   let noteVisibleLimit = NOTE_PAGE_SIZE;
-  let noteComposerTitle = '';
-  let noteComposerText = '';
   let noteIdSeq = 100;
   let notesListCollapsed = safeGet('gitmemo-note-list-collapsed') === 'true';
   let notesListWidth = Number(safeGet('gitmemo-note-list-width')) || 360;
@@ -3052,27 +3050,6 @@ hint: the remote repository is over its storage quota.</pre></div>
     const unreadCards = $$('#conv-grid [data-unread="true"]').length;
     const cb = $('#unread-conversations');
     if (cb) { cb.hidden = unreadCards === 0; cb.textContent = unreadCards > 99 ? '99+' : String(unreadCards); }
-  }
-
-  function saveNoteComposer() {
-    const text = noteComposerText.trim();
-    if (!text) { toast('Write something first'); return; }
-    const firstLine = text.split(/\r?\n/).map(l => l.replace(/^#+\s*/, '').trim()).find(Boolean) || 'Untitled';
-    const title = noteComposerTitle.trim() || firstLine.slice(0, 60);
-    const id = 'n' + (++noteIdSeq);
-    notes.unshift({
-      id, kind: 'manual', kindLabel: 'Manual', chip: 'chip-note', favorite: false, unread: false,
-      title, excerpt: text.replace(/\s+/g, ' ').slice(0, 110),
-      updated: 'Just now', source: 'Manual', origin: `notes/manual/${Date.now().toString(36)}-note.md`,
-      body: draftToHtml(text)
-    });
-    noteComposerTitle = ''; noteComposerText = '';
-    noteFilter = 'all'; noteStarOnly = false;
-    $('#note-star-filter').classList.remove('active');
-    $$('[data-note-filter]').forEach(b => b.classList.toggle('active', b.dataset.noteFilter === 'all'));
-    selectedNoteId = id; editingNoteId = null; noteSplitPreview = false;
-    renderNotes();
-    toast('Note created · committed to Git');
   }
 
   let noteModalEditing = false;
@@ -3186,16 +3163,11 @@ hint: the remote repository is over its storage quota.</pre></div>
     const selectedPos = visible.findIndex(n => n.id === selectedNoteId);
     if (selectedPos >= noteVisibleLimit) noteVisibleLimit = selectedPos + 1;
     const shown = visible.slice(0, noteVisibleLimit);
-    const noteEmptyHtml = `<div class="empty-state compact"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match' : 'No notes yet'}</h3><p>${notes.length ? 'Try another kind filter or clear the Starred filter to see all notes.' : 'Create a note using the composer above or the New Note button.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-reset" type="button">Show all notes</button>' : ''}</div>`;
+    const noteEmptyHtml = `<div class="empty-state compact"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match' : 'No notes yet'}</h3><p>${notes.length ? 'Try another kind filter or clear the Starred filter to see all notes.' : 'Use the New Note button to create your first note.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-reset" type="button">Show all notes</button>' : ''}</div>`;
     const paginationHtml = !visible.length ? '' : (visible.length > shown.length
       ? `<div class="list-pagination"><span>Showing ${shown.length} of ${visible.length} sample notes</span><button class="btn btn-soft btn-sm" id="note-load-more-btn" type="button"><svg class="ico"><use href="#i-chev"/></svg>Load more (${visible.length - shown.length})</button></div>`
       : `<div class="list-pagination done"><span>All ${visible.length} sample notes loaded · 420 total in library</span></div>`);
-    list.innerHTML = `<div class="note-list-top"><span>Notes</span><button type="button" id="note-collapse-btn" title="Collapse list"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button></div>
-      <div class="note-composer">
-        <input id="note-composer-title" placeholder="Title (optional)" autocomplete="off" value="${escapeHtml(noteComposerTitle)}">
-        <textarea id="note-composer-text" placeholder="Quick create a note… Enter saves · Shift+Enter new line · paste images/files as attachments">${escapeHtml(noteComposerText)}</textarea>
-        <div class="note-composer-foot"><small id="note-composer-helper">Saves as a manual Note</small><button type="button" id="note-composer-send" title="Save note"><svg class="ico"><use href="#i-arrow"/></svg></button></div>
-      </div>` + (shown.length ? shown.map(n => `
+    list.innerHTML = `<div class="note-list-top"><span>Notes</span><button type="button" id="note-collapse-btn" title="Collapse list"><svg class="ico" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button></div>` + (shown.length ? shown.map(n => `
       <button class="note-row ${n.id === selectedNoteId ? 'active' : ''}" data-note-id="${n.id}">
         <div class="note-row-main">
           <div class="note-row-head">${n.unread ? '<span class="unread-dot"></span>' : ''}<div class="note-row-title">${escapeHtml(n.title)}</div></div>
@@ -3216,25 +3188,6 @@ hint: the remote repository is over its storage quota.</pre></div>
       noteSplitPreview = false;
       renderNotes();
     }));
-    const composerTitle = $('#note-composer-title', list);
-    const composerText = $('#note-composer-text', list);
-    composerTitle?.addEventListener('input', () => { noteComposerTitle = composerTitle.value; });
-    composerText?.addEventListener('input', () => { noteComposerText = composerText.value; });
-    composerText?.addEventListener('keydown', e => {
-      if (e.isComposing) return;
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveNoteComposer(); }
-    });
-    composerText?.addEventListener('paste', e => {
-      if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length) {
-        e.preventDefault();
-        const names = Array.from(e.clipboardData.files).map(f => f.name || 'image.png');
-        const refs = names.map((name, i) => `\n![${name}](attachments/${Date.now()}-${i}-${name})\n`).join('');
-        composerText.setRangeText(refs, composerText.selectionStart, composerText.selectionEnd, 'end');
-        noteComposerText = composerText.value;
-        toast(`${names.length} attachment${names.length > 1 ? 's' : ''} saved to attachments/`);
-      }
-    });
-    $('#note-composer-send', list)?.addEventListener('click', saveNoteComposer);
     $('#note-collapse-btn', list)?.addEventListener('click', () => toggleNotesList(true));
     $('#note-load-more-btn', list)?.addEventListener('click', () => { noteVisibleLimit += NOTE_PAGE_SIZE; renderNotes(); });
     function resetNoteFilters() {
@@ -3245,7 +3198,7 @@ hint: the remote repository is over its storage quota.</pre></div>
     }
     $('#note-empty-reset', list)?.addEventListener('click', resetNoteFilters);
     if (!visible.length) {
-      detail.innerHTML = `<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match this filter' : 'No notes yet'}</h3><p>${notes.length ? 'Nothing here matches the current kind or Starred filter. Clear the filters to browse all notes.' : 'Use New Note or the composer in the list to create your first note.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-detail-reset" type="button">Show all notes</button>' : ''}</div>`;
+      detail.innerHTML = `<div class="empty-state"><div class="es-icon"><svg class="ico"><use href="#i-note"/></svg></div><h3>${notes.length ? 'No notes match this filter' : 'No notes yet'}</h3><p>${notes.length ? 'Nothing here matches the current kind or Starred filter. Clear the filters to browse all notes.' : 'Use the New Note button to create your first note.'}</p>${notes.length ? '<button class="btn btn-soft btn-sm" id="note-empty-detail-reset" type="button">Show all notes</button>' : ''}</div>`;
       $('#note-empty-detail-reset')?.addEventListener('click', resetNoteFilters);
       refreshUnreadBadges();
       return;
