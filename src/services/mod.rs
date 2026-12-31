@@ -1,4 +1,6 @@
 pub mod capture;
+pub mod content;
+pub mod favorites;
 pub mod notes;
 pub mod onboarding;
 pub mod overview;
@@ -6,3 +8,5 @@ pub mod search;
 pub mod secrets;
 pub mod startup;
 pub mod sync;
+pub mod unread;
+pub mod vault;

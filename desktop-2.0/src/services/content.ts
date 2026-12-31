@@ -1,0 +1,111 @@
+import type {
+  CaptureNowResult,
+  ClipImageEntry,
+  ContentDetail,
+  ContentListPage,
+  CreateNoteInput,
+  CreateNoteResult,
+  DeleteContentResult,
+  ListContentParams,
+  SaveClipsAsNoteResult,
+  SaveContentResult,
+  SearchContentParams,
+  SearchPage,
+  SyncImagesResult,
+  UndoDeleteResult,
+} from "../types/data";
+import { invokeCommand } from "./invoke";
+
+/** List one content folder page (notes, plans, imports, conversations, clips, config). */
+export async function listContent(params: ListContentParams): Promise<ContentListPage> {
+  return invokeCommand<ContentListPage>("list_content", {
+    folder: params.folder,
+    kind: params.kind ?? null,
+    source: params.source ?? null,
+    query: params.query ?? null,
+    starredOnly: params.starredOnly ?? false,
+    unreadOnly: params.unreadOnly ?? false,
+    sort: params.sort ?? null,
+    offset: params.offset ?? 0,
+    limit: params.limit ?? 20,
+  });
+}
+
+/** Read a single content document (Markdown body or binary/image metadata). */
+export async function readContent(path: string): Promise<ContentDetail> {
+  return invokeCommand<ContentDetail>("read_content", { path });
+}
+
+/** Save an editable Markdown document. Read-only paths are rejected by the backend. */
+export async function saveContent(path: string, content: string): Promise<SaveContentResult> {
+  return invokeCommand<SaveContentResult>("save_content", { path, content });
+}
+
+/** Create a manual or scratch note and return its merged detail. */
+export async function createNote(input: CreateNoteInput): Promise<CreateNoteResult> {
+  return invokeCommand<CreateNoteResult>("create_note", {
+    title: input.title ?? null,
+    content: input.content,
+    kind: input.kind,
+  });
+}
+
+/** Move a content file (and its companions) to the content trash. */
+export async function deleteContent(path: string): Promise<DeleteContentResult> {
+  return invokeCommand<DeleteContentResult>("delete_content", { path });
+}
+
+/** Restore the latest deleted content file(s) from the trash. */
+export async function undoDelete(): Promise<UndoDeleteResult> {
+  return invokeCommand<UndoDeleteResult>("undo_delete");
+}
+
+/** Full-text search across indexed content. `type` restricts by item type. */
+export async function searchContent(params: SearchContentParams): Promise<SearchPage> {
+  return invokeCommand<SearchPage>("search_content", {
+    query: params.query,
+    type: params.type ?? "all",
+    offset: params.offset ?? 0,
+    limit: params.limit ?? 20,
+  });
+}
+
+/** Merge selected text clips into a new scratch note. */
+export async function saveClipsAsNote(paths: string[]): Promise<SaveClipsAsNoteResult> {
+  return invokeCommand<SaveClipsAsNoteResult>("save_clips_as_note", { paths });
+}
+
+/** Trigger an immediate conversation capture pass (new/updated/skipped counts). */
+export async function captureConversationsNow(): Promise<CaptureNowResult> {
+  return invokeCommand<CaptureNowResult>("capture_conversations_now");
+}
+
+/** List screenshot/image files under `clips/`. */
+export async function listClipImages(): Promise<ClipImageEntry[]> {
+  return invokeCommand<ClipImageEntry[]>("list_clip_images");
+}
+
+/** Delete one clip image (and its paired Markdown companion when applicable). */
+export async function deleteClipImage(imagePath: string): Promise<DeleteContentResult> {
+  return invokeCommand<DeleteContentResult>("delete_clip_image", { imagePath });
+}
+
+/** Undo the latest clip image deletion. */
+export async function undoDeleteImage(): Promise<UndoDeleteResult> {
+  return invokeCommand<UndoDeleteResult>("undo_delete_image");
+}
+
+/** Count clip images not yet committed to Git. */
+export async function pendingClipImageCount(): Promise<number> {
+  return invokeCommand<number>("pending_clip_image_count");
+}
+
+/** Commit one pending clip image (plus its paired Markdown) to Git. */
+export async function syncClipImage(imagePath: string): Promise<SyncImagesResult> {
+  return invokeCommand<SyncImagesResult>("sync_clip_image", { imagePath });
+}
+
+/** Commit all pending clip images to Git. */
+export async function syncPendingClipImages(): Promise<SyncImagesResult> {
+  return invokeCommand<SyncImagesResult>("sync_pending_clip_images");
+}

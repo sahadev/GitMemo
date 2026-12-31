@@ -1,0 +1,362 @@
+/* Global overlays (Quick Search, Quick Paste, DropZone).
+   Layered on top of the prototype classes in src/styles/prototype.css; only
+   viewport positioning and overlay-specific fixes live here. */
+
+.search-overlay.gm-overlay,
+.qp-overlay.gm-overlay,
+.drop-overlay.gm-overlay {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+}
+
+.search-overlay.gm-overlay {
+  z-index: 110;
+}
+
+.qp-overlay.gm-overlay {
+  z-index: 112;
+  padding: 96px 24px 24px;
+}
+
+.drop-overlay.gm-overlay {
+  z-index: 111;
+}
+
+/* ---------- Quick Search overlay ---------- */
+.search-card {
+  color: var(--ink);
+}
+
+.search-card:focus,
+.qp-card:focus,
+.drop-card:focus {
+  outline: none;
+}
+
+.search-input-row input::placeholder {
+  color: var(--faint);
+}
+
+.search-input-row > .ui-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.search-input-row > .ui-icon-btn .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.search-results {
+  min-height: 120px;
+}
+
+.search-overlay-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.search-overlay-status .ui-spinner {
+  width: 13px;
+  height: 13px;
+  border-width: 1.5px;
+}
+
+.search-overlay-status--inline {
+  padding: 6px 8px 10px;
+  font-size: 10px;
+}
+
+.search-results .ui-empty {
+  min-height: 190px;
+  padding: 28px 18px;
+}
+
+.search-results .ui-empty__desc {
+  max-width: 340px;
+}
+
+.search-overlay-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.search-result {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.search-result:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--forest);
+}
+
+.search-result > svg {
+  width: 13px;
+  height: 13px;
+  color: var(--faint);
+}
+
+.search-result .search-result-meta {
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.search-result mark {
+  background: var(--gold-tint);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0 1px;
+  font-weight: 700;
+}
+
+.search-result.is-missing strong {
+  color: var(--muted);
+}
+
+.search-rescue-row {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.search-rescue-row button {
+  cursor: pointer;
+}
+
+.search-rescue-row button:hover {
+  background: var(--sage-deep);
+}
+
+.search-rescue-row button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.search-card .ui-btn--sm,
+.qp-card .ui-btn--sm {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+
+/* ---------- Quick Paste overlay ---------- */
+.qp-card {
+  color: var(--ink);
+}
+
+.qp-input::placeholder {
+  color: var(--faint);
+}
+
+.qp-input-row .ui-kbd {
+  flex: 0 0 auto;
+}
+
+.qp-mode-badge {
+  flex: 0 0 auto;
+}
+
+.qp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qp-item {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.qp-item:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--forest);
+}
+
+.qp-item .ui-kbd {
+  justify-self: end;
+  align-self: center;
+}
+
+.qp-item-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qp-item-copy .qp-item-meta {
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.qp-item.is-missing strong {
+  color: var(--muted);
+}
+
+.qp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.qp-empty .qp-error {
+  color: var(--red);
+  font-weight: 650;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.qp-empty .qp-rescue {
+  margin-top: 2px;
+}
+
+.qp-rescue button {
+  cursor: pointer;
+}
+
+.qp-rescue button:hover {
+  background: var(--sage-deep);
+}
+
+.qp-rescue button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.qp-foot kbd + kbd {
+  margin-left: 2px;
+}
+
+/* ---------- DropZone overlay ---------- */
+.drop-head,
+.drop-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drop-head > div,
+.drop-preview-head > div {
+  min-width: 0;
+}
+
+.drop-head .ui-icon-btn,
+.drop-preview-head .ui-icon-btn {
+  flex: 0 0 auto;
+}
+
+.drop-files {
+  align-items: stretch;
+}
+
+.drop-files .drop-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.drop-file-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-file-copy strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drop-file-copy .drop-file-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drop-file-copy .drop-file-meta.drop-file-warn {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.drop-option {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.drop-option:disabled {
+  cursor: not-allowed;
+}
+
+.drop-option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.drop-option .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.drop-card--preview {
+  width: min(760px, 100%);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.drop-preview-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.drop-preview-body {
+  flex: 1 1 auto;
+  min-height: 120px;
+  max-height: calc(84vh - 190px);
+  overflow: auto;
+  margin-top: 16px;
+  padding: 16px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.drop-preview-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.drop-preview-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  flex: 0 0 auto;
+}

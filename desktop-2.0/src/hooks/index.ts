@@ -40,5 +40,84 @@ export { usePlatform, usePlatformFlags, getPlatformFlags, type Platform, type Pl
 export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
-export { useAppView, useTheme, type AppView, type Theme } from "./useAppState";
+export { useAppView, usePage, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
 export { useLibraryChanges } from "./useLibraryChanges";
+export { useNotes } from "./useNotes";
+export { usePlans } from "./usePlans";
+export { useImports } from "./useImports";
+export { useConversations } from "./useConversations";
+export { useClips } from "./useClips";
+export { useClipImages } from "./useClipImages";
+export { useContentDetail } from "./useContentDetail";
+export { useFavorites } from "./useFavorites";
+export { useSearch } from "./useSearch";
+export { useEditorConfig } from "./useEditorConfig";
+export { useSettings } from "./useSettings";
+export { useGitSync } from "./useGitSync";
+export { useCli } from "./useCli";
+export { useIntegrations } from "./useIntegrations";
+export { useUnread } from "./useUnread";
+export { useExternalFiles } from "./useExternalFiles";
+export { useEditorWorkspace } from "./useEditorWorkspace";
+export { useVault } from "./useVault";
+export { useAppMeta } from "./useAppMeta";
+export type {
+  AppMeta,
+  CaptureNowResult,
+  CliInfo,
+  CliStatus,
+  ClipImageEntry,
+  ClipsFilter,
+  ContentDetail,
+  ContentFolder,
+  ContentItem,
+  ContentListPage,
+  ContentSort,
+  ConversationsFilter,
+  CreateNoteInput,
+  CreateNoteKind,
+  CreateNoteResult,
+  DeleteContentResult,
+  EditorConfigFilter,
+  EditorConfigFolder,
+  EditorDirEntry,
+  EditorFileContent,
+  EditorRootInfo,
+  EditorWriteResult,
+  ExternalFileContent,
+  ExternalFileItem,
+  FavoriteEntry,
+  GitStatus,
+  ImportsFilter,
+  IntegrationAction,
+  IntegrationStatus,
+  KeyboardShortcuts,
+  ListContentParams,
+  LogEntry,
+  NotesFilter,
+  NotesKindFilter,
+  PlanSourceFilter,
+  PlansFilter,
+  ProxyMode,
+  SaveClipsAsNoteResult,
+  SaveContentResult,
+  SearchContentParams,
+  SearchItem,
+  SearchPage,
+  SearchTypeFilter,
+  SensitiveClipboardAction,
+  SetFavoriteResult,
+  Settings,
+  SettingsUpdate,
+  SyncImagesResult,
+  SyncNowResult,
+  SyncState,
+  UndoDeleteResult,
+  UnreadCounts,
+  UnreadSnapshot,
+  UpdateIntegrationResult,
+  VaultEntryDetail,
+  VaultEntryKind,
+  VaultEntryMeta,
+  VaultStatus,
+} from "../types/data";

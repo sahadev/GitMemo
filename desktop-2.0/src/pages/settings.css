@@ -1,0 +1,319 @@
+/* Settings page local styles (supplements prototype.css settings classes). */
+
+.settings-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.settings-state--inline {
+  padding: 16px;
+  border-radius: 14px;
+  gap: 8px;
+  background: var(--cream);
+}
+
+.settings-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(185, 74, 56, 0.26);
+  border-radius: 12px;
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.settings-banner span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-banner .ui-btn {
+  flex: 0 0 auto;
+}
+
+.settings-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-inline-field {
+  width: 96px;
+  flex: 0 0 auto;
+}
+
+.settings-inline-unit {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.settings-inline-hint {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.settings-status-text {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+
+.settings-status-text.is-error {
+  color: var(--coral-deep);
+}
+
+.settings-status-text.is-success {
+  color: var(--green);
+}
+
+.settings-inline-error {
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--coral-deep);
+  overflow-wrap: anywhere;
+}
+
+.settings-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.settings-row-actions .ui-switch {
+  flex: 0 0 auto;
+}
+
+.settings-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.settings-note {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.settings-note--plain {
+  margin-top: 7px;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--faint);
+}
+
+.settings-note code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--forest);
+}
+
+.settings-mono {
+  font-family: var(--mono);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.settings-code {
+  display: block;
+  margin-top: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.55;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.settings-card-head h3 {
+  margin-bottom: 0;
+}
+
+.settings-edit-panel {
+  padding: 2px 0 10px;
+}
+
+.settings-row-actions .link-btn,
+.settings-btn-row .link-btn {
+  font-size: 11px;
+}
+
+.settings-btn-row .link-btn {
+  padding: 4px 2px;
+}
+
+.settings-policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.settings-logs-empty {
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 11px;
+  background: var(--cream);
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.settings-log-list .log-entry:last-child {
+  margin-bottom: 0;
+}
+
+.settings-log-list .log-entry pre {
+  max-height: 220px;
+  overflow: auto;
+}
+
+.settings-dialog-lead {
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.settings-detail-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.settings-detail-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.settings-detail-row:first-child {
+  border-top: 0;
+}
+
+.settings-detail-row span {
+  color: var(--muted);
+}
+
+.settings-detail-row strong {
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.settings-detail-row code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+
+.settings-actions-row {
+  flex-wrap: wrap;
+}
+
+.settings-recent-commit {
+  margin-top: 12px;
+}
+
+/* Disabled / state tweaks on prototype controls */
+.settings-page .settings-nav button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.settings-page .shortcut-key:disabled,
+.settings-page .setting-select:disabled,
+.settings-page .link-btn:disabled,
+.settings-page .shortcut-reset:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.settings-page .shortcut-reset:disabled:hover {
+  background: transparent;
+  color: var(--muted);
+}
+
+.settings-page .link-btn:disabled:hover {
+  text-decoration: none;
+}
+
+.setting-copy span.settings-mono {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.settings-page .setting-row--stack {
+  display: block;
+}
+
+.settings-page .setting-row--stack .setting-copy {
+  margin-bottom: 7px;
+}
+
+@media (max-width: 1180px) {
+  .settings-shell {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 980px) {
+  .settings-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .settings-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

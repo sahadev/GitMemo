@@ -1,0 +1,95 @@
+/* Additional typography for react-markdown output inside prototype preview/transcript containers. */
+.preview-pane h1,
+.modal-transcript h1 {
+  font-family: var(--sans);
+  font-weight: 650;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+
+.preview-pane h4,
+.modal-transcript h4 {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+  color: var(--ink);
+}
+
+.preview-pane a,
+.modal-transcript a {
+  color: var(--coral-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.preview-pane pre,
+.modal-transcript pre {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.preview-pane pre code,
+.modal-transcript pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.preview-pane table,
+.modal-transcript table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 14px;
+  font-size: 12px;
+}
+
+.preview-pane th,
+.preview-pane td,
+.modal-transcript th,
+.modal-transcript td {
+  border: 1px solid var(--line);
+  padding: 7px 9px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.preview-pane th,
+.modal-transcript th {
+  background: var(--cream);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.preview-pane hr,
+.modal-transcript hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+
+.preview-pane input[type="checkbox"],
+.modal-transcript input[type="checkbox"] {
+  accent-color: var(--forest);
+  margin-right: 5px;
+}
+
+.preview-pane img,
+.modal-transcript img {
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+  margin: 8px 0;
+}

@@ -2,6 +2,18 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 export type AppView = "onboarding" | "library";
+export type PageId =
+  | "overview"
+  | "search"
+  | "notes"
+  | "conversations"
+  | "clips"
+  | "favorites"
+  | "imports"
+  | "config"
+  | "localfiles"
+  | "vault"
+  | "settings";
 export type Theme = "light" | "dark";
 export type Locale = "en" | "zh";
 
@@ -15,6 +27,9 @@ interface AppState extends AppPreferences {
   /** Ephemeral top-level view; not persisted so a fresh launch starts from onboarding unless changed later. */
   view: AppView;
   setView: (view: AppView) => void;
+  /** Active library page inside the desktop shell. */
+  page: PageId;
+  setPage: (page: PageId) => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   setLocale: (locale: Locale) => void;
@@ -36,8 +51,10 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       view: START_VIEW,
+      page: "overview",
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
+      setPage: (page) => set({ page }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
       setLocale: (locale) => set({ locale }),

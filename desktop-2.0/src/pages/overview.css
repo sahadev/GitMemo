@@ -1,0 +1,91 @@
+/* Overview page refinements layered on top of prototype.css. */
+
+.ov-placeholder {
+  color: var(--faint);
+}
+
+/* CLI warning uses the shared Button primitive while keeping prototype styling. */
+.page .cli-warning .ui-btn {
+  margin-left: auto;
+  background: var(--paper);
+  border-color: var(--coral);
+  color: var(--coral-deep);
+}
+
+.page .cli-warning .ui-btn:hover:not(:disabled) {
+  border-color: var(--coral-deep);
+  background: #fff;
+}
+
+/* Quick note head controls mapped onto ui Button sizing from the prototype. */
+.page .quick-note-head .qn-head-actions .ui-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  gap: 6px;
+}
+
+.page .quick-note-head .qn-head-actions .ui-btn .ico {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+}
+
+.qn-prefix svg {
+  display: block;
+}
+
+.qn-box textarea::placeholder {
+  color: var(--faint);
+}
+
+.qn-path .ico {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+
+.qn-path code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Recent activity states */
+.page .recent-panel .activity-tools .link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+
+.page .recent-panel .activity-error button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.page .recent-panel .ui-empty {
+  min-height: 230px;
+}
+
+.ov-activity-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 190px;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ov-activity-state .ui-spinner {
+  width: 16px;
+  height: 16px;
+}
+
+.activity-row .act-title,
+.activity-row .act-path {
+  min-width: 0;
+}

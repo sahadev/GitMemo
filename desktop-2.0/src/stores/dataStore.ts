@@ -1,12 +1,623 @@
 import { create } from "zustand";
-import { commitLibraryChanges, fetchOverview, listenLibraryChanges } from "../services";
-import type { CommitResult, DataStatus, OverviewData } from "../types/data";
+import {
+  addExternalFile as addExternalFileService,
+  captureConversationsNow as captureConversationsNowService,
+  clearCrashLogs as clearCrashLogsService,
+  clearExternalFiles as clearExternalFilesService,
+  clearMissingExternalFiles as clearMissingExternalFilesService,
+  clearSyncLogs as clearSyncLogsService,
+  commitLibraryChanges,
+  createEditorDirectory as createEditorDirectoryService,
+  createEditorFile as createEditorFileService,
+  createNote as createNoteService,
+  deleteClipImage as deleteClipImageService,
+  deleteContent as deleteContentService,
+  deleteEditorFile as deleteEditorFileService,
+  deleteVaultEntry as deleteVaultEntryService,
+  detectCli as detectCliService,
+  fetchOverview,
+  getAppMeta as getAppMetaService,
+  getCliStatus as getCliStatusService,
+  getCrashLogs as getCrashLogsService,
+  getEditorRoots as getEditorRootsService,
+  getGitStatus as getGitStatusService,
+  getIntegrationsStatus as getIntegrationsStatusService,
+  getSettings as getSettingsService,
+  getSyncLogs as getSyncLogsService,
+  getUnreadCounts as getUnreadCountsService,
+  getUnreadState as getUnreadStateService,
+  getVaultStatus as getVaultStatusService,
+  initVault as initVaultService,
+  listClipImages as listClipImagesService,
+  listContent as listContentService,
+  listEditorDirectory as listEditorDirectoryService,
+  listExternalFiles as listExternalFilesService,
+  listFavorites as listFavoritesService,
+  listVaultEntries as listVaultEntriesService,
+  listenLibraryChanges,
+  lockVault as lockVaultService,
+  markFolderRead as markFolderReadService,
+  markRead as markReadService,
+  pendingClipImageCount as pendingClipImageCountService,
+  readContent as readContentService,
+  readEditorFile as readEditorFileService,
+  readExternalFile as readExternalFileService,
+  removeExternalFile as removeExternalFileService,
+  resolveEditorFileAbs as resolveEditorFileAbsService,
+  revealEditorFile as revealEditorFileService,
+  revealPath as revealPathService,
+  revealVaultEntry as revealVaultEntryService,
+  saveClipsAsNote as saveClipsAsNoteService,
+  saveContent as saveContentService,
+  saveEditorFile as saveEditorFileService,
+  saveExternalFile as saveExternalFileService,
+  saveSettings as saveSettingsService,
+  searchContent as searchContentService,
+  setFavorite as setFavoriteService,
+  syncClipImage as syncClipImageService,
+  syncNow as syncNowService,
+  syncPendingClipImages as syncPendingClipImagesService,
+  testRemote as testRemoteService,
+  undoDelete as undoDeleteService,
+  undoDeleteImage as undoDeleteImageService,
+  unlockVault as unlockVaultService,
+  updateIntegration as updateIntegrationService,
+} from "../services";
+import type {
+  AppMeta,
+  CaptureNowResult,
+  CliInfo,
+  ClipImageEntry,
+  ClipsFilter,
+  CommitResult,
+  ContentDetail,
+  ContentFolder,
+  ContentItem,
+  ContentListPage,
+  ContentSort,
+  ConversationsFilter,
+  CreateNoteInput,
+  CreateNoteResult,
+  DataStatus,
+  DeleteContentResult,
+  EditorConfigFilter,
+  EditorConfigFolder,
+  EditorDirEntry,
+  EditorFileContent,
+  EditorRootInfo,
+  EditorWriteResult,
+  ExternalFileContent,
+  ExternalFileItem,
+  FavoriteEntry,
+  GitStatus,
+  ImportsFilter,
+  IntegrationAction,
+  IntegrationStatus,
+  KeyboardShortcuts,
+  LibraryChangeEvent,
+  ListContentParams,
+  LogEntry,
+  NotesFilter,
+  NotesKindFilter,
+  OverviewData,
+  PlansFilter,
+  SaveClipsAsNoteResult,
+  SaveContentResult,
+  SearchItem,
+  SearchTypeFilter,
+  SetFavoriteResult,
+  Settings,
+  SettingsUpdate,
+  SyncImagesResult,
+  SyncNowResult,
+  SyncState,
+  UndoDeleteResult,
+  UpdateIntegrationResult,
+  VaultEntryDetail,
+  VaultEntryMeta,
+  VaultStatus,
+} from "../types/data";
+
+export const DEFAULT_PAGE_SIZE = 20;
+
+export interface PagedSliceState<TItem, TFilter> {
+  filter: TFilter;
+  items: TItem[];
+  total: number;
+  hasMore: boolean;
+  status: DataStatus;
+  loadingMore: boolean;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface ClipImagesSliceState {
+  items: ClipImageEntry[];
+  pendingCount: number;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface ContentDetailSliceState {
+  path: string | null;
+  item: ContentDetail | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface FavoritesSliceState {
+  items: FavoriteEntry[];
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface SearchSliceState {
+  query: string;
+  type: SearchTypeFilter;
+  items: SearchItem[];
+  total: number;
+  hasMore: boolean;
+  status: DataStatus;
+  loadingMore: boolean;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface SettingsSliceState {
+  data: Settings | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+  saving: boolean;
+}
+
+export interface GitStatusSliceState {
+  data: GitStatus | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface SyncSliceState {
+  state: SyncState;
+  message: string | null;
+  lastResult: SyncNowResult | null;
+}
+
+export interface LogsSliceState {
+  items: LogEntry[];
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface CliSliceState {
+  data: CliInfo | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface IntegrationsSliceState {
+  items: IntegrationStatus[];
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+  updating: string | null;
+}
+
+export interface UnreadSliceState {
+  counts: Record<string, number>;
+  unreadPaths: string[];
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface ExternalFilesSliceState {
+  items: ExternalFileItem[];
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface ExternalFileDetailSliceState {
+  path: string | null;
+  data: ExternalFileContent | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface EditorSelectedFileState {
+  root: string | null;
+  rel: string | null;
+  absPath: string | null;
+  content: string;
+  binary?: boolean;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+  dirty: boolean;
+}
+
+export interface EditorWorkspaceSliceState {
+  roots: EditorRootInfo[];
+  rootsStatus: DataStatus;
+  rootsError: string | null;
+  rootsLoadedAt: string | null;
+  root: string | null;
+  rel: string;
+  entries: EditorDirEntry[];
+  listStatus: DataStatus;
+  listError: string | null;
+  loadedAt: string | null;
+  selectedFile: EditorSelectedFileState;
+}
+
+export interface VaultSliceState {
+  status: VaultStatus | null;
+  entries: VaultEntryMeta[];
+  revealed: VaultEntryDetail | null;
+  statusState: DataStatus;
+  loading: boolean;
+  error: string | null;
+  actionError: string | null;
+  loadedAt: string | null;
+  entriesLoadedAt: string | null;
+}
+
+export interface AppMetaSliceState {
+  data: AppMeta | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  autostart: false,
+  clipboardAutostart: true,
+  clipboardAutoRefresh: true,
+  commitClipboardImages: false,
+  controlCopyPaste: false,
+  sensitiveClipboardAction: "redact",
+  vaultEnabled: false,
+  proxyMode: "system",
+  proxyUrl: "",
+  shortcuts: {
+    globalSearch: "CmdOrCtrl+Shift+G",
+    appSearch: "CmdOrCtrl+K",
+    quickNote: "CmdOrCtrl+N",
+    findInDocument: "CmdOrCtrl+F",
+    editSelected: "CmdOrCtrl+E",
+    deleteSelected: "CmdOrCtrl+Delete",
+  },
+  importFileSizeLimitKb: 2048,
+  language: "en",
+};
+
+const DEFAULT_NOTES_FILTER: NotesFilter = {
+  kind: "all",
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+  unreadOnly: false,
+};
+
+const DEFAULT_PLANS_FILTER: PlansFilter = {
+  source: "all",
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+  unreadOnly: false,
+};
+
+const DEFAULT_IMPORTS_FILTER: ImportsFilter = {
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+  unreadOnly: false,
+};
+
+const DEFAULT_CONVERSATIONS_FILTER: ConversationsFilter = {
+  source: "all",
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+  unreadOnly: false,
+};
+
+const DEFAULT_CLIPS_FILTER: ClipsFilter = {
+  kind: "all",
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+  unreadOnly: false,
+};
+
+const DEFAULT_EDITOR_CONFIG_FILTER: EditorConfigFilter = {
+  folder: "claude-config",
+  query: "",
+  sort: "updated",
+  starredOnly: false,
+};
+
+function initialPagedState<TItem, TFilter>(filter: TFilter): PagedSliceState<TItem, TFilter> {
+  return {
+    filter,
+    items: [],
+    total: 0,
+    hasMore: false,
+    status: "idle",
+    loadingMore: false,
+    error: null,
+    loadedAt: null,
+  };
+}
+
+function initialSearchState(): SearchSliceState {
+  return {
+    query: "",
+    type: "all",
+    items: [],
+    total: 0,
+    hasMore: false,
+    status: "idle",
+    loadingMore: false,
+    error: null,
+    loadedAt: null,
+  };
+}
+
+function initialContentDetailState(): ContentDetailSliceState {
+  return { path: null, item: null, status: "idle", error: null, loadedAt: null };
+}
+
+function initialSelectedEditorFile(): EditorSelectedFileState {
+  return {
+    root: null,
+    rel: null,
+    absPath: null,
+    content: "",
+    status: "idle",
+    error: null,
+    loadedAt: null,
+    dirty: false,
+  };
+}
+
+function initialEditorWorkspaceState(): EditorWorkspaceSliceState {
+  return {
+    roots: [],
+    rootsStatus: "idle",
+    rootsError: null,
+    rootsLoadedAt: null,
+    root: null,
+    rel: "",
+    entries: [],
+    listStatus: "idle",
+    listError: null,
+    loadedAt: null,
+    selectedFile: initialSelectedEditorFile(),
+  };
+}
+
+function initialExternalFileDetailState(): ExternalFileDetailSliceState {
+  return { path: null, data: null, status: "idle", error: null, loadedAt: null };
+}
+
+function initialVaultState(): VaultSliceState {
+  return {
+    status: null,
+    entries: [],
+    revealed: null,
+    statusState: "idle",
+    loading: false,
+    error: null,
+    actionError: null,
+    loadedAt: null,
+    entriesLoadedAt: null,
+  };
+}
+
+function normalizeEditorRel(rel: string): string {
+  const cleaned = rel.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  return cleaned === "." ? "" : cleaned;
+}
+
+function definedPatch<T extends object>(patch?: Partial<T>): Partial<T> {
+  if (!patch) return {};
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== undefined) out[key] = value;
+  }
+  return out as Partial<T>;
+}
+
+function mergeSettingsUpdate(base: Settings, partial: SettingsUpdate): Settings {
+  const { shortcuts, ...rest } = partial;
+  return {
+    ...base,
+    ...definedPatch(rest),
+    shortcuts: {
+      ...base.shortcuts,
+      ...definedPatch<KeyboardShortcuts>(shortcuts),
+    },
+  };
+}
+
+type UnreadContentPatches = Pick<
+  DataState,
+  | "notes"
+  | "plans"
+  | "imports"
+  | "conversations"
+  | "clips"
+  | "editorConfig"
+  | "search"
+  | "contentDetail"
+>;
+
+function patchUnreadMatches(state: DataState, matches: (path: string) => boolean): UnreadContentPatches {
+  const patchItems = (items: ContentItem[]): ContentItem[] =>
+    items.map((item) => (item.unread && matches(item.path) ? { ...item, unread: false } : item));
+  const detail = state.contentDetail;
+  const nextDetail =
+    detail.item && detail.item.unread && matches(detail.item.path)
+      ? { ...detail, item: { ...detail.item, unread: false } }
+      : detail;
+  return {
+    notes: { ...state.notes, items: patchItems(state.notes.items) },
+    plans: { ...state.plans, items: patchItems(state.plans.items) },
+    imports: { ...state.imports, items: patchItems(state.imports.items) },
+    conversations: { ...state.conversations, items: patchItems(state.conversations.items) },
+    clips: { ...state.clips, items: patchItems(state.clips.items) },
+    editorConfig: { ...state.editorConfig, items: patchItems(state.editorConfig.items) },
+    search: {
+      ...state.search,
+      items: state.search.items.map((item) =>
+        item.unread && matches(item.path) ? { ...item, unread: false } : item,
+      ),
+    },
+    contentDetail: nextDetail,
+  };
+}
+
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+function mergeFilter<T extends object>(current: T, patch?: Partial<T>): T {
+  if (!patch) return current;
+  const defined: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== undefined) defined[key] = value;
+  }
+  return { ...current, ...defined } as T;
+}
+
+function isImportsPath(path: string): boolean {
+  return (
+    path.startsWith("imports/") ||
+    path.startsWith("notes/imports/") ||
+    path.startsWith("notes/import/")
+  );
+}
+
+function notesFilterMatchesPath(kind: NotesKindFilter, path: string): boolean {
+  switch (kind) {
+    case "manual":
+      return path.startsWith("notes/manual/");
+    case "scratch":
+      return path.startsWith("notes/scratch/");
+    case "plan":
+      return path.startsWith("plans/") || path.startsWith("notes/plan/");
+    case "import":
+      return isImportsPath(path);
+    default:
+      return path.startsWith("notes/") || path.startsWith("plans/") || path.startsWith("imports/");
+  }
+}
+
+interface ContentListFilter {
+  kind?: string;
+  source?: string;
+  query?: string;
+  starredOnly?: boolean;
+  unreadOnly?: boolean;
+  sort?: ContentSort;
+}
+
+function fetchContentPage(
+  folder: ContentFolder,
+  filter: ContentListFilter,
+  offset: number,
+  limit: number,
+): Promise<ContentListPage> {
+  const query = filter.query?.trim() ? filter.query : undefined;
+  const params: ListContentParams = {
+    folder,
+    kind: filter.kind === "all" ? undefined : filter.kind,
+    source: filter.source === "all" ? undefined : filter.source,
+    query,
+    starredOnly: filter.starredOnly ?? false,
+    unreadOnly: filter.unreadOnly ?? false,
+    sort: filter.sort,
+    offset,
+    limit,
+  };
+  return listContentService(params);
+}
+
+type PagedSeqKey =
+  | "notes"
+  | "plans"
+  | "imports"
+  | "conversations"
+  | "clips"
+  | "editorConfig";
+
+/** Request sequence numbers guard against stale responses overwriting newer state. */
+const seqCounters = {
+  notes: 0,
+  plans: 0,
+  imports: 0,
+  conversations: 0,
+  clips: 0,
+  editorConfig: 0,
+  clipImages: 0,
+  detail: 0,
+  favorites: 0,
+  search: 0,
+  settings: 0,
+  gitStatus: 0,
+  syncLogs: 0,
+  crashLogs: 0,
+  cli: 0,
+  integrations: 0,
+  unread: 0,
+  externalFiles: 0,
+  externalFileDetail: 0,
+  editorRoots: 0,
+  editorDirectory: 0,
+  editorFile: 0,
+  vaultStatus: 0,
+  vaultEntries: 0,
+  appMeta: 0,
+};
 
 interface DataState {
   overview: OverviewData | null;
   overviewStatus: DataStatus;
   overviewError: string | null;
   overviewLoadedAt: string | null;
+
+  notes: PagedSliceState<ContentItem, NotesFilter>;
+  plans: PagedSliceState<ContentItem, PlansFilter>;
+  imports: PagedSliceState<ContentItem, ImportsFilter>;
+  conversations: PagedSliceState<ContentItem, ConversationsFilter>;
+  clips: PagedSliceState<ContentItem, ClipsFilter>;
+  editorConfig: PagedSliceState<ContentItem, EditorConfigFilter>;
+  clipImages: ClipImagesSliceState;
+  contentDetail: ContentDetailSliceState;
+  favorites: FavoritesSliceState;
+  search: SearchSliceState;
+  settings: SettingsSliceState;
+  gitStatus: GitStatusSliceState;
+  sync: SyncSliceState;
+  syncLogs: LogsSliceState;
+  crashLogs: LogsSliceState;
+  cli: CliSliceState;
+  integrations: IntegrationsSliceState;
+  unread: UnreadSliceState;
+  externalFiles: ExternalFilesSliceState;
+  externalFileDetail: ExternalFileDetailSliceState;
+  editorWorkspace: EditorWorkspaceSliceState;
+  vault: VaultSliceState;
+  appMeta: AppMetaSliceState;
 
   /** The only entry point for loading/refreshing the overview domain. */
   loadOverview: () => Promise<void>;
@@ -23,58 +634,2124 @@ interface DataState {
    * Returns an unsubscribe function. Mounted once by the app shell hook.
    */
   startLibraryChangeBridge: () => () => void;
+
+  /* Notes */
+  loadNotes: (params?: Partial<NotesFilter>) => Promise<void>;
+  loadMoreNotes: () => Promise<void>;
+  refreshNotes: () => Promise<void>;
+
+  /* Plans */
+  loadPlans: (params?: Partial<PlansFilter>) => Promise<void>;
+  loadMorePlans: () => Promise<void>;
+  refreshPlans: () => Promise<void>;
+
+  /* Imports */
+  loadImports: (params?: Partial<ImportsFilter>) => Promise<void>;
+  loadMoreImports: () => Promise<void>;
+  refreshImports: () => Promise<void>;
+
+  /* Conversations */
+  loadConversations: (params?: Partial<ConversationsFilter>) => Promise<void>;
+  loadMoreConversations: () => Promise<void>;
+  refreshConversations: () => Promise<void>;
+  captureConversationsNow: () => Promise<CaptureNowResult>;
+
+  /* Clips */
+  loadClips: (params?: Partial<ClipsFilter>) => Promise<void>;
+  loadMoreClips: () => Promise<void>;
+  refreshClips: () => Promise<void>;
+  saveClipsAsNote: (paths: string[]) => Promise<SaveClipsAsNoteResult>;
+
+  /* Editor config */
+  loadEditorConfig: (params?: Partial<EditorConfigFilter>) => Promise<void>;
+  loadMoreEditorConfig: () => Promise<void>;
+  refreshEditorConfig: () => Promise<void>;
+  setEditorConfigFolder: (folder: EditorConfigFolder) => Promise<void>;
+
+  /* Clip images */
+  loadClipImages: () => Promise<void>;
+  deleteClipImage: (imagePath: string) => Promise<DeleteContentResult>;
+  undoDeleteImage: () => Promise<UndoDeleteResult>;
+  syncClipImage: (imagePath: string) => Promise<SyncImagesResult>;
+  syncPendingClipImages: () => Promise<SyncImagesResult>;
+
+  /* Content detail */
+  openContent: (path: string) => Promise<void>;
+  refreshContent: () => Promise<void>;
+  closeContent: () => void;
+  saveContentDetail: (content: string) => Promise<SaveContentResult>;
+  setContentFavorite: (favorite: boolean) => Promise<SetFavoriteResult>;
+  deleteCurrentContent: () => Promise<DeleteContentResult>;
+
+  /* Favorites */
+  loadFavorites: () => Promise<void>;
+
+  /* Search */
+  searchContent: (query: string, type?: SearchTypeFilter) => Promise<void>;
+  loadMoreSearch: () => Promise<void>;
+  clearSearch: () => void;
+
+  /* Cross-domain mutations */
+  createNote: (input: CreateNoteInput) => Promise<CreateNoteResult>;
+  saveContent: (path: string, content: string) => Promise<SaveContentResult>;
+  deleteContent: (path: string) => Promise<DeleteContentResult>;
+  undoDelete: () => Promise<UndoDeleteResult>;
+  setFavorite: (path: string, favorite: boolean) => Promise<SetFavoriteResult>;
+
+  /* Settings */
+  loadSettings: () => Promise<void>;
+  saveSettings: (settings: Settings) => Promise<Settings>;
+  updateSettings: (partial: SettingsUpdate) => Promise<Settings>;
+
+  /* Git status / sync / logs */
+  loadGitStatus: () => Promise<void>;
+  syncNow: () => Promise<SyncNowResult>;
+  testRemote: () => Promise<string>;
+  loadSyncLogs: () => Promise<void>;
+  clearSyncLogs: () => Promise<void>;
+  loadCrashLogs: () => Promise<void>;
+  clearCrashLogs: () => Promise<void>;
+
+  /* CLI */
+  loadCli: () => Promise<void>;
+  refreshCli: () => Promise<void>;
+
+  /* Integrations */
+  loadIntegrations: () => Promise<void>;
+  refreshIntegrations: () => Promise<void>;
+  updateIntegration: (
+    editor: string,
+    action: IntegrationAction | string,
+  ) => Promise<UpdateIntegrationResult>;
+
+  /* Unread */
+  loadUnread: () => Promise<void>;
+  markRead: (path: string) => Promise<void>;
+  markFolderRead: (folder: string) => Promise<void>;
+
+  /* External files */
+  loadExternalFiles: () => Promise<void>;
+  refreshExternalFiles: () => Promise<void>;
+  addExternalFile: (path: string) => Promise<ExternalFileItem>;
+  openExternalFile: (path: string) => Promise<void>;
+  closeExternalFile: () => void;
+  saveExternalFileDetail: (content: string) => Promise<ExternalFileItem>;
+  removeExternalFile: (path: string) => Promise<ExternalFileItem[]>;
+  clearExternalFiles: () => Promise<ExternalFileItem[]>;
+  clearMissingExternalFiles: () => Promise<ExternalFileItem[]>;
+  revealPath: (path: string) => Promise<void>;
+
+  /* Editor workspace */
+  loadEditorRoots: () => Promise<void>;
+  selectEditorRoot: (root: string) => Promise<void>;
+  openEditorDirectory: (rel: string) => Promise<void>;
+  refreshEditorDirectory: () => Promise<void>;
+  openEditorFile: (rel: string) => Promise<void>;
+  closeEditorFile: () => void;
+  saveEditorFileDetail: (content: string) => Promise<EditorWriteResult>;
+  createEditorFile: (rel: string, content?: string) => Promise<EditorWriteResult>;
+  createEditorDirectory: (rel: string) => Promise<EditorWriteResult>;
+  deleteEditorFile: (rel: string) => Promise<EditorWriteResult>;
+  resolveEditorFileAbs: (rel: string) => Promise<string>;
+  revealEditorFile: (rel: string) => Promise<void>;
+
+  /* Vault */
+  loadVaultStatus: () => Promise<void>;
+  initVault: (password: string) => Promise<VaultStatus>;
+  unlockVault: (password: string) => Promise<VaultStatus>;
+  lockVault: () => Promise<VaultStatus>;
+  loadVaultEntries: () => Promise<void>;
+  revealVaultEntry: (id: string) => Promise<VaultEntryDetail>;
+  clearRevealed: () => void;
+  deleteVaultEntry: (id: string) => Promise<void>;
+
+  /* App meta */
+  loadAppMeta: () => Promise<void>;
 }
 
 /**
  * Single source of truth for backend data. Each domain has exactly one state slice
- * and one loading action; fetching is triggered by a single owner (page bootstrap,
- * refresh control, or the future backend event bridge) and hooks only select state.
+ * and explicit loading actions; fetching is triggered by a single owner (page bootstrap,
+ * refresh control, successful mutation, or the library-change bridge) and hooks only
+ * select state and expose actions.
  */
-export const useDataStore = create<DataState>()((set, get) => ({
-  overview: null,
-  overviewStatus: "idle",
-  overviewError: null,
-  overviewLoadedAt: null,
+export const useDataStore = create<DataState>()((set, get) => {
+  const isActive = (status: DataStatus) => status !== "idle";
 
-  loadOverview: async () => {
-    set({ overviewStatus: "loading", overviewError: null });
+  const loadPaged = async <TItem, TFilter>(
+    seqKey: PagedSeqKey,
+    read: () => PagedSliceState<TItem, TFilter>,
+    write: (patch: Partial<PagedSliceState<TItem, TFilter>>) => void,
+    filter: TFilter,
+    append: boolean,
+    fetchPage: (
+      filter: TFilter,
+      offset: number,
+      limit: number,
+    ) => Promise<{ items: TItem[]; total: number; hasMore: boolean }>,
+  ): Promise<void> => {
+    const slice = read();
+    if (append) {
+      if (slice.loadingMore || slice.status === "loading" || !slice.hasMore) return;
+    }
+    const seq = ++seqCounters[seqKey];
+    const offset = append ? slice.items.length : 0;
+    if (append) {
+      write({ loadingMore: true, error: null });
+    } else {
+      write({ filter, status: "loading", loadingMore: false, error: null });
+    }
     try {
-      const overview = await fetchOverview();
-      set({
-        overview,
-        overviewStatus: "ready",
-        overviewError: null,
-        overviewLoadedAt: new Date().toISOString(),
+      const page = await fetchPage(filter, offset, DEFAULT_PAGE_SIZE);
+      if (seqCounters[seqKey] !== seq) return;
+      write({
+        items: append ? [...read().items, ...page.items] : page.items,
+        total: page.total,
+        hasMore: page.hasMore,
+        status: "ready",
+        loadingMore: false,
+        error: null,
+        loadedAt: new Date().toISOString(),
       });
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      set({ overviewStatus: "error", overviewError: message });
+      if (seqCounters[seqKey] !== seq) return;
+      const message = errorMessage(cause);
+      if (append) write({ loadingMore: false, error: message });
+      else write({ status: "error", loadingMore: false, error: message });
     }
-  },
+  };
 
-  commitAndRefreshOverview: async (message: string) => {
-    const result = await commitLibraryChanges(message);
-    await get().loadOverview();
-    return result;
-  },
+  const loadNotesPage = async (filter: NotesFilter, append: boolean): Promise<void> => {
+    await loadPaged(
+      "notes",
+      () => get().notes,
+      (patch) => set((state) => ({ notes: { ...state.notes, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) => fetchContentPage("notes", current, offset, limit),
+    );
+  };
 
-  startLibraryChangeBridge: () => {
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-    void listenLibraryChanges(() => {
-      if (disposed) return;
-      // The overview aggregates every content scope; reload it for any change event.
-      void get().loadOverview();
-    }).then((stop) => {
-      if (disposed) stop();
-      else unlisten = stop;
-    });
-    return () => {
-      disposed = true;
-      if (unlisten) {
-        unlisten();
-        unlisten = null;
+  const loadPlansPage = async (filter: PlansFilter, append: boolean): Promise<void> => {
+    await loadPaged(
+      "plans",
+      () => get().plans,
+      (patch) => set((state) => ({ plans: { ...state.plans, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) => fetchContentPage("plans", current, offset, limit),
+    );
+  };
+
+  const loadImportsPage = async (filter: ImportsFilter, append: boolean): Promise<void> => {
+    await loadPaged(
+      "imports",
+      () => get().imports,
+      (patch) => set((state) => ({ imports: { ...state.imports, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) => fetchContentPage("imports", current, offset, limit),
+    );
+  };
+
+  const loadConversationsPage = async (
+    filter: ConversationsFilter,
+    append: boolean,
+  ): Promise<void> => {
+    await loadPaged(
+      "conversations",
+      () => get().conversations,
+      (patch) => set((state) => ({ conversations: { ...state.conversations, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) => fetchContentPage("conversations", current, offset, limit),
+    );
+  };
+
+  const loadClipsPage = async (filter: ClipsFilter, append: boolean): Promise<void> => {
+    await loadPaged(
+      "clips",
+      () => get().clips,
+      (patch) => set((state) => ({ clips: { ...state.clips, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) => fetchContentPage("clips", current, offset, limit),
+    );
+  };
+
+  const loadEditorConfigPage = async (
+    filter: EditorConfigFilter,
+    append: boolean,
+  ): Promise<void> => {
+    await loadPaged(
+      "editorConfig",
+      () => get().editorConfig,
+      (patch) => set((state) => ({ editorConfig: { ...state.editorConfig, ...patch } })),
+      filter,
+      append,
+      (current, offset, limit) =>
+        fetchContentPage(current.folder, current, offset, limit),
+    );
+  };
+
+  const loadSearchPage = async (
+    query: string,
+    type: SearchTypeFilter,
+    append: boolean,
+  ): Promise<void> => {
+    const current = get().search;
+    if (append) {
+      if (current.loadingMore || current.status !== "ready" || !current.hasMore) return;
+    }
+    const seq = ++seqCounters.search;
+    const offset = append ? current.items.length : 0;
+    if (append) {
+      set((state) => ({ search: { ...state.search, loadingMore: true, error: null } }));
+    } else {
+      set((state) => ({
+        search: {
+          ...state.search,
+          query,
+          type,
+          status: "loading",
+          loadingMore: false,
+          error: null,
+        },
+      }));
+    }
+    try {
+      const page = await searchContentService({
+        query,
+        type,
+        offset,
+        limit: DEFAULT_PAGE_SIZE,
+      });
+      if (seqCounters.search !== seq) return;
+      set((state) => ({
+        search: {
+          ...state.search,
+          query,
+          type,
+          items: append ? [...state.search.items, ...page.items] : page.items,
+          total: page.total,
+          hasMore: page.hasMore,
+          status: "ready",
+          loadingMore: false,
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      }));
+    } catch (cause) {
+      if (seqCounters.search !== seq) return;
+      const message = errorMessage(cause);
+      if (append) {
+        set((state) => ({
+          search: { ...state.search, loadingMore: false, error: message },
+        }));
+      } else {
+        set((state) => ({
+          search: { ...state.search, status: "error", loadingMore: false, error: message },
+        }));
       }
-    };
-  },
-}));
+    }
+  };
+
+  const loadDetail = async (path: string, keepItem: boolean): Promise<void> => {
+    const seq = ++seqCounters.detail;
+    const current = get().contentDetail;
+    set({
+      contentDetail: {
+        path,
+        item: keepItem ? current.item : null,
+        status: "loading",
+        error: null,
+        loadedAt: current.loadedAt,
+      },
+    });
+    try {
+      const item = await readContentService(path);
+      if (seqCounters.detail !== seq) return;
+      set({
+        contentDetail: {
+          path: item.path || path,
+          item,
+          status: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      });
+    } catch (cause) {
+      if (seqCounters.detail !== seq) return;
+      set((state) => ({
+        contentDetail: {
+          ...state.contentDetail,
+          path,
+          status: "error",
+          error: errorMessage(cause),
+        },
+      }));
+    }
+  };
+
+  const refreshDetailSilentlyAfterSave = async (path: string): Promise<void> => {
+    const current = get().contentDetail;
+    if (current.path !== path && current.item?.path !== path) return;
+    const seq = ++seqCounters.detail;
+    try {
+      const item = await readContentService(path);
+      if (seqCounters.detail !== seq) return;
+      const latest = get().contentDetail;
+      if (latest.path !== path && latest.item?.path !== path) return;
+      set({
+        contentDetail: {
+          path: item.path || path,
+          item,
+          status: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      });
+    } catch {
+      // Keep the optimistic detail update already applied from save_content.
+    }
+  };
+
+  const reloadOverviewIfActive = async (): Promise<void> => {
+    if (get().overviewStatus !== "idle") await get().loadOverview();
+  };
+
+  const reloadFavoritesForPaths = async (paths: string[]): Promise<void> => {
+    if (paths.length === 0) return;
+    const favorites = get().favorites;
+    if (!isActive(favorites.status)) return;
+    const targets = new Set(paths);
+    const affected = favorites.items.some(
+      (entry) =>
+        (entry.relPath ? targets.has(entry.relPath) : false) ||
+        (entry.absolutePath ? targets.has(entry.absolutePath) : false),
+    );
+    if (affected) await get().loadFavorites();
+  };
+
+  const reloadClipImagesIfActive = async (): Promise<void> => {
+    if (isActive(get().clipImages.status)) await get().loadClipImages();
+  };
+
+  const getPagedStatus = (key: PagedSeqKey): DataStatus => {
+    switch (key) {
+      case "notes":
+        return get().notes.status;
+      case "plans":
+        return get().plans.status;
+      case "imports":
+        return get().imports.status;
+      case "conversations":
+        return get().conversations.status;
+      case "clips":
+        return get().clips.status;
+      case "editorConfig":
+        return get().editorConfig.status;
+    }
+  };
+
+  const reloadPagedByKey = (key: PagedSeqKey): Promise<void> => {
+    switch (key) {
+      case "notes":
+        return get().loadNotes();
+      case "plans":
+        return get().loadPlans();
+      case "imports":
+        return get().loadImports();
+      case "conversations":
+        return get().loadConversations();
+      case "clips":
+        return get().loadClips();
+      case "editorConfig":
+        return get().loadEditorConfig();
+      default:
+        return Promise.resolve();
+    }
+  };
+
+  const reloadDomainsForPaths = async (paths: string[]): Promise<void> => {
+    if (paths.length === 0) return;
+    const state = get();
+    const tasks: Promise<void>[] = [];
+    if (
+      isActive(state.notes.status) &&
+      paths.some((path) => notesFilterMatchesPath(state.notes.filter.kind, path))
+    ) {
+      tasks.push(get().loadNotes());
+    }
+    if (isActive(state.plans.status) && paths.some((path) => path.startsWith("plans/"))) {
+      tasks.push(get().loadPlans());
+    }
+    if (isActive(state.imports.status) && paths.some(isImportsPath)) {
+      tasks.push(get().loadImports());
+    }
+    if (
+      isActive(state.conversations.status) &&
+      paths.some((path) => path.startsWith("conversations/"))
+    ) {
+      tasks.push(get().loadConversations());
+    }
+    if (isActive(state.clips.status) && paths.some((path) => path.startsWith("clips/"))) {
+      tasks.push(get().loadClips());
+    }
+    const configPrefix = `${state.editorConfig.filter.folder}/`;
+    if (
+      isActive(state.editorConfig.status) &&
+      paths.some((path) => path.startsWith(configPrefix))
+    ) {
+      tasks.push(get().loadEditorConfig());
+    }
+    const search = state.search;
+    if (isActive(search.status) && search.items.some((item) => paths.includes(item.path))) {
+      tasks.push(get().searchContent(search.query, search.type));
+    }
+    await Promise.all(tasks);
+  };
+
+  const reloadForLibraryChange = async (event: LibraryChangeEvent): Promise<void> => {
+    const state = get();
+    const keys = new Set<PagedSeqKey>();
+    let reloadFavorites = false;
+    let reloadClipImages = false;
+
+    switch (event.scope) {
+      case "notes":
+        keys.add("notes");
+        break;
+      case "plans":
+        keys.add("plans");
+        if (state.notes.filter.kind === "all" || state.notes.filter.kind === "plan") {
+          keys.add("notes");
+        }
+        break;
+      case "imports":
+        keys.add("imports");
+        if (state.notes.filter.kind === "all" || state.notes.filter.kind === "import") {
+          keys.add("notes");
+        }
+        break;
+      case "conversations":
+        keys.add("conversations");
+        break;
+      case "clips":
+        keys.add("clips");
+        reloadClipImages = true;
+        break;
+      case "favorites":
+        reloadFavorites = true;
+        if (state.notes.filter.starredOnly) keys.add("notes");
+        if (state.plans.filter.starredOnly) keys.add("plans");
+        if (state.imports.filter.starredOnly) keys.add("imports");
+        if (state.conversations.filter.starredOnly) keys.add("conversations");
+        if (state.clips.filter.starredOnly) keys.add("clips");
+        if (state.editorConfig.filter.starredOnly) keys.add("editorConfig");
+        break;
+      case "config": {
+        const prefix = `${state.editorConfig.filter.folder}/`;
+        if (
+          event.changedPaths.length === 0 ||
+          event.changedPaths.some((path) => path.startsWith(prefix))
+        ) {
+          keys.add("editorConfig");
+        }
+        break;
+      }
+      case "library":
+        keys.add("notes");
+        keys.add("plans");
+        keys.add("imports");
+        keys.add("conversations");
+        keys.add("clips");
+        keys.add("editorConfig");
+        reloadClipImages = true;
+        reloadFavorites = true;
+        break;
+    }
+
+    const tasks: Promise<void>[] = [];
+    for (const key of keys) {
+      if (isActive(getPagedStatus(key))) tasks.push(reloadPagedByKey(key));
+    }
+    if (reloadClipImages && isActive(get().clipImages.status)) {
+      tasks.push(get().loadClipImages());
+    }
+    if (reloadFavorites && isActive(get().favorites.status)) {
+      tasks.push(get().loadFavorites());
+    }
+    // The overview aggregates every content scope; reload it for any loaded event.
+    if (get().overviewStatus !== "idle") tasks.push(get().loadOverview());
+    await Promise.all(tasks);
+  };
+
+  const loadEditorDirectoryInternal = async (
+    root: string,
+    rel: string,
+    clearEntries: boolean,
+  ): Promise<void> => {
+    const seq = ++seqCounters.editorDirectory;
+    set((state) => ({
+      editorWorkspace: {
+        ...state.editorWorkspace,
+        root,
+        rel,
+        entries: clearEntries ? [] : state.editorWorkspace.entries,
+        listStatus: "loading",
+        listError: null,
+      },
+    }));
+    try {
+      const entries = await listEditorDirectoryService(root, rel);
+      if (seqCounters.editorDirectory !== seq) return;
+      set((state) => ({
+        editorWorkspace: {
+          ...state.editorWorkspace,
+          entries,
+          listStatus: "ready",
+          listError: null,
+          loadedAt: new Date().toISOString(),
+        },
+      }));
+    } catch (cause) {
+      if (seqCounters.editorDirectory !== seq) return;
+      set((state) => ({
+        editorWorkspace: {
+          ...state.editorWorkspace,
+          entries: clearEntries ? [] : state.editorWorkspace.entries,
+          listStatus: "error",
+          listError: errorMessage(cause),
+        },
+      }));
+    }
+  };
+
+  const refreshEditorDirectoryIfActive = async (): Promise<void> => {
+    const workspace = get().editorWorkspace;
+    if (!workspace.root) return;
+    if (!isActive(workspace.listStatus)) return;
+    await loadEditorDirectoryInternal(workspace.root, workspace.rel, false);
+  };
+
+  let vaultPending = 0;
+  const beginVaultPending = () => {
+    vaultPending += 1;
+    set((state) => ({ vault: { ...state.vault, loading: true } }));
+  };
+  const endVaultPending = () => {
+    vaultPending = Math.max(0, vaultPending - 1);
+    const loading = vaultPending > 0;
+    set((state) => ({ vault: { ...state.vault, loading } }));
+  };
+
+  const refreshUnreadAfterMark = async (wasIdle: boolean): Promise<void> => {
+    try {
+      if (wasIdle) {
+        const snapshot = await getUnreadStateService();
+        set({
+          unread: {
+            counts: snapshot.counts,
+            unreadPaths: snapshot.unreadPaths,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } else {
+        const result = await getUnreadCountsService();
+        set((state) => ({
+          unread: { ...state.unread, counts: result.counts, loadedAt: new Date().toISOString() },
+        }));
+      }
+    } catch {
+      // Keep the optimistic unread state when the counts refresh fails.
+    }
+  };
+
+  return {
+    overview: null,
+    overviewStatus: "idle",
+    overviewError: null,
+    overviewLoadedAt: null,
+
+    notes: initialPagedState(DEFAULT_NOTES_FILTER),
+    plans: initialPagedState(DEFAULT_PLANS_FILTER),
+    imports: initialPagedState(DEFAULT_IMPORTS_FILTER),
+    conversations: initialPagedState(DEFAULT_CONVERSATIONS_FILTER),
+    clips: initialPagedState(DEFAULT_CLIPS_FILTER),
+    editorConfig: initialPagedState(DEFAULT_EDITOR_CONFIG_FILTER),
+    clipImages: { items: [], pendingCount: 0, status: "idle", error: null, loadedAt: null },
+    contentDetail: initialContentDetailState(),
+    favorites: { items: [], status: "idle", error: null, loadedAt: null },
+    search: initialSearchState(),
+    settings: { data: null, status: "idle", error: null, loadedAt: null, saving: false },
+    gitStatus: { data: null, status: "idle", error: null, loadedAt: null },
+    sync: { state: "idle", message: null, lastResult: null },
+    syncLogs: { items: [], status: "idle", error: null, loadedAt: null },
+    crashLogs: { items: [], status: "idle", error: null, loadedAt: null },
+    cli: { data: null, status: "idle", error: null, loadedAt: null },
+    integrations: { items: [], status: "idle", error: null, loadedAt: null, updating: null },
+    unread: { counts: {}, unreadPaths: [], status: "idle", error: null, loadedAt: null },
+    externalFiles: { items: [], status: "idle", error: null, loadedAt: null },
+    externalFileDetail: initialExternalFileDetailState(),
+    editorWorkspace: initialEditorWorkspaceState(),
+    vault: initialVaultState(),
+    appMeta: { data: null, status: "idle", error: null, loadedAt: null },
+
+    loadOverview: async () => {
+      set({ overviewStatus: "loading", overviewError: null });
+      try {
+        const overview = await fetchOverview();
+        set({
+          overview,
+          overviewStatus: "ready",
+          overviewError: null,
+          overviewLoadedAt: new Date().toISOString(),
+        });
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        set({ overviewStatus: "error", overviewError: message });
+      }
+    },
+
+    commitAndRefreshOverview: async (message: string) => {
+      const result = await commitLibraryChanges(message);
+      await get().loadOverview();
+      return result;
+    },
+
+    startLibraryChangeBridge: () => {
+      let disposed = false;
+      let unlisten: (() => void) | null = null;
+      void listenLibraryChanges((event) => {
+        if (disposed) return;
+        void reloadForLibraryChange(event).catch(() => {});
+      }).then((stop) => {
+        if (disposed) stop();
+        else unlisten = stop;
+      });
+      return () => {
+        disposed = true;
+        if (unlisten) {
+          unlisten();
+          unlisten = null;
+        }
+      };
+    },
+
+    /* ------------------------------- Notes ------------------------------- */
+
+    loadNotes: async (params) => {
+      const filter = mergeFilter(get().notes.filter, params);
+      await loadNotesPage(filter, false);
+    },
+
+    loadMoreNotes: async () => {
+      await loadNotesPage(get().notes.filter, true);
+    },
+
+    refreshNotes: async () => {
+      await loadNotesPage(get().notes.filter, false);
+    },
+
+    /* ------------------------------- Plans ------------------------------- */
+
+    loadPlans: async (params) => {
+      const filter = mergeFilter(get().plans.filter, params);
+      await loadPlansPage(filter, false);
+    },
+
+    loadMorePlans: async () => {
+      await loadPlansPage(get().plans.filter, true);
+    },
+
+    refreshPlans: async () => {
+      await loadPlansPage(get().plans.filter, false);
+    },
+
+    /* ------------------------------ Imports ------------------------------ */
+
+    loadImports: async (params) => {
+      const filter = mergeFilter(get().imports.filter, params);
+      await loadImportsPage(filter, false);
+    },
+
+    loadMoreImports: async () => {
+      await loadImportsPage(get().imports.filter, true);
+    },
+
+    refreshImports: async () => {
+      await loadImportsPage(get().imports.filter, false);
+    },
+
+    /* --------------------------- Conversations --------------------------- */
+
+    loadConversations: async (params) => {
+      const filter = mergeFilter(get().conversations.filter, params);
+      await loadConversationsPage(filter, false);
+    },
+
+    loadMoreConversations: async () => {
+      await loadConversationsPage(get().conversations.filter, true);
+    },
+
+    refreshConversations: async () => {
+      await loadConversationsPage(get().conversations.filter, false);
+    },
+
+    captureConversationsNow: async () => {
+      const result = await captureConversationsNowService();
+      const tasks: Promise<void>[] = [];
+      if (isActive(get().conversations.status)) tasks.push(get().loadConversations());
+      tasks.push(reloadOverviewIfActive());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    /* ------------------------------- Clips ------------------------------- */
+
+    loadClips: async (params) => {
+      const filter = mergeFilter(get().clips.filter, params);
+      await loadClipsPage(filter, false);
+    },
+
+    loadMoreClips: async () => {
+      await loadClipsPage(get().clips.filter, true);
+    },
+
+    refreshClips: async () => {
+      await loadClipsPage(get().clips.filter, false);
+    },
+
+    saveClipsAsNote: async (paths) => {
+      const result = await saveClipsAsNoteService(paths);
+      const tasks: Promise<void>[] = [];
+      if (isActive(get().notes.status)) tasks.push(get().loadNotes());
+      tasks.push(reloadFavoritesForPaths([result.path]), reloadOverviewIfActive());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    /* ---------------------------- Editor config --------------------------- */
+
+    loadEditorConfig: async (params) => {
+      const filter = mergeFilter(get().editorConfig.filter, params);
+      await loadEditorConfigPage(filter, false);
+    },
+
+    loadMoreEditorConfig: async () => {
+      await loadEditorConfigPage(get().editorConfig.filter, true);
+    },
+
+    refreshEditorConfig: async () => {
+      await loadEditorConfigPage(get().editorConfig.filter, false);
+    },
+
+    setEditorConfigFolder: async (folder) => {
+      const current = get().editorConfig;
+      if (current.filter.folder === folder) return;
+      const filter: EditorConfigFilter = { ...current.filter, folder };
+      if (!isActive(current.status)) {
+        set((state) => ({ editorConfig: { ...state.editorConfig, filter } }));
+        return;
+      }
+      await loadEditorConfigPage(filter, false);
+    },
+
+    /* ----------------------------- Clip images ---------------------------- */
+
+    loadClipImages: async () => {
+      const seq = ++seqCounters.clipImages;
+      set((state) => ({ clipImages: { ...state.clipImages, status: "loading", error: null } }));
+      try {
+        const [items, pendingCount] = await Promise.all([
+          listClipImagesService(),
+          pendingClipImageCountService(),
+        ]);
+        if (seqCounters.clipImages !== seq) return;
+        set({
+          clipImages: {
+            items,
+            pendingCount,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.clipImages !== seq) return;
+        set((state) => ({
+          clipImages: { ...state.clipImages, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    deleteClipImage: async (imagePath) => {
+      const result = await deleteClipImageService(imagePath);
+      const deleted = result.deletedPaths.length > 0 ? result.deletedPaths : [result.path];
+      const detail = get().contentDetail;
+      const openPaths = [detail.path, detail.item?.path].filter(
+        (value): value is string => Boolean(value),
+      );
+      if (openPaths.some((openPath) => deleted.includes(openPath))) {
+        get().closeContent();
+      }
+      await Promise.all([
+        reloadDomainsForPaths(deleted),
+        reloadClipImagesIfActive(),
+        reloadFavoritesForPaths(deleted),
+        reloadOverviewIfActive(),
+      ]);
+      return result;
+    },
+
+    undoDeleteImage: async () => {
+      const result = await undoDeleteImageService();
+      const restored = result.restoredPaths;
+      await Promise.all([
+        reloadDomainsForPaths(restored),
+        reloadClipImagesIfActive(),
+        reloadFavoritesForPaths(restored),
+        reloadOverviewIfActive(),
+      ]);
+      return result;
+    },
+
+    syncClipImage: async (imagePath) => {
+      const result = await syncClipImageService(imagePath);
+      const tasks: Promise<void>[] = [
+        reloadClipImagesIfActive(),
+        reloadOverviewIfActive(),
+      ];
+      if (isActive(get().clips.status)) tasks.push(get().loadClips());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    syncPendingClipImages: async () => {
+      const result = await syncPendingClipImagesService();
+      const tasks: Promise<void>[] = [
+        reloadClipImagesIfActive(),
+        reloadOverviewIfActive(),
+      ];
+      if (isActive(get().clips.status)) tasks.push(get().loadClips());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    /* --------------------------- Content detail --------------------------- */
+
+    openContent: async (path) => {
+      const target = path.trim();
+      if (!target) return;
+      const current = get().contentDetail;
+      const samePath = current.path === target;
+      await loadDetail(target, samePath && current.item !== null);
+    },
+
+    refreshContent: async () => {
+      const current = get().contentDetail;
+      const path = current.path ?? current.item?.path;
+      if (!path) return;
+      await loadDetail(path, current.item !== null);
+    },
+
+    closeContent: () => {
+      seqCounters.detail += 1;
+      set({ contentDetail: initialContentDetailState() });
+    },
+
+    saveContentDetail: async (content) => {
+      const current = get().contentDetail;
+      const path = current.path ?? current.item?.path;
+      if (!path) throw new Error("No content is open");
+      return get().saveContent(path, content);
+    },
+
+    setContentFavorite: async (favorite) => {
+      const current = get().contentDetail;
+      const path = current.path ?? current.item?.path;
+      if (!path) throw new Error("No content is open");
+      return get().setFavorite(path, favorite);
+    },
+
+    deleteCurrentContent: async () => {
+      const current = get().contentDetail;
+      const path = current.path ?? current.item?.path;
+      if (!path) throw new Error("No content is open");
+      return get().deleteContent(path);
+    },
+
+    /* ----------------------------- Favorites ------------------------------ */
+
+    loadFavorites: async () => {
+      const seq = ++seqCounters.favorites;
+      set((state) => ({ favorites: { ...state.favorites, status: "loading", error: null } }));
+      try {
+        const items = await listFavoritesService();
+        if (seqCounters.favorites !== seq) return;
+        set({
+          favorites: {
+            items,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.favorites !== seq) return;
+        set((state) => ({
+          favorites: { ...state.favorites, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    /* ------------------------------- Search ------------------------------- */
+
+    searchContent: async (query, typeArg) => {
+      const type = typeArg ?? get().search.type;
+      await loadSearchPage(query, type, false);
+    },
+
+    loadMoreSearch: async () => {
+      const current = get().search;
+      await loadSearchPage(current.query, current.type, true);
+    },
+
+    clearSearch: () => {
+      seqCounters.search += 1;
+      set({ search: initialSearchState() });
+    },
+
+    /* ------------------------- Cross-domain mutations --------------------- */
+
+    createNote: async (input) => {
+      const result = await createNoteService(input);
+      const tasks: Promise<void>[] = [];
+      if (isActive(get().notes.status)) tasks.push(get().loadNotes());
+      tasks.push(reloadFavoritesForPaths([result.path]), reloadOverviewIfActive());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    saveContent: async (path, content) => {
+      const result = await saveContentService(path, content);
+      const detail = get().contentDetail;
+      const detailMatches =
+        detail.path === result.path ||
+        detail.path === path ||
+        detail.item?.path === result.path ||
+        detail.item?.path === path;
+      if (detailMatches && detail.item) {
+        set((state) => {
+          const current = state.contentDetail;
+          if (!current.item) return {};
+          return {
+            contentDetail: {
+              ...current,
+              path: result.path,
+              item: { ...current.item, content, modifiedAt: result.modifiedAt },
+              status: "ready",
+              error: null,
+            },
+          };
+        });
+        await refreshDetailSilentlyAfterSave(result.path);
+      }
+      await Promise.all([
+        reloadDomainsForPaths([result.path]),
+        reloadFavoritesForPaths([result.path]),
+        reloadOverviewIfActive(),
+      ]);
+      return result;
+    },
+
+    deleteContent: async (path) => {
+      const result = await deleteContentService(path);
+      const deleted = result.deletedPaths.length > 0 ? result.deletedPaths : [result.path];
+      const detail = get().contentDetail;
+      const openPaths = [detail.path, detail.item?.path].filter(
+        (value): value is string => Boolean(value),
+      );
+      if (openPaths.some((openPath) => deleted.includes(openPath))) {
+        get().closeContent();
+      }
+      const tasks: Promise<void>[] = [
+        reloadDomainsForPaths(deleted),
+        reloadFavoritesForPaths(deleted),
+        reloadOverviewIfActive(),
+      ];
+      if (deleted.some((itemPath) => itemPath.startsWith("clips/"))) {
+        tasks.push(reloadClipImagesIfActive());
+      }
+      await Promise.all(tasks);
+      return result;
+    },
+
+    undoDelete: async () => {
+      const result = await undoDeleteService();
+      const restored = result.restoredPaths;
+      const tasks: Promise<void>[] = [
+        reloadDomainsForPaths(restored),
+        reloadFavoritesForPaths(restored),
+        reloadOverviewIfActive(),
+      ];
+      if (restored.some((itemPath) => itemPath.startsWith("clips/"))) {
+        tasks.push(reloadClipImagesIfActive());
+      }
+      await Promise.all(tasks);
+      return result;
+    },
+
+    setFavorite: async (path, favorite) => {
+      const result = await setFavoriteService(path, favorite);
+      const targets = new Set([path, result.path]);
+      const patchContentItems = (items: ContentItem[]): ContentItem[] =>
+        items.map((item) =>
+          targets.has(item.path) && item.starred !== favorite
+            ? { ...item, starred: favorite }
+            : item,
+        );
+
+      set((state) => {
+        const detail = state.contentDetail;
+        const nextDetail =
+          detail.item && targets.has(detail.item.path)
+            ? { ...detail, item: { ...detail.item, starred: favorite } }
+            : detail;
+        return {
+          notes: { ...state.notes, items: patchContentItems(state.notes.items) },
+          plans: { ...state.plans, items: patchContentItems(state.plans.items) },
+          imports: { ...state.imports, items: patchContentItems(state.imports.items) },
+          conversations: {
+            ...state.conversations,
+            items: patchContentItems(state.conversations.items),
+          },
+          clips: { ...state.clips, items: patchContentItems(state.clips.items) },
+          editorConfig: {
+            ...state.editorConfig,
+            items: patchContentItems(state.editorConfig.items),
+          },
+          search: {
+            ...state.search,
+            items: state.search.items.map((item) =>
+              targets.has(item.path) && item.starred !== favorite
+                ? { ...item, starred: favorite }
+                : item,
+            ),
+          },
+          contentDetail: nextDetail,
+        };
+      });
+
+      const tasks: Promise<void>[] = [];
+      const starredOnlyKeys: PagedSeqKey[] = [];
+      if (get().notes.filter.starredOnly) starredOnlyKeys.push("notes");
+      if (get().plans.filter.starredOnly) starredOnlyKeys.push("plans");
+      if (get().imports.filter.starredOnly) starredOnlyKeys.push("imports");
+      if (get().conversations.filter.starredOnly) starredOnlyKeys.push("conversations");
+      if (get().clips.filter.starredOnly) starredOnlyKeys.push("clips");
+      if (get().editorConfig.filter.starredOnly) starredOnlyKeys.push("editorConfig");
+      for (const key of starredOnlyKeys) {
+        if (isActive(getPagedStatus(key))) tasks.push(reloadPagedByKey(key));
+      }
+      if (isActive(get().favorites.status)) tasks.push(get().loadFavorites());
+      tasks.push(reloadOverviewIfActive());
+      await Promise.all(tasks);
+      return result;
+    },
+
+    /* ------------------------------ Settings ------------------------------ */
+
+    loadSettings: async () => {
+      const seq = ++seqCounters.settings;
+      set((state) => ({ settings: { ...state.settings, status: "loading", error: null } }));
+      try {
+        const data = await getSettingsService();
+        if (seqCounters.settings !== seq) return;
+        set({
+          settings: {
+            data,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+            saving: false,
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.settings !== seq) return;
+        set((state) => ({
+          settings: { ...state.settings, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    saveSettings: async (settings) => {
+      seqCounters.settings += 1;
+      set((state) => ({ settings: { ...state.settings, saving: true, error: null } }));
+      try {
+        const saved = await saveSettingsService(settings);
+        set({
+          settings: {
+            data: saved,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+            saving: false,
+          },
+        });
+        set((state) => ({
+          vault: state.vault.status
+            ? { ...state.vault, status: { ...state.vault.status, enabled: saved.vaultEnabled } }
+            : state.vault,
+        }));
+        return saved;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ settings: { ...state.settings, saving: false, error: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    updateSettings: async (partial) => {
+      const current = get().settings.data ?? DEFAULT_SETTINGS;
+      const next = mergeSettingsUpdate(current, partial);
+      return get().saveSettings(next);
+    },
+
+    /* -------------------------- Git status / sync ------------------------- */
+
+    loadGitStatus: async () => {
+      const seq = ++seqCounters.gitStatus;
+      set((state) => ({ gitStatus: { ...state.gitStatus, status: "loading", error: null } }));
+      try {
+        const data = await getGitStatusService();
+        if (seqCounters.gitStatus !== seq) return;
+        set({
+          gitStatus: { data, status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        if (seqCounters.gitStatus !== seq) return;
+        set((state) => ({
+          gitStatus: { ...state.gitStatus, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    syncNow: async () => {
+      if (get().sync.state === "syncing") {
+        throw new Error("Sync already in progress");
+      }
+      set((state) => ({ sync: { ...state.sync, state: "syncing", message: null } }));
+      const refreshAfterSync = async (): Promise<void> => {
+        const tasks: Promise<void>[] = [get().loadGitStatus()];
+        if (isActive(get().syncLogs.status)) tasks.push(get().loadSyncLogs());
+        if (isActive(get().overviewStatus)) tasks.push(get().loadOverview());
+        await Promise.all(tasks);
+      };
+      try {
+        const result = await syncNowService();
+        set((state) => ({
+          sync: {
+            ...state.sync,
+            state: result.ok ? "success" : "failed",
+            message: result.message,
+            lastResult: result,
+          },
+        }));
+        await refreshAfterSync();
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          sync: { ...state.sync, state: "failed", message, lastResult: null },
+        }));
+        await refreshAfterSync();
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    testRemote: async () => {
+      try {
+        return await testRemoteService();
+      } catch (cause) {
+        const message = errorMessage(cause);
+        if (isActive(get().syncLogs.status)) await get().loadSyncLogs();
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    loadSyncLogs: async () => {
+      const seq = ++seqCounters.syncLogs;
+      set((state) => ({ syncLogs: { ...state.syncLogs, status: "loading", error: null } }));
+      try {
+        const items = await getSyncLogsService();
+        if (seqCounters.syncLogs !== seq) return;
+        set({
+          syncLogs: { items, status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        if (seqCounters.syncLogs !== seq) return;
+        set((state) => ({
+          syncLogs: { ...state.syncLogs, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    clearSyncLogs: async () => {
+      try {
+        await clearSyncLogsService();
+        seqCounters.syncLogs += 1;
+        set({
+          syncLogs: { items: [], status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          syncLogs: { ...state.syncLogs, status: "error", error: message },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    loadCrashLogs: async () => {
+      const seq = ++seqCounters.crashLogs;
+      set((state) => ({ crashLogs: { ...state.crashLogs, status: "loading", error: null } }));
+      try {
+        const items = await getCrashLogsService();
+        if (seqCounters.crashLogs !== seq) return;
+        set({
+          crashLogs: { items, status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        if (seqCounters.crashLogs !== seq) return;
+        set((state) => ({
+          crashLogs: { ...state.crashLogs, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    clearCrashLogs: async () => {
+      try {
+        await clearCrashLogsService();
+        seqCounters.crashLogs += 1;
+        set({
+          crashLogs: { items: [], status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          crashLogs: { ...state.crashLogs, status: "error", error: message },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    /* -------------------------------- CLI --------------------------------- */
+
+    loadCli: async () => {
+      const seq = ++seqCounters.cli;
+      set((state) => ({ cli: { ...state.cli, status: "loading", error: null } }));
+      try {
+        const data = await getCliStatusService();
+        if (seqCounters.cli !== seq) return;
+        set({ cli: { data, status: "ready", error: null, loadedAt: new Date().toISOString() } });
+      } catch (cause) {
+        if (seqCounters.cli !== seq) return;
+        set((state) => ({ cli: { ...state.cli, status: "error", error: errorMessage(cause) } }));
+      }
+    },
+
+    refreshCli: async () => {
+      const seq = ++seqCounters.cli;
+      set((state) => ({ cli: { ...state.cli, status: "loading", error: null } }));
+      try {
+        const data = await detectCliService();
+        if (seqCounters.cli !== seq) return;
+        set({ cli: { data, status: "ready", error: null, loadedAt: new Date().toISOString() } });
+      } catch (cause) {
+        if (seqCounters.cli !== seq) return;
+        set((state) => ({ cli: { ...state.cli, status: "error", error: errorMessage(cause) } }));
+      }
+    },
+
+    /* ---------------------------- Integrations ---------------------------- */
+
+    loadIntegrations: async () => {
+      const seq = ++seqCounters.integrations;
+      set((state) => ({ integrations: { ...state.integrations, status: "loading", error: null } }));
+      try {
+        const items = await getIntegrationsStatusService();
+        if (seqCounters.integrations !== seq) return;
+        set((state) => ({
+          integrations: {
+            ...state.integrations,
+            items,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.integrations !== seq) return;
+        set((state) => ({
+          integrations: { ...state.integrations, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    refreshIntegrations: async () => {
+      await get().loadIntegrations();
+    },
+
+    updateIntegration: async (editor, action) => {
+      if (get().integrations.updating) {
+        throw new Error("An integration update is already in progress");
+      }
+      set((state) => ({
+        integrations: { ...state.integrations, updating: editor, error: null },
+      }));
+      try {
+        const result = await updateIntegrationService(editor, action);
+        await get().loadIntegrations();
+        set((state) => ({
+          integrations: { ...state.integrations, updating: null },
+        }));
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          integrations: { ...state.integrations, updating: null, error: message },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    /* ------------------------------- Unread ------------------------------- */
+
+    loadUnread: async () => {
+      const seq = ++seqCounters.unread;
+      set((state) => ({ unread: { ...state.unread, status: "loading", error: null } }));
+      try {
+        const snapshot = await getUnreadStateService();
+        if (seqCounters.unread !== seq) return;
+        set({
+          unread: {
+            counts: snapshot.counts,
+            unreadPaths: snapshot.unreadPaths,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.unread !== seq) return;
+        set((state) => ({
+          unread: { ...state.unread, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    markRead: async (path) => {
+      const trimmed = path.trim();
+      try {
+        await markReadService(trimmed);
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ unread: { ...state.unread, error: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+      const folder = trimmed.split("/")[0] ?? "";
+      const wasIdle = get().unread.status === "idle";
+      set((state) => {
+        const counts = { ...state.unread.counts };
+        if (folder && typeof counts[folder] === "number") {
+          counts[folder] = Math.max(0, counts[folder] - 1);
+        }
+        return {
+          ...patchUnreadMatches(state, (candidate) => candidate === trimmed),
+          unread: {
+            ...state.unread,
+            counts,
+            unreadPaths: state.unread.unreadPaths.filter((candidate) => candidate !== trimmed),
+            ...(wasIdle
+              ? {}
+              : { status: "ready" as DataStatus, error: null, loadedAt: new Date().toISOString() }),
+          },
+        };
+      });
+      await refreshUnreadAfterMark(wasIdle);
+    },
+
+    markFolderRead: async (folder) => {
+      const target = folder.trim();
+      const prefix = target ? `${target}/` : "";
+      try {
+        await markFolderReadService(target);
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ unread: { ...state.unread, error: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+      const wasIdle = get().unread.status === "idle";
+      set((state) => {
+        const counts = { ...state.unread.counts };
+        if (target === "notes" || target === "conversations" || target === "plans") {
+          counts[target] = 0;
+        }
+        return {
+          ...patchUnreadMatches(state, (candidate) => prefix !== "" && candidate.startsWith(prefix)),
+          unread: {
+            ...state.unread,
+            counts,
+            unreadPaths: state.unread.unreadPaths.filter(
+              (candidate) => !prefix || !candidate.startsWith(prefix),
+            ),
+            ...(wasIdle
+              ? {}
+              : { status: "ready" as DataStatus, error: null, loadedAt: new Date().toISOString() }),
+          },
+        };
+      });
+      await refreshUnreadAfterMark(wasIdle);
+    },
+
+    /* ---------------------------- External files -------------------------- */
+
+    loadExternalFiles: async () => {
+      const seq = ++seqCounters.externalFiles;
+      set((state) => ({
+        externalFiles: { ...state.externalFiles, status: "loading", error: null },
+      }));
+      try {
+        const items = await listExternalFilesService();
+        if (seqCounters.externalFiles !== seq) return;
+        set({
+          externalFiles: {
+            items,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.externalFiles !== seq) return;
+        set((state) => ({
+          externalFiles: { ...state.externalFiles, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    refreshExternalFiles: async () => {
+      await get().loadExternalFiles();
+    },
+
+    addExternalFile: async (path) => {
+      const item = await addExternalFileService(path);
+      if (isActive(get().externalFiles.status)) await get().loadExternalFiles();
+      return item;
+    },
+
+    openExternalFile: async (path) => {
+      const target = path.trim();
+      if (!target) return;
+      const seq = ++seqCounters.externalFileDetail;
+      set({
+        externalFileDetail: {
+          path: target,
+          data: null,
+          status: "loading",
+          error: null,
+          loadedAt: null,
+        },
+      });
+      try {
+        const data = await readExternalFileService(target);
+        if (seqCounters.externalFileDetail !== seq) return;
+        set({
+          externalFileDetail: {
+            path: data.path,
+            data,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+        if (isActive(get().externalFiles.status)) await get().loadExternalFiles();
+      } catch (cause) {
+        if (seqCounters.externalFileDetail !== seq) return;
+        set((state) => ({
+          externalFileDetail: {
+            ...state.externalFileDetail,
+            path: target,
+            data: null,
+            status: "error",
+            error: errorMessage(cause),
+          },
+        }));
+      }
+    },
+
+    closeExternalFile: () => {
+      seqCounters.externalFileDetail += 1;
+      set({ externalFileDetail: initialExternalFileDetailState() });
+    },
+
+    saveExternalFileDetail: async (content) => {
+      const current = get().externalFileDetail;
+      const path = current.path ?? current.data?.path;
+      if (!path) throw new Error("No external file is open");
+      try {
+        const item = await saveExternalFileService(path, content);
+        set((state) => {
+          const detail = state.externalFileDetail;
+          if (!detail.data) return {};
+          const matchesPath =
+            detail.path === path || detail.data.path === path || detail.data.path === item.path;
+          if (!matchesPath) return {};
+          return {
+            externalFileDetail: {
+              ...detail,
+              path: item.path,
+              data: {
+                path: item.path,
+                content,
+                modifiedAt: item.modifiedAt ?? detail.data.modifiedAt,
+                sizeBytes: item.sizeBytes ?? detail.data.sizeBytes,
+              },
+              status: "ready",
+              error: null,
+              loadedAt: new Date().toISOString(),
+            },
+          };
+        });
+        if (isActive(get().externalFiles.status)) await get().loadExternalFiles();
+        return item;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          externalFileDetail: { ...state.externalFileDetail, error: message },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    removeExternalFile: async (path) => {
+      const items = await removeExternalFileService(path);
+      const detail = get().externalFileDetail;
+      if (detail.path === path || detail.data?.path === path) {
+        get().closeExternalFile();
+      }
+      set({
+        externalFiles: {
+          items,
+          status: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      });
+      return items;
+    },
+
+    clearExternalFiles: async () => {
+      const items = await clearExternalFilesService();
+      get().closeExternalFile();
+      set({
+        externalFiles: {
+          items,
+          status: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      });
+      return items;
+    },
+
+    clearMissingExternalFiles: async () => {
+      const items = await clearMissingExternalFilesService();
+      const detail = get().externalFileDetail;
+      const detailPath = detail.path ?? detail.data?.path ?? null;
+      if (detailPath && !items.some((item) => item.path === detailPath)) {
+        get().closeExternalFile();
+      }
+      set({
+        externalFiles: {
+          items,
+          status: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      });
+      return items;
+    },
+
+    revealPath: async (path) => {
+      await revealPathService(path);
+    },
+
+    /* --------------------------- Editor workspace ------------------------- */
+
+    loadEditorRoots: async () => {
+      const seq = ++seqCounters.editorRoots;
+      set((state) => ({
+        editorWorkspace: { ...state.editorWorkspace, rootsStatus: "loading", rootsError: null },
+      }));
+      try {
+        const roots = await getEditorRootsService();
+        if (seqCounters.editorRoots !== seq) return;
+        const current = get().editorWorkspace;
+        const currentRoot = current.root
+          ? roots.find((root) => root.id === current.root)
+          : undefined;
+        const selectedRoot =
+          currentRoot && currentRoot.exists
+            ? currentRoot
+            : roots.find((root) => root.exists) ?? roots[0] ?? null;
+        const nextRoot = selectedRoot?.id ?? null;
+        const rootChanged = nextRoot !== current.root;
+        if (rootChanged) seqCounters.editorFile += 1;
+        set((state) => ({
+          editorWorkspace: {
+            ...state.editorWorkspace,
+            roots,
+            rootsStatus: "ready",
+            rootsError: null,
+            rootsLoadedAt: new Date().toISOString(),
+            root: nextRoot,
+            rel: rootChanged ? "" : state.editorWorkspace.rel,
+            entries: rootChanged ? [] : state.editorWorkspace.entries,
+            listStatus: rootChanged ? "idle" : state.editorWorkspace.listStatus,
+            listError: rootChanged ? null : state.editorWorkspace.listError,
+            selectedFile: rootChanged
+              ? initialSelectedEditorFile()
+              : state.editorWorkspace.selectedFile,
+          },
+        }));
+        if (nextRoot) {
+          await loadEditorDirectoryInternal(
+            nextRoot,
+            rootChanged ? "" : get().editorWorkspace.rel,
+            rootChanged,
+          );
+        }
+      } catch (cause) {
+        if (seqCounters.editorRoots !== seq) return;
+        set((state) => ({
+          editorWorkspace: {
+            ...state.editorWorkspace,
+            rootsStatus: "error",
+            rootsError: errorMessage(cause),
+          },
+        }));
+      }
+    },
+
+    selectEditorRoot: async (root) => {
+      const target = root.trim();
+      if (!target) throw new Error("Editor root is required");
+      seqCounters.editorFile += 1;
+      set((state) => ({
+        editorWorkspace: {
+          ...state.editorWorkspace,
+          root: target,
+          rel: "",
+          entries: [],
+          listStatus: "loading",
+          listError: null,
+          selectedFile: initialSelectedEditorFile(),
+        },
+      }));
+      await loadEditorDirectoryInternal(target, "", true);
+    },
+
+    openEditorDirectory: async (rel) => {
+      const workspace = get().editorWorkspace;
+      if (!workspace.root) throw new Error("No editor root selected");
+      await loadEditorDirectoryInternal(workspace.root, normalizeEditorRel(rel), true);
+    },
+
+    refreshEditorDirectory: async () => {
+      const workspace = get().editorWorkspace;
+      if (!workspace.root) return;
+      await loadEditorDirectoryInternal(
+        workspace.root,
+        workspace.rel,
+        !isActive(workspace.listStatus),
+      );
+    },
+
+    openEditorFile: async (rel) => {
+      const workspace = get().editorWorkspace;
+      const root = workspace.root;
+      if (!root) throw new Error("No editor root selected");
+      const targetRel = normalizeEditorRel(rel);
+      if (!targetRel) throw new Error("File path is required");
+      const seq = ++seqCounters.editorFile;
+      set((state) => ({
+        editorWorkspace: {
+          ...state.editorWorkspace,
+          selectedFile: {
+            root,
+            rel: targetRel,
+            absPath: null,
+            content: "",
+            status: "loading",
+            error: null,
+            loadedAt: null,
+            dirty: false,
+          },
+        },
+      }));
+      try {
+        const file = await readEditorFileService(root, targetRel);
+        if (seqCounters.editorFile !== seq) return;
+        set((state) => ({
+          editorWorkspace: {
+            ...state.editorWorkspace,
+            selectedFile: {
+              root: file.root,
+              rel: file.rel,
+              absPath: file.absPath,
+              content: file.content,
+              binary: file.binary,
+              status: "ready",
+              error: null,
+              loadedAt: new Date().toISOString(),
+              dirty: false,
+            },
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.editorFile !== seq) return;
+        set((state) => ({
+          editorWorkspace: {
+            ...state.editorWorkspace,
+            selectedFile: {
+              ...state.editorWorkspace.selectedFile,
+              status: "error",
+              error: errorMessage(cause),
+            },
+          },
+        }));
+      }
+    },
+
+    closeEditorFile: () => {
+      seqCounters.editorFile += 1;
+      set((state) => ({
+        editorWorkspace: { ...state.editorWorkspace, selectedFile: initialSelectedEditorFile() },
+      }));
+    },
+
+    saveEditorFileDetail: async (content) => {
+      const workspace = get().editorWorkspace;
+      const selected = workspace.selectedFile;
+      const root = selected.root ?? workspace.root;
+      const rel = selected.rel;
+      if (!root || !rel) throw new Error("No editor file is open");
+      try {
+        const result = await saveEditorFileService(root, rel, content);
+        set((state) => {
+          const file = state.editorWorkspace.selectedFile;
+          if (file.root !== root || file.rel !== rel) return {};
+          return {
+            editorWorkspace: {
+              ...state.editorWorkspace,
+              selectedFile: {
+                ...file,
+                root: result.root,
+                rel: result.rel,
+                absPath: result.absPath,
+                content,
+                status: "ready",
+                error: null,
+                dirty: false,
+                loadedAt: file.loadedAt ?? new Date().toISOString(),
+              },
+            },
+          };
+        });
+        await refreshEditorDirectoryIfActive();
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => {
+          const file = state.editorWorkspace.selectedFile;
+          if (file.root !== root || file.rel !== rel) return {};
+          return {
+            editorWorkspace: {
+              ...state.editorWorkspace,
+              selectedFile: { ...file, error: message },
+            },
+          };
+        });
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    createEditorFile: async (rel, content) => {
+      const root = get().editorWorkspace.root;
+      if (!root) throw new Error("No editor root selected");
+      const result = await createEditorFileService(root, normalizeEditorRel(rel), content);
+      await refreshEditorDirectoryIfActive();
+      return result;
+    },
+
+    createEditorDirectory: async (rel) => {
+      const root = get().editorWorkspace.root;
+      if (!root) throw new Error("No editor root selected");
+      const result = await createEditorDirectoryService(root, normalizeEditorRel(rel));
+      await refreshEditorDirectoryIfActive();
+      return result;
+    },
+
+    deleteEditorFile: async (rel) => {
+      const root = get().editorWorkspace.root;
+      if (!root) throw new Error("No editor root selected");
+      const normalizedRel = normalizeEditorRel(rel);
+      const result = await deleteEditorFileService(root, normalizedRel);
+      const selected = get().editorWorkspace.selectedFile;
+      if (selected.root === root && (selected.rel === result.rel || selected.rel === normalizedRel)) {
+        get().closeEditorFile();
+      }
+      await refreshEditorDirectoryIfActive();
+      return result;
+    },
+
+    resolveEditorFileAbs: async (rel) => {
+      const root = get().editorWorkspace.root;
+      if (!root) throw new Error("No editor root selected");
+      return resolveEditorFileAbsService(root, normalizeEditorRel(rel));
+    },
+
+    revealEditorFile: async (rel) => {
+      const root = get().editorWorkspace.root;
+      if (!root) throw new Error("No editor root selected");
+      await revealEditorFileService(root, normalizeEditorRel(rel));
+    },
+
+    /* ------------------------------- Vault -------------------------------- */
+
+    loadVaultStatus: async () => {
+      const seq = ++seqCounters.vaultStatus;
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, statusState: "loading", error: null } }));
+      try {
+        const status = await getVaultStatusService();
+        if (seqCounters.vaultStatus !== seq) return;
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            status,
+            statusState: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+            revealed: status.locked ? null : state.vault.revealed,
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.vaultStatus !== seq) return;
+        set((state) => ({
+          vault: { ...state.vault, statusState: "error", error: errorMessage(cause) },
+        }));
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    initVault: async (password) => {
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, actionError: null } }));
+      try {
+        const status = await initVaultService(password);
+        const now = new Date().toISOString();
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            status,
+            entries: [],
+            revealed: null,
+            statusState: "ready",
+            error: null,
+            actionError: null,
+            loadedAt: now,
+            entriesLoadedAt: now,
+          },
+        }));
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ vault: { ...state.vault, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    unlockVault: async (password) => {
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, actionError: null } }));
+      try {
+        const status = await unlockVaultService(password);
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            status,
+            statusState: "ready",
+            error: null,
+            actionError: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ vault: { ...state.vault, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    lockVault: async () => {
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, actionError: null } }));
+      try {
+        const status = await lockVaultService();
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            status,
+            entries: [],
+            revealed: null,
+            statusState: "ready",
+            error: null,
+            actionError: null,
+            loadedAt: new Date().toISOString(),
+            entriesLoadedAt: null,
+          },
+        }));
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ vault: { ...state.vault, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    loadVaultEntries: async () => {
+      const seq = ++seqCounters.vaultEntries;
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, error: null, actionError: null } }));
+      try {
+        const entries = await listVaultEntriesService();
+        if (seqCounters.vaultEntries !== seq) return;
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            entries,
+            entriesLoadedAt: new Date().toISOString(),
+            error: null,
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.vaultEntries !== seq) return;
+        set((state) => ({ vault: { ...state.vault, error: errorMessage(cause) } }));
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    revealVaultEntry: async (id) => {
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, revealed: null, actionError: null } }));
+      try {
+        const detail = await revealVaultEntryService(id);
+        set((state) => ({ vault: { ...state.vault, revealed: detail, actionError: null } }));
+        return detail;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ vault: { ...state.vault, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    clearRevealed: () => {
+      set((state) => ({ vault: { ...state.vault, revealed: null } }));
+    },
+
+    deleteVaultEntry: async (id) => {
+      beginVaultPending();
+      set((state) => ({ vault: { ...state.vault, actionError: null } }));
+      try {
+        await deleteVaultEntryService(id);
+        const before = get().vault;
+        let entries = before.entries;
+        let status = before.status;
+        let entriesLoadedAt = before.entriesLoadedAt;
+        let loadedAt = before.loadedAt;
+        try {
+          const [nextEntries, nextStatus] = await Promise.all([
+            listVaultEntriesService(),
+            getVaultStatusService(),
+          ]);
+          entries = nextEntries;
+          status = nextStatus;
+          const now = new Date().toISOString();
+          entriesLoadedAt = now;
+          loadedAt = now;
+        } catch {
+          const hadEntry = before.entries.some((entry) => entry.id === id);
+          entries = before.entries.filter((entry) => entry.id !== id);
+          if (status && hadEntry) {
+            status = { ...status, entryCount: Math.max(0, status.entryCount - 1) };
+          }
+        }
+        set((state) => ({
+          vault: {
+            ...state.vault,
+            status,
+            entries,
+            revealed: state.vault.revealed?.id === id ? null : state.vault.revealed,
+            statusState: status ? "ready" : state.vault.statusState,
+            error: null,
+            actionError: null,
+            entriesLoadedAt,
+            loadedAt,
+          },
+        }));
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ vault: { ...state.vault, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endVaultPending();
+      }
+    },
+
+    /* ------------------------------ App meta ------------------------------ */
+
+    loadAppMeta: async () => {
+      const seq = ++seqCounters.appMeta;
+      set((state) => ({ appMeta: { ...state.appMeta, status: "loading", error: null } }));
+      try {
+        const data = await getAppMetaService();
+        if (seqCounters.appMeta !== seq) return;
+        set({
+          appMeta: { data, status: "ready", error: null, loadedAt: new Date().toISOString() },
+        });
+      } catch (cause) {
+        if (seqCounters.appMeta !== seq) return;
+        set((state) => ({
+          appMeta: { ...state.appMeta, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+  };
+});

@@ -6,6 +6,7 @@ pub mod mcp_register;
 pub mod opencode_agents_md;
 pub mod opencode_command;
 pub mod opencode_mcp;
+pub mod save_skill;
 pub mod session_log_skill;
 pub mod settings_hook;
 

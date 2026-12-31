@@ -36,14 +36,13 @@ Design tokens live in `src/styles/tokens.css`. Component classes are prefixed wi
 
 ## Stores
 
-Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` is the single gateway to backend/database data, organized as explicit domain slices (no query keys):
-- `overview` domain: `overview`, `overviewStatus`, `overviewError`, `overviewLoadedAt`, `loadOverview()`
+Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` is the single gateway to backend/database data, organized as explicit domain slices (no query keys): `overview`, content lists (`notes`, `plans`, `imports`, `conversations`, `clips`, `editorConfig`), `clipImages`, `contentDetail`, `favorites`, `search`, `settings`, `gitStatus`/`sync`/`syncLogs`/`crashLogs`, `cli`, `integrations`, `unread`, `externalFiles`/`externalFileDetail`, `editorWorkspace`, `vault`, `appMeta`. Each slice has explicit load/mutation actions and a read-only hook wrapper.
 
 ## Data access rule
 
 Database / Tauri IPC access is only allowed through this chain:
 
-1. `src/services/` — the only place calling `invoke` (`fetchOverview` → `get_overview`; browser dev falls back to mock data)
+1. `src/services/` — the only place calling Tauri `invoke`/`listen`
 2. `src/stores/dataStore.ts` — explicit domain slices; store actions call services and own all fetched data and loading/error status
 3. `src/hooks/` — the only layer that imports stores; every store read/write is wrapped by a hook (`useOverview`, `useAppView`, `useTheme`, …)
 4. Components / pages — consume only hooks; never import `src/stores/`, `src/services/`, or call `invoke` directly
@@ -59,14 +58,19 @@ Shared React hooks live under `src/hooks/` (barrel export `src/hooks/index.ts`):
 - Feedback/overlays: `useToast` (+ `ToastProvider`), `useTimedCopy`, `useModalA11y`, `useMenuKeyboardNav`, `useClickOutside`, `useDisclosure`
 - Data/interaction: `usePagedList`, `useAutoLoadMore`, `useListNavigation`, `useListKeyboardNavigation`, `useDebouncedValue`, `useAsyncAction`, `useSelection`, `useKeyboardShortcuts`, `useResizablePanel`
 - Runtime/format: `usePlatform` / `usePlatformFlags`, `useRelativeTimeTick`
+- Data domains: `useOverview`, `useNotes`, `usePlans`, `useImports`, `useConversations`, `useClips`, `useClipImages`, `useContentDetail`, `useFavorites`, `useSearch`, `useEditorConfig`, `useSettings`, `useGitSync`, `useCli`, `useIntegrations`, `useUnread`, `useExternalFiles`, `useEditorWorkspace`, `useVault`, `useAppMeta`, `useLibraryChanges`
 
 `ToastProvider` is mounted in `src/main.tsx`; the Onboarding copy button uses `useTimedCopy`.
 
-## Data verification
+## View layer
 
-`src/DataCheckPage.tsx` is a temporary diagnostics view (opened from the library view, or via `VITE_START_VIEW=library pnpm build`) that renders the real `useOverview()` global-store snapshot from the local library.
+`src/App.tsx` shows Onboarding first, then `src/components/shell/AppShell.tsx` with the prototype-faithful sidebar/topbar and the 11 routed pages under `src/pages/` (`Overview`, `Search`, `Notes`, `Conversations`, `Clips`, `Favorites`, `Imports`, `Editor config`, `Local files`, `Vault`, `Settings`). `src/components/overlays/GlobalOverlays.tsx` mounts the global search overlay, Quick Paste, file drop chooser and global shortcuts. Shared content helpers live in `src/components/content/` (`Markdown`, `ContentModal`). Visual CSS is ported from the approved prototype into `src/styles/prototype.css` plus page-local CSS files.
 
-The Tauri command `get_overview` (`src-tauri/src/overview.rs`) reads the local GitMemo library (`~/.gitmemo` by default, `GITMEMO_PATH` override) and its SQLite index (`GITMEMO_STATE_DIR`, or app state dir, or legacy `.metadata/index.db`). It computes:
+For local development without a visible desktop window: `VITE_START_VIEW=library pnpm build` opens the library shell directly instead of the onboarding flow.
+
+## Overview data
+
+The shared core service `gitmemo_core::services::overview` (used by the thin Tauri command `get_overview` in `src-tauri/src/overview.rs`) reads the local GitMemo library (`~/.gitmemo` by default, `GITMEMO_PATH` override) and its SQLite index (`GITMEMO_STATE_DIR`, or app state dir, or legacy `.metadata/index.db`). It computes:
 
 - `totalItems = notes.total + conversations.total + clips.total + imports`
 - `notes = manual + scratch + plan + daily` (from `notes/manual`, `notes/scratch`, `plans`, `notes/daily`)

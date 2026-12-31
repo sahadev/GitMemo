@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import DataCheckPage from "./DataCheckPage";
+import AppShell from "./components/shell/AppShell";
 import Onboarding from "./Onboarding";
 import { useAppView, useLibraryChanges, useTheme } from "./hooks";
 
@@ -13,7 +13,7 @@ export default function App() {
   }, [theme]);
 
   if (view === "library") {
-    return <DataCheckPage />;
+    return <AppShell />;
   }
 
   return <Onboarding onEnterLibrary={() => setView("library")} />;

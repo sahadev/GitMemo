@@ -1,0 +1,2251 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
+import ContentModal from "../components/content/ContentModal";
+import Markdown from "../components/content/Markdown";
+import {
+  BackIcon,
+  Button,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  EditIcon,
+  EmptyState,
+  ExpandIcon,
+  ExportIcon,
+  FolderIcon,
+  MoreIcon,
+  NoteIcon,
+  PlusIcon,
+  RefreshIcon,
+  SaveIcon,
+  SearchIcon,
+  SplitIcon,
+  StarIcon,
+  TrashIcon,
+  XIcon,
+} from "../components/ui";
+import {
+  isEditableElement,
+  useAutoLoadMore,
+  useClickOutside,
+  useContentDetail,
+  useListKeyboardNavigation,
+  useListNavigation,
+  useMenuKeyboardNav,
+  useNotes,
+  useOverview,
+  usePlatformFlags,
+  useResizablePanel,
+  useToast,
+  type ContentDetail,
+  type ContentItem,
+  type ContentSort,
+  type NotesFilter,
+  type NotesKindFilter,
+} from "../hooks";
+import "./notes.css";
+
+const LIST_COLLAPSED_KEY = "gitmemo-note-list-collapsed";
+
+const KIND_FILTERS: Array<{ value: NotesKindFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "manual", label: "Manual" },
+  { value: "scratch", label: "Scratch" },
+  { value: "plan", label: "Plan" },
+  { value: "import", label: "Imported" },
+];
+
+const SORT_OPTIONS: Array<{ value: ContentSort; label: string }> = [
+  { value: "updated", label: "Updated" },
+  { value: "created", label: "Created" },
+  { value: "title", label: "Title" },
+];
+
+const KIND_META: Record<string, { label: string; chipClass: string }> = {
+  manual: { label: "Manual", chipClass: "chip-note" },
+  scratch: { label: "Scratch", chipClass: "chip-scratch" },
+  plan: { label: "Plan", chipClass: "chip-plan" },
+  import: { label: "Imported", chipClass: "chip-import" },
+  daily: { label: "Daily", chipClass: "chip-muted" },
+  note: { label: "Note", chipClass: "chip-note" },
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+interface FrontmatterEntry {
+  key: string;
+  value: string;
+}
+
+interface ParsedMarkdown {
+  body: string;
+  entries: FrontmatterEntry[];
+}
+
+interface SaveOutcome {
+  ok: boolean;
+  message?: string;
+}
+
+interface DraftMatch {
+  start: number;
+  end: number;
+}
+
+type FormatAction =
+  | "heading"
+  | "bold"
+  | "italic"
+  | "strike"
+  | "code"
+  | "link"
+  | "quote"
+  | "bullet"
+  | "ordered"
+  | "codeblock";
+
+function kindMeta(kind: string): { label: string; chipClass: string } {
+  const known = KIND_META[kind?.toLowerCase() ?? ""];
+  if (known) return known;
+  const label = kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : "Note";
+  return { label, chipClass: "chip-muted" };
+}
+
+function formatUpdated(modifiedTs: number, fallback?: string): string {
+  const ms = modifiedTs > 0 ? (modifiedTs < 1_000_000_000_000 ? modifiedTs * 1000 : modifiedTs) : Number.NaN;
+  const date = new Date(ms);
+  if (!Number.isFinite(ms) || Number.isNaN(date.getTime())) {
+    return fallback?.trim() || "Unknown";
+  }
+  const now = new Date();
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  if (sameDay(date, now)) return `Today ${time}`;
+  if (sameDay(date, yesterday)) return `Yesterday ${time}`;
+  const day = date.getDate();
+  const month = MONTHS[date.getMonth()];
+  if (date.getFullYear() === now.getFullYear()) return `${day} ${month} ${time}`;
+  return `${day} ${month} ${date.getFullYear()}`;
+}
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error.trim()) return error.trim();
+  return "Something went wrong";
+}
+
+function parseFrontmatter(raw: string): ParsedMarkdown {
+  const text = raw.replace(/^\uFEFF/, "");
+  if (!text.startsWith("---")) return { body: raw, entries: [] };
+  const lines = text.split(/\r?\n/);
+  if (lines[0]?.trim() !== "---") return { body: raw, entries: [] };
+  let end = -1;
+  for (let index = 1; index < lines.length; index += 1) {
+    if (lines[index].trim() === "---") {
+      end = index;
+      break;
+    }
+  }
+  if (end === -1) return { body: raw, entries: [] };
+  const entries: FrontmatterEntry[] = [];
+  for (let index = 1; index < end; index += 1) {
+    const line = lines[index];
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    const match = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (!match) continue;
+    let value = match[2].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    if (!value) continue;
+    entries.push({ key: match[1], value });
+  }
+  if (entries.length === 0) return { body: raw, entries: [] };
+  const body = lines.slice(end + 1).join("\n").replace(/^\s*\n/, "");
+  return { body, entries };
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through to execCommand */
+  }
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "true");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    textarea.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function joinPath(directory: string, relativePath: string): string {
+  const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";
+  const base = directory.endsWith("/") || directory.endsWith("\\") ? directory.slice(0, -1) : directory;
+  return `${base}${separator}${relativePath.replace(/^[\\/]+/, "")}`;
+}
+
+function findDraftMatches(value: string, query: string): DraftMatch[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  const haystack = value.toLowerCase();
+  const matches: DraftMatch[] = [];
+  let from = 0;
+  while (from <= haystack.length) {
+    const index = haystack.indexOf(needle, from);
+    if (index === -1) break;
+    matches.push({ start: index, end: index + needle.length });
+    from = index + Math.max(needle.length, 1);
+  }
+  return matches;
+}
+
+function resolveTextPoint(
+  nodes: Array<{ node: Text; start: number }>,
+  offset: number,
+): { node: Text; offset: number } | null {
+  for (let index = 0; index < nodes.length; index += 1) {
+    const entry = nodes[index];
+    const length = entry.node.nodeValue?.length ?? 0;
+    const end = entry.start + length;
+    if (offset >= entry.start && offset <= end) {
+      if (offset === end && index < nodes.length - 1 && nodes[index + 1].start === end) continue;
+      return { node: entry.node, offset: Math.max(0, Math.min(length, offset - entry.start)) };
+    }
+    if (offset < entry.start) return { node: entry.node, offset: 0 };
+  }
+  const last = nodes[nodes.length - 1];
+  return last ? { node: last.node, offset: last.node.nodeValue?.length ?? 0 } : null;
+}
+
+function collectReadMatches(container: HTMLElement, query: string): Range[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const nodes: Array<{ node: Text; start: number }> = [];
+  let text = "";
+  let current: Node | null;
+  while ((current = walker.nextNode())) {
+    const node = current as Text;
+    const value = node.nodeValue ?? "";
+    if (!value) continue;
+    nodes.push({ node, start: text.length });
+    text += value;
+  }
+  if (!nodes.length) return [];
+  const lower = text.toLowerCase();
+  const ranges: Range[] = [];
+  let from = 0;
+  while (from <= lower.length) {
+    const index = lower.indexOf(needle, from);
+    if (index === -1) break;
+    const startPoint = resolveTextPoint(nodes, index);
+    const endPoint = resolveTextPoint(nodes, index + needle.length);
+    if (startPoint && endPoint) {
+      try {
+        const range = document.createRange();
+        range.setStart(startPoint.node, startPoint.offset);
+        range.setEnd(endPoint.node, endPoint.offset);
+        ranges.push(range);
+      } catch {
+        /* ignore invalid ranges across nodes */
+      }
+    }
+    from = index + Math.max(needle.length, 1);
+  }
+  return ranges;
+}
+
+function applyReadHighlights(ranges: Range[], currentIndex: number): void {
+  const css = (globalThis as unknown as {
+    CSS?: { highlights?: { set(name: string, value: unknown): void; delete(name: string): void } };
+  }).CSS;
+  const HighlightCtor = (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
+  if (!css?.highlights || !HighlightCtor) return;
+  try {
+    css.highlights.set("note-find", new HighlightCtor(...ranges));
+    const active = ranges[currentIndex];
+    if (active) css.highlights.set("note-find-current", new HighlightCtor(active));
+    else css.highlights.delete("note-find-current");
+  } catch {
+    /* CSS Custom Highlight API is optional */
+  }
+}
+
+function clearReadHighlights(): void {
+  const css = (globalThis as unknown as {
+    CSS?: { highlights?: { delete(name: string): void } };
+  }).CSS;
+  if (!css?.highlights) return;
+  try {
+    css.highlights.delete("note-find");
+    css.highlights.delete("note-find-current");
+  } catch {
+    /* ignore */
+  }
+}
+
+function DetailHeader({
+  detail,
+  canEdit,
+  kindInfo,
+  updatedLabel,
+  frontmatter,
+}: {
+  detail: ContentDetail;
+  canEdit: boolean;
+  kindInfo: { label: string; chipClass: string };
+  updatedLabel: string;
+  frontmatter: FrontmatterEntry[];
+}) {
+  const source = detail.source?.trim() || kindInfo.label;
+  const extraEntries = frontmatter.length > 8 ? frontmatter.length - 8 : 0;
+  return (
+    <>
+      <div className="detail-top">
+        <div className="detail-chips">
+          <span className={`chip ${kindInfo.chipClass}`}>{kindInfo.label}</span>
+          {detail.starred ? <span className="chip chip-fav">★ Starred</span> : null}
+          {!canEdit && detail.exists ? <span className="chip chip-muted">Read-only snapshot</span> : null}
+          {detail.unread ? <span className="chip chip-coral">Unread</span> : null}
+          {!detail.exists ? <span className="chip chip-coral">Missing</span> : null}
+        </div>
+      </div>
+      <h2 className="detail-title">{detail.title?.trim() || "Untitled Note"}</h2>
+      <div className="detail-meta">
+        <span>Updated {updatedLabel}</span>
+        <span className="dot" />
+        <span>{source}</span>
+        <span className="dot" />
+        <span>Plain Markdown</span>
+      </div>
+      <div className="detail-provenance">
+        <NoteIcon className="ico" aria-hidden="true" />
+        <code title={detail.path}>{detail.path}</code>
+      </div>
+      {frontmatter.length > 0 ? (
+        <div className="detail-frontmatter" aria-label="Frontmatter metadata">
+          {frontmatter.slice(0, 8).map((entry) => (
+            <span className="detail-fm-item" key={entry.key} title={`${entry.key}: ${entry.value}`}>
+              <b>{entry.key}</b>
+              <span>{entry.value}</span>
+            </span>
+          ))}
+          {extraEntries > 0 ? <span className="detail-fm-more">+{extraEntries} more</span> : null}
+        </div>
+      ) : null}
+      <div className="detail-rule" />
+    </>
+  );
+}
+
+interface NoteSurfaceProps {
+  surface: "pane" | "modal";
+  detail: ContentDetail;
+  canEdit: boolean;
+  canDelete: boolean;
+  initialEditing?: boolean;
+  initialDraft?: string;
+  initialSplit?: boolean;
+  shortcutsEnabled?: boolean;
+  cancelSignal?: number;
+  revealLabel: string;
+  readError?: string | null;
+  onEditingChange?: (editing: boolean) => void;
+  onDraftChange?: (draft: string) => void;
+  onSplitChange?: (split: boolean) => void;
+  onRefresh: () => Promise<void>;
+  onToggleStar: () => Promise<void>;
+  onDelete: () => Promise<void>;
+  onSave: (content: string) => Promise<SaveOutcome>;
+  onCopyPath: (mode: "path" | "full") => void;
+  onReveal: () => void;
+  onExportPdf: () => void;
+  onExpand?: () => void;
+  onClose?: () => void;
+}
+
+function NoteSurface({
+  surface,
+  detail,
+  canEdit,
+  canDelete,
+  initialEditing = false,
+  initialDraft,
+  initialSplit = false,
+  shortcutsEnabled = true,
+  cancelSignal = 0,
+  revealLabel,
+  readError = null,
+  onEditingChange,
+  onDraftChange,
+  onSplitChange,
+  onRefresh,
+  onToggleStar,
+  onDelete,
+  onSave,
+  onCopyPath,
+  onReveal,
+  onExportPdf,
+  onExpand,
+  onClose,
+}: NoteSurfaceProps) {
+  const { showToast } = useToast();
+  const kindInfo = kindMeta(detail.kind);
+  const updatedLabel = formatUpdated(detail.modifiedTs, detail.date);
+  const title = detail.title?.trim() || "Untitled Note";
+  const parsedRead = useMemo(() => parseFrontmatter(detail.content), [detail.content]);
+
+  const [editing, setEditing] = useState<boolean>(() => Boolean(initialEditing && canEdit));
+  const [draft, setDraft] = useState<string>(() => initialDraft ?? detail.content);
+  const [split, setSplit] = useState<boolean>(() => Boolean(initialEditing && initialSplit && canEdit));
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+  const [findIndex, setFindIndex] = useState(0);
+  const [findCount, setFindCount] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+  const menuAnchorRef = useRef<HTMLDivElement>(null);
+  const menuRef = useMenuKeyboardNav(moreOpen, () => setMoreOpen(false));
+  useClickOutside(menuAnchorRef, () => setMoreOpen(false), moreOpen);
+
+  const undoStackRef = useRef<string[]>([]);
+  const redoStackRef = useRef<string[]>([]);
+  const lastTypingPushRef = useRef(0);
+  const syncLockRef = useRef(false);
+  const draftMatchesRef = useRef<DraftMatch[]>([]);
+  const readRangesRef = useRef<Range[]>([]);
+  const cancelSignalRef = useRef(cancelSignal);
+
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+
+  const saveActionRef = useRef<() => void>(() => {});
+  const cancelActionRef = useRef<() => void>(() => {});
+  const startEditRef = useRef<() => void>(() => {});
+  const toggleSplitRef = useRef<() => void>(() => {});
+  const openFindRef = useRef<() => void>(() => {});
+  const starActionRef = useRef<() => void>(() => {});
+  const refreshActionRef = useRef<() => void>(() => {});
+  const deleteActionRef = useRef<() => void>(() => {});
+
+  const previewBody = useMemo(() => parseFrontmatter(draft).body, [draft]);
+
+  const reportEditing = (value: boolean) => {
+    onEditingChange?.(value);
+  };
+  const reportDraft = (value: string) => {
+    onDraftChange?.(value);
+  };
+  const reportSplit = (value: boolean) => {
+    onSplitChange?.(value);
+  };
+
+  const getReadContainer = () => {
+    const parent = toolbarRef.current?.parentElement;
+    if (!parent) return null;
+    return parent.querySelector<HTMLElement>(surface === "modal" ? ".modal-transcript" : ".detail-body");
+  };
+
+  const closeFind = () => {
+    setFindOpen(false);
+    setFindQuery("");
+    setFindIndex(0);
+    setFindCount(0);
+    draftMatchesRef.current = [];
+    readRangesRef.current = [];
+    clearReadHighlights();
+  };
+
+  const openFind = () => {
+    if (findOpen) {
+      findInputRef.current?.focus();
+      return;
+    }
+    setFindOpen(true);
+    setFindQuery("");
+    setFindIndex(0);
+    setFindCount(0);
+    draftMatchesRef.current = [];
+    readRangesRef.current = [];
+    clearReadHighlights();
+  };
+
+  const jumpToDraftMatch = (match: DraftMatch) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.focus();
+    textarea.setSelectionRange(match.start, match.end);
+    const before = draftRef.current.slice(0, match.start);
+    const line = before.split("\n").length - 1;
+    const style = window.getComputedStyle(textarea);
+    const lineHeight = Number.parseFloat(style.lineHeight) || 22;
+    textarea.scrollTop = Math.max(0, line * lineHeight - textarea.clientHeight / 2);
+  };
+
+  const jumpToReadMatch = (range: Range, index: number) => {
+    applyReadHighlights(readRangesRef.current, index);
+    const element = range.startContainer.parentElement;
+    element?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  const handleFindQueryChange = (value: string) => {
+    setFindQuery(value);
+    const query = value.trim();
+    if (!query) {
+      setFindCount(0);
+      setFindIndex(0);
+      draftMatchesRef.current = [];
+      readRangesRef.current = [];
+      clearReadHighlights();
+      return;
+    }
+    if (editing) {
+      const matches = findDraftMatches(draft, query);
+      draftMatchesRef.current = matches;
+      setFindCount(matches.length);
+      setFindIndex(0);
+      if (matches[0]) jumpToDraftMatch(matches[0]);
+      return;
+    }
+    const container = getReadContainer();
+    const ranges = container ? collectReadMatches(container, query) : [];
+    readRangesRef.current = ranges;
+    setFindCount(ranges.length);
+    setFindIndex(0);
+    if (ranges[0]) jumpToReadMatch(ranges[0], 0);
+    else clearReadHighlights();
+  };
+
+  const handleFindStep = (direction: number) => {
+    const query = findQuery.trim();
+    if (!query) return;
+    if (editing) {
+      const matches = findDraftMatches(draft, query);
+      draftMatchesRef.current = matches;
+      if (matches.length === 0) {
+        setFindCount(0);
+        setFindIndex(0);
+        showToast("No matches");
+        return;
+      }
+      const nextIndex = (findIndex + direction + matches.length) % matches.length;
+      setFindCount(matches.length);
+      setFindIndex(nextIndex);
+      jumpToDraftMatch(matches[nextIndex]);
+      return;
+    }
+    const container = getReadContainer();
+    const ranges = container ? collectReadMatches(container, query) : [];
+    readRangesRef.current = ranges;
+    if (ranges.length === 0) {
+      setFindCount(0);
+      setFindIndex(0);
+      clearReadHighlights();
+      showToast("No matches");
+      return;
+    }
+    const nextIndex = (findIndex + direction + ranges.length) % ranges.length;
+    setFindCount(ranges.length);
+    setFindIndex(nextIndex);
+    jumpToReadMatch(ranges[nextIndex], nextIndex);
+  };
+
+  const handleFindInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleFindStep(event.shiftKey ? -1 : 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeFind();
+    }
+  };
+
+  useEffect(() => {
+    if (!findOpen) return;
+    const frame = window.requestAnimationFrame(() => findInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [findOpen]);
+
+  useEffect(() => {
+    if (!findOpen) return;
+    const query = findQuery.trim();
+    if (!query) {
+      setFindCount(0);
+      draftMatchesRef.current = [];
+      readRangesRef.current = [];
+      clearReadHighlights();
+      return;
+    }
+    if (editing) {
+      const matches = findDraftMatches(draft, query);
+      draftMatchesRef.current = matches;
+      setFindCount(matches.length);
+      setFindIndex((previous) => (matches.length ? Math.min(previous, matches.length - 1) : 0));
+      return;
+    }
+    const container = getReadContainer();
+    const ranges = container ? collectReadMatches(container, query) : [];
+    readRangesRef.current = ranges;
+    setFindCount(ranges.length);
+    setFindIndex((previous) => (ranges.length ? Math.min(previous, ranges.length - 1) : 0));
+    if (ranges.length) {
+      const activeIndex = Math.min(findIndex, ranges.length - 1);
+      applyReadHighlights(ranges, activeIndex);
+    } else {
+      clearReadHighlights();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findOpen, editing, draft, detail.content, findQuery]);
+
+  useEffect(() => () => clearReadHighlights(), []);
+
+  const focusAt = (position: number) => {
+    window.requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      textarea.focus();
+      textarea.setSelectionRange(position, position);
+    });
+  };
+
+  const pushUndo = (coalesce: boolean) => {
+    const now = Date.now();
+    if (coalesce && now - lastTypingPushRef.current < 800) {
+      lastTypingPushRef.current = now;
+      return;
+    }
+    const stack = undoStackRef.current;
+    stack.push(draft);
+    if (stack.length > 100) stack.shift();
+    redoStackRef.current = [];
+    lastTypingPushRef.current = coalesce ? now : 0;
+  };
+
+  const applyDraftEdit = (
+    nextValue: string,
+    selectionStart?: number,
+    selectionEnd?: number,
+    options?: { coalesce?: boolean; pushHistory?: boolean },
+  ) => {
+    if (options?.pushHistory !== false) pushUndo(Boolean(options?.coalesce));
+    setDraft(nextValue);
+    reportDraft(nextValue);
+    setSaveError(null);
+    if (selectionStart !== undefined) {
+      window.requestAnimationFrame(() => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        textarea.focus();
+        textarea.setSelectionRange(selectionStart, selectionEnd ?? selectionStart);
+      });
+    }
+  };
+
+  const handleDraftChange = (nextValue: string) => {
+    applyDraftEdit(nextValue, undefined, undefined, { coalesce: true, pushHistory: true });
+  };
+
+  const handleUndo = () => {
+    const previous = undoStackRef.current.pop();
+    if (previous === undefined) {
+      showToast("Nothing to undo");
+      return;
+    }
+    redoStackRef.current.push(draft);
+    lastTypingPushRef.current = 0;
+    setDraft(previous);
+    reportDraft(previous);
+    setSaveError(null);
+    focusAt(previous.length);
+  };
+
+  const handleRedo = () => {
+    const next = redoStackRef.current.pop();
+    if (next === undefined) {
+      showToast("Nothing to redo");
+      return;
+    }
+    undoStackRef.current.push(draft);
+    lastTypingPushRef.current = 0;
+    setDraft(next);
+    reportDraft(next);
+    setSaveError(null);
+    focusAt(next.length);
+  };
+
+  const applyFormat = (action: FormatAction) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !editing) return;
+    const value = draft;
+    const start = textarea.selectionStart ?? 0;
+    const end = textarea.selectionEnd ?? 0;
+    const selected = value.slice(start, end);
+    let nextValue = value;
+    let nextStart = start;
+    let nextEnd = end;
+
+    if (action === "bold" || action === "italic" || action === "strike" || action === "code") {
+      const inner = selected || "text";
+      const mark = action === "bold" ? "**" : action === "italic" ? "*" : action === "strike" ? "~~" : "`";
+      nextValue = `${value.slice(0, start)}${mark}${inner}${mark}${value.slice(end)}`;
+      nextStart = start + mark.length;
+      nextEnd = nextStart + inner.length;
+    } else if (action === "link") {
+      const inner = selected || "text";
+      const replacement = `[${inner}](https://)`;
+      nextValue = value.slice(0, start) + replacement + value.slice(end);
+      nextStart = start + 1 + inner.length + 2;
+      nextEnd = nextStart + "https://".length;
+    } else if (action === "codeblock") {
+      const inner = selected || "code";
+      const replacement = `\`\`\`\n${inner}\n\`\`\``;
+      nextValue = value.slice(0, start) + replacement + value.slice(end);
+      nextStart = start + 4;
+      nextEnd = nextStart + inner.length;
+    } else {
+      const lineStart = value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+      const selectionEndForLine = end > start && value[end - 1] === "\n" ? end - 1 : end;
+      let lineEnd = value.indexOf("\n", selectionEndForLine);
+      if (lineEnd === -1) lineEnd = value.length;
+      const block = value.slice(lineStart, lineEnd);
+      const lines = block.split("\n");
+      const transform = (line: string, index: number) => {
+        if (action === "heading") return line.startsWith("#") ? line : `## ${line}`;
+        if (action === "quote") return `> ${line}`;
+        if (action === "bullet") return `- ${line}`;
+        if (action === "ordered") return `${index + 1}. ${line}`;
+        return line;
+      };
+      const nextBlock = lines.map(transform).join("\n");
+      nextValue = value.slice(0, lineStart) + nextBlock + value.slice(lineEnd);
+      nextStart = lineStart;
+      nextEnd = lineStart + nextBlock.length;
+    }
+
+    applyDraftEdit(nextValue, nextStart, nextEnd, { coalesce: false, pushHistory: true });
+  };
+
+  const handleEditorKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "b") {
+      event.preventDefault();
+      applyFormat("bold");
+    } else if (key === "i") {
+      event.preventDefault();
+      applyFormat("italic");
+    }
+  };
+
+  const handleEditorScroll = () => {
+    if (!split) return;
+    const textarea = textareaRef.current;
+    const preview = toolbarRef.current?.parentElement?.querySelector<HTMLElement>(".preview-pane");
+    if (!textarea || !preview || syncLockRef.current) return;
+    syncLockRef.current = true;
+    const maxA = textarea.scrollHeight - textarea.clientHeight;
+    const maxB = preview.scrollHeight - preview.clientHeight;
+    if (maxA > 0 && maxB > 0) preview.scrollTop = (textarea.scrollTop / maxA) * maxB;
+    window.requestAnimationFrame(() => {
+      syncLockRef.current = false;
+    });
+  };
+
+  const startEdit = () => {
+    if (!canEdit) return;
+    setDraft(detail.content);
+    reportDraft(detail.content);
+    setSplit(false);
+    reportSplit(false);
+    setEditing(true);
+    reportEditing(true);
+    setSaveError(null);
+    closeFind();
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    lastTypingPushRef.current = 0;
+    window.requestAnimationFrame(() => textareaRef.current?.focus());
+  };
+
+  const cancelEdit = () => {
+    if (!editing) return;
+    setEditing(false);
+    setSplit(false);
+    setDraft(detail.content);
+    setSaveError(null);
+    closeFind();
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    lastTypingPushRef.current = 0;
+    reportEditing(false);
+    reportSplit(false);
+    reportDraft(detail.content);
+    showToast("Editing cancelled · changes discarded");
+  };
+
+  const toggleSplit = () => {
+    setSplit((previous) => {
+      const next = !previous;
+      reportSplit(next);
+      return next;
+    });
+  };
+
+  const handleSave = async () => {
+    if (!editing || saving || !canEdit) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const outcome = await onSave(draftRef.current);
+      if (!outcome.ok) {
+        setSaveError(outcome.message || "Couldn't save the note");
+        return;
+      }
+      setEditing(false);
+      setSplit(false);
+      reportEditing(false);
+      reportSplit(false);
+      reportDraft(draftRef.current);
+      closeFind();
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      lastTypingPushRef.current = 0;
+    } catch (error) {
+      setSaveError(errorMessage(error));
+      showToast(`Save failed · ${errorMessage(error)}`, { tone: "error" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRefreshClick = async () => {
+    if (busyAction) return;
+    setBusyAction("refresh");
+    try {
+      await onRefresh();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleStarClick = async () => {
+    if (busyAction) return;
+    setBusyAction("star");
+    try {
+      await onToggleStar();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteClick = async () => {
+    if (busyAction || !canDelete) return;
+    setBusyAction("delete");
+    try {
+      await onDelete();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  saveActionRef.current = () => {
+    void handleSave();
+  };
+  cancelActionRef.current = cancelEdit;
+  startEditRef.current = startEdit;
+  toggleSplitRef.current = toggleSplit;
+  openFindRef.current = openFind;
+  starActionRef.current = () => {
+    void handleStarClick();
+  };
+  refreshActionRef.current = () => {
+    void handleRefreshClick();
+  };
+  deleteActionRef.current = () => {
+    void handleDeleteClick();
+  };
+
+  useEffect(() => {
+    if (!editing) return;
+    const frame = window.requestAnimationFrame(() => textareaRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const previous = cancelSignalRef.current;
+    cancelSignalRef.current = cancelSignal;
+    if (cancelSignal !== previous && editingRef.current) {
+      cancelActionRef.current();
+    }
+  }, [cancelSignal]);
+
+  useEffect(() => {
+    if (!editing || !split) return;
+    const preview = toolbarRef.current?.parentElement?.querySelector<HTMLElement>(".preview-pane");
+    const textarea = textareaRef.current;
+    if (!preview || !textarea) return;
+    const handlePreviewScroll = () => {
+      if (syncLockRef.current) return;
+      syncLockRef.current = true;
+      const maxA = textarea.scrollHeight - textarea.clientHeight;
+      const maxB = preview.scrollHeight - preview.clientHeight;
+      if (maxA > 0 && maxB > 0) textarea.scrollTop = (preview.scrollTop / maxB) * maxA;
+      window.requestAnimationFrame(() => {
+        syncLockRef.current = false;
+      });
+    };
+    preview.addEventListener("scroll", handlePreviewScroll);
+    return () => preview.removeEventListener("scroll", handlePreviewScroll);
+  }, [editing, split]);
+
+  useEffect(() => {
+    if (!shortcutsEnabled) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing) return;
+      const modifier = event.metaKey || event.ctrlKey;
+      const key = event.key.toLowerCase();
+      const targetEditable = isEditableElement(event.target);
+
+      if (modifier && !event.altKey && !event.shiftKey && key === "s" && editingRef.current) {
+        event.preventDefault();
+        saveActionRef.current();
+        return;
+      }
+      if (event.key === "Escape" && editingRef.current) {
+        event.preventDefault();
+        cancelActionRef.current();
+        return;
+      }
+      if (modifier && !event.altKey && event.key === "\\" && editingRef.current) {
+        event.preventDefault();
+        toggleSplitRef.current();
+        return;
+      }
+      if (modifier && event.shiftKey && !event.altKey && key === "s" && (editingRef.current || !targetEditable)) {
+        event.preventDefault();
+        starActionRef.current();
+        return;
+      }
+      if (modifier && !event.altKey && key === "f" && (editingRef.current || !targetEditable)) {
+        event.preventDefault();
+        openFindRef.current();
+        return;
+      }
+      if (targetEditable) return;
+      if (modifier && !event.altKey && !event.shiftKey && key === "e" && canEdit && !editingRef.current) {
+        event.preventDefault();
+        startEditRef.current();
+        return;
+      }
+      if (modifier && !event.altKey && !event.shiftKey && key === "." && !editingRef.current) {
+        event.preventDefault();
+        setMoreOpen((open) => !open);
+        return;
+      }
+      if (modifier && !event.altKey && !event.shiftKey && key === "r" && !editingRef.current) {
+        event.preventDefault();
+        refreshActionRef.current();
+        return;
+      }
+      if (
+        modifier &&
+        !event.altKey &&
+        !event.shiftKey &&
+        (key === "delete" || key === "backspace") &&
+        !editingRef.current &&
+        canDelete
+      ) {
+        event.preventDefault();
+        deleteActionRef.current();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [shortcutsEnabled, canEdit, canDelete]);
+
+  const subtitle = editing
+    ? `Editing · ${kindInfo.label}`
+    : `${kindInfo.label}${detail.starred ? " · Starred" : ""}${!canEdit ? " · Read-only" : ""}${
+        surface === "modal" ? ` · ${updatedLabel}` : ""
+      }`;
+
+  const readBody = parsedRead.body;
+  const modelessBusy = busyAction !== null || saving;
+
+  const findBar: ReactNode = findOpen ? (
+    <div className="find-bar" role="search">
+      <input
+        ref={findInputRef}
+        value={findQuery}
+        onChange={(event) => handleFindQueryChange(event.target.value)}
+        onKeyDown={handleFindInputKeyDown}
+        placeholder="Find in document"
+        aria-label="Find in document"
+        autoComplete="off"
+      />
+      <span className="find-count" aria-live="polite">
+        {findQuery.trim() ? (findCount > 0 ? `${findIndex + 1} of ${findCount}` : "No matches") : ""}
+      </span>
+      <button type="button" title="Previous match" aria-label="Previous match" onClick={() => handleFindStep(-1)}>
+        ↑
+      </button>
+      <button type="button" title="Next match" aria-label="Next match" onClick={() => handleFindStep(1)}>
+        ↓
+      </button>
+      <button type="button" title="Close find" aria-label="Close find" onClick={closeFind}>
+        ✕
+      </button>
+    </div>
+  ) : null;
+
+  const editorToolbar: ReactNode = editing ? (
+    <div className="editor-toolbar" role="toolbar" aria-label="Markdown formatting">
+      <button className="dt-btn" type="button" title="Heading" aria-label="Heading" onClick={() => applyFormat("heading")}>
+        H2
+      </button>
+      <button className="dt-btn" type="button" title="Bold (⌘B)" aria-label="Bold" onClick={() => applyFormat("bold")}>
+        <b>B</b>
+      </button>
+      <button className="dt-btn" type="button" title="Italic (⌘I)" aria-label="Italic" onClick={() => applyFormat("italic")}>
+        <i>I</i>
+      </button>
+      <button
+        className="dt-btn"
+        type="button"
+        title="Strikethrough"
+        aria-label="Strikethrough"
+        onClick={() => applyFormat("strike")}
+      >
+        <s>S</s>
+      </button>
+      <button
+        className="dt-btn"
+        type="button"
+        title="Inline code"
+        aria-label="Inline code"
+        onClick={() => applyFormat("code")}
+      >
+        {"</>"}
+      </button>
+      <button className="dt-btn" type="button" title="Link" aria-label="Link" onClick={() => applyFormat("link")}>
+        ↗
+      </button>
+      <button className="dt-btn" type="button" title="Quote" aria-label="Quote" onClick={() => applyFormat("quote")}>
+        ”
+      </button>
+      <span className="dt-sep" />
+      <button
+        className="dt-btn"
+        type="button"
+        title="Bullet list"
+        aria-label="Bullet list"
+        onClick={() => applyFormat("bullet")}
+      >
+        •
+      </button>
+      <button
+        className="dt-btn"
+        type="button"
+        title="Numbered list"
+        aria-label="Numbered list"
+        onClick={() => applyFormat("ordered")}
+      >
+        1.
+      </button>
+      <button
+        className="dt-btn"
+        type="button"
+        title="Code block"
+        aria-label="Code block"
+        onClick={() => applyFormat("codeblock")}
+      >
+        {"{ }"}
+      </button>
+      <span className="dt-spacer" />
+      <button
+        className={`dt-btn${findOpen ? " accent" : ""}`}
+        type="button"
+        title="Find in document (⌘F)"
+        aria-label="Find in document"
+        aria-pressed={findOpen}
+        onClick={openFind}
+      >
+        <SearchIcon className="ico" />
+      </button>
+      <button className="dt-btn" type="button" title="Undo" aria-label="Undo" onClick={handleUndo}>
+        <svg
+          className="ico"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 7 4 12l5 5" />
+          <path d="M20 17a7 7 0 0 0-7-7H4" />
+        </svg>
+      </button>
+      <button className="dt-btn" type="button" title="Redo" aria-label="Redo" onClick={handleRedo}>
+        <svg
+          className="ico"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m15 7 5 5-5 5" />
+          <path d="M4 17a7 7 0 0 1 7-7h9" />
+        </svg>
+      </button>
+    </div>
+  ) : null;
+
+  const toolbar = editing ? (
+    <div
+      ref={toolbarRef}
+      className={`detail-toolbar${surface === "pane" ? " sticky" : " in-modal"}`}
+      role="toolbar"
+      aria-label="Note toolbar"
+    >
+      <span className="dt-title" title={title}>
+        {title}
+        <small>{subtitle}</small>
+      </span>
+      <div className="dt-spacer" />
+      <button
+        className={`dt-btn${detail.starred ? " is-active" : ""}`}
+        type="button"
+        title={detail.starred ? "Remove favorite (⌘⇧S)" : "Add favorite (⌘⇧S)"}
+        aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+        aria-pressed={detail.starred}
+        disabled={modelessBusy}
+        onClick={() => void handleStarClick()}
+      >
+        <StarIcon className="ico" />
+      </button>
+      <button
+        className={`dt-btn${split ? " accent" : ""}`}
+        type="button"
+        title={"Toggle split preview (⌘\\)"}
+        aria-label="Toggle split preview"
+        aria-pressed={split}
+        onClick={toggleSplit}
+      >
+        <SplitIcon className="ico" />
+      </button>
+      {surface === "pane" ? (
+        <button
+          className="dt-btn"
+          type="button"
+          title="Open in large editor (90%)"
+          aria-label="Open in large editor"
+          onClick={onExpand}
+        >
+          <ExpandIcon className="ico" />
+        </button>
+      ) : null}
+      <span className="dt-sep" />
+      <button className="dt-btn" type="button" title="Cancel (Esc)" aria-label="Cancel editing" onClick={cancelEdit}>
+        {surface === "pane" ? <XIcon className="ico" /> : <BackIcon className="ico" />}
+      </button>
+      <button
+        className="dt-btn save"
+        type="button"
+        title="Save (⌘S)"
+        aria-label="Save note"
+        disabled={saving}
+        onClick={() => void handleSave()}
+      >
+        {saving ? <span className="ui-spinner" aria-hidden="true" /> : <SaveIcon className="ico" />}
+      </button>
+      {surface === "modal" && onClose ? (
+        <button className="dt-btn" type="button" title="Close editor" aria-label="Close editor" onClick={onClose}>
+          <XIcon className="ico" />
+        </button>
+      ) : null}
+    </div>
+  ) : (
+    <div
+      ref={toolbarRef}
+      className={`detail-toolbar${surface === "pane" ? " sticky" : " in-modal"}`}
+      role="toolbar"
+      aria-label="Note toolbar"
+    >
+      <span className="dt-title" title={title}>
+        {title}
+        <small>{subtitle}</small>
+      </span>
+      <div className="dt-spacer" />
+      {surface === "pane" ? (
+        <button
+          className="dt-btn"
+          type="button"
+          title="Open in large editor (90%)"
+          aria-label="Open in large editor"
+          onClick={onExpand}
+        >
+          <ExpandIcon className="ico" />
+        </button>
+      ) : null}
+      <button
+        className={`dt-btn${findOpen ? " accent" : ""}`}
+        type="button"
+        title="Find in document (⌘F)"
+        aria-label="Find in document"
+        aria-pressed={findOpen}
+        onClick={openFind}
+      >
+        <SearchIcon className="ico" />
+      </button>
+      <button
+        className={`dt-btn${busyAction === "refresh" ? " is-spinning" : ""}`}
+        type="button"
+        title="Refresh (⌘R)"
+        aria-label="Refresh note"
+        disabled={modelessBusy}
+        onClick={() => void handleRefreshClick()}
+      >
+        <RefreshIcon className="ico" />
+      </button>
+      <button
+        className={`dt-btn${detail.starred ? " is-active" : ""}`}
+        type="button"
+        title={detail.starred ? "Remove favorite (⌘⇧S)" : "Add favorite (⌘⇧S)"}
+        aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+        aria-pressed={detail.starred}
+        disabled={modelessBusy}
+        onClick={() => void handleStarClick()}
+      >
+        <StarIcon className="ico" />
+      </button>
+      {canEdit ? (
+        <button className="dt-btn" type="button" title="Edit (⌘E)" aria-label="Edit note" onClick={startEdit}>
+          <EditIcon className="ico" />
+        </button>
+      ) : null}
+      <button
+        className="dt-btn"
+        type="button"
+        title="Copy path"
+        aria-label="Copy path"
+        onClick={() => onCopyPath("path")}
+      >
+        <CopyIcon className="ico" />
+      </button>
+      {canDelete ? (
+        <button
+          className="dt-btn danger"
+          type="button"
+          title="Delete (⌘Delete)"
+          aria-label="Delete note"
+          disabled={modelessBusy}
+          onClick={() => void handleDeleteClick()}
+        >
+          <TrashIcon className="ico" />
+        </button>
+      ) : null}
+      <span className="dt-sep" />
+      <div className="dt-menu-anchor" ref={menuAnchorRef}>
+        <button
+          className="dt-btn"
+          type="button"
+          title="More actions (⌘.)"
+          aria-label="More actions"
+          aria-haspopup="menu"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <MoreIcon className="ico" />
+        </button>
+        {moreOpen ? (
+          <div className="more-menu" role="menu" aria-label="More actions" ref={menuRef}>
+            <button
+              className="more-item"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false);
+                onReveal();
+              }}
+            >
+              <FolderIcon className="ico" aria-hidden="true" />
+              {revealLabel}
+            </button>
+            <button
+              className="more-item"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false);
+                onCopyPath("full");
+              }}
+            >
+              <CopyIcon className="ico" aria-hidden="true" />
+              Copy full path on this device
+            </button>
+            <button
+              className="more-item"
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false);
+                onExportPdf();
+              }}
+            >
+              <ExportIcon className="ico" aria-hidden="true" />
+              Export PDF
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {surface === "modal" && onClose ? (
+        <button className="dt-btn" type="button" title="Close (Esc)" aria-label="Close note editor" onClick={onClose}>
+          <XIcon className="ico" />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const textareaProps = {
+    ref: textareaRef,
+    className: "edit-area",
+    value: draft,
+    onChange: (event: ChangeEvent<HTMLTextAreaElement>) => handleDraftChange(event.target.value),
+    onKeyDown: handleEditorKeyDown,
+    spellCheck: false,
+    "aria-label": "Note content",
+  };
+
+  return (
+    <>
+      {toolbar}
+      {editorToolbar}
+      {editing && saveError ? (
+        <div className="note-error note-save-error" role="alert">
+          <span>Save failed · {saveError}</span>
+          <button type="button" onClick={() => setSaveError(null)}>
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+      {!editing && readError ? (
+        <div className="note-error note-read-error" role="alert">
+          <span>Couldn't refresh this note · {readError}</span>
+          <button type="button" onClick={() => void handleRefreshClick()}>
+            Retry
+          </button>
+        </div>
+      ) : null}
+      {!editing && !detail.exists ? (
+        <div className="note-error note-warning" role="status">
+          <span>This file is missing on disk. It may have been moved or deleted.</span>
+        </div>
+      ) : null}
+      {editing ? (
+        <div className="detail-chips detail-edit-chips">
+          <span className={`chip ${kindInfo.chipClass}`}>{kindInfo.label}</span>
+          <span className="chip chip-muted">Editing</span>
+          <span className="detail-edit-path" title={detail.path}>
+            {detail.path}
+          </span>
+        </div>
+      ) : surface === "pane" ? (
+        <DetailHeader
+          detail={detail}
+          canEdit={canEdit}
+          kindInfo={kindInfo}
+          updatedLabel={updatedLabel}
+          frontmatter={parsedRead.entries}
+        />
+      ) : null}
+      {findBar}
+      {editing ? (
+        split ? (
+          <div className="split-view">
+            <textarea {...textareaProps} onScroll={handleEditorScroll} />
+            <Markdown content={previewBody.trim() ? previewBody : "Nothing to preview yet."} className="preview-pane" />
+          </div>
+        ) : (
+          <textarea {...textareaProps} />
+        )
+      ) : readBody.trim() ? (
+        <Markdown content={readBody} className={surface === "modal" ? "modal-transcript" : "detail-body"} />
+      ) : (
+        <div className={`${surface === "modal" ? "modal-transcript" : "detail-body"} detail-empty`}>
+          This note is empty.{canEdit ? " Click Edit to add content." : ""}
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function NotesPage() {
+  const {
+    items,
+    total,
+    hasMore,
+    kind,
+    query,
+    sort,
+    starredOnly,
+    unreadOnly,
+    status: notesStatus,
+    loading: notesLoading,
+    loadingMore,
+    error: notesError,
+    loadNotes,
+    loadMore: loadMoreNotes,
+    refresh: refreshNotes,
+    createNote,
+    undoDelete,
+  } = useNotes();
+  const {
+    detail,
+    status: detailStatus,
+    loading: detailLoading,
+    error: detailError,
+    canEdit,
+    canDelete,
+    openContent,
+    refreshContent,
+    saveContentDetail,
+    setContentFavorite,
+    deleteCurrentContent,
+  } = useContentDetail();
+  const { showToast } = useToast();
+  const { meta: overviewMeta } = useOverview();
+  const platformFlags = usePlatformFlags();
+
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [listCollapsed, setListCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LIST_COLLAPSED_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const resizable = useResizablePanel("note-list", 360, 260, 520);
+
+  const [composerTitle, setComposerTitle] = useState("");
+  const [composerContent, setComposerContent] = useState("");
+  const [creating, setCreating] = useState(false);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const composerTitleRef = useRef<HTMLInputElement>(null);
+  const composerContentRef = useRef<HTMLTextAreaElement>(null);
+
+  const [inlineEditing, setInlineEditing] = useState(false);
+  const [inlineDraft, setInlineDraft] = useState("");
+  const [inlineSplit, setInlineSplit] = useState(false);
+  const [inlineResetKey, setInlineResetKey] = useState(0);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalInitialEditing, setModalInitialEditing] = useState(false);
+  const [modalInitialDraft, setModalInitialDraft] = useState("");
+  const [modalInitialSplit, setModalInitialSplit] = useState(false);
+  const [modalCancelSignal, setModalCancelSignal] = useState(0);
+  const [modalSessionKey, setModalSessionKey] = useState(0);
+  const modalEditingRef = useRef(false);
+
+  useEffect(() => {
+    void loadNotes();
+  }, [loadNotes]);
+
+  useEffect(() => {
+    setInlineEditing(false);
+    setInlineDraft("");
+    setInlineSplit(false);
+  }, [detail?.path]);
+
+  const activeDetail =
+    detail && selectedPath && (detail.path === selectedPath || detail.path === selectedPath.trim()) ? detail : null;
+
+  const filtersActive = kind !== "all" || starredOnly || unreadOnly || Boolean(query.trim());
+  const initialLoading = (notesStatus === "idle" || notesLoading) && items.length === 0;
+  const filterKey = `${kind}\u0001${query}\u0001${sort}\u0001${starredOnly}\u0001${unreadOnly}`;
+  const filterKeyRef = useRef(filterKey);
+  const pendingCreatedPathRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (notesStatus !== "ready") return;
+    if (creating || inlineEditing || modalOpen) return;
+    const filterChanged = filterKeyRef.current !== filterKey;
+    filterKeyRef.current = filterKey;
+    if (items.length === 0) return;
+    if (selectedPath && items.some((item) => item.path === selectedPath)) {
+      pendingCreatedPathRef.current = null;
+      return;
+    }
+    if (pendingCreatedPathRef.current && selectedPath === pendingCreatedPathRef.current) return;
+    if (!filterChanged && selectedPath) return;
+    const next = items[0];
+    setSelectedPath(next.path);
+    void openContent(next.path);
+  }, [notesStatus, items, selectedPath, creating, inlineEditing, modalOpen, openContent, filterKey]);
+
+  const { sentinelRef, loadMore: triggerLoadMore } = useAutoLoadMore({
+    hasMore,
+    loading: notesLoading,
+    loadingMore,
+    onLoadMore: loadMoreNotes,
+  });
+
+  const setCollapsed = (value: boolean) => {
+    setListCollapsed(value);
+    try {
+      localStorage.setItem(LIST_COLLAPSED_KEY, String(value));
+    } catch {
+      /* ignore storage failures */
+    }
+  };
+
+  const handleSelectItem = useCallback(
+    (key: string, item: ContentItem) => {
+      if (inlineEditing) {
+        if (key !== selectedPath) showToast("Save or cancel the current edit first", { tone: "error" });
+        return;
+      }
+      pendingCreatedPathRef.current = null;
+      if (selectedPath === item.path && detail && detail.path === item.path && detailStatus !== "error") return;
+      setSelectedPath(item.path);
+      void openContent(item.path);
+    },
+    [detail, detailStatus, inlineEditing, openContent, selectedPath, showToast],
+  );
+
+  const { navPrev, navNext } = useListNavigation<ContentItem>({
+    items,
+    selectedKey: selectedPath,
+    getKey: (item) => item.path,
+    openItem: (key, item) => handleSelectItem(key, item),
+    hasMore,
+    loadingMore,
+    loadMore: () => {
+      loadMoreNotes();
+    },
+  });
+
+  useListKeyboardNavigation({
+    active: !modalOpen,
+    disabled: notesLoading || inlineEditing || creating,
+    navPrev,
+    navNext,
+  });
+
+  const handleFilterChange = (patch: Partial<NotesFilter>) => {
+    if (inlineEditing) {
+      showToast("Save or cancel the current edit first", { tone: "error" });
+      return;
+    }
+    pendingCreatedPathRef.current = null;
+    void loadNotes(patch);
+  };
+
+  const resetFilters = () => {
+    if (inlineEditing) {
+      showToast("Save or cancel the current edit first", { tone: "error" });
+      return;
+    }
+    pendingCreatedPathRef.current = null;
+    void loadNotes({ kind: "all", query: "", starredOnly: false, unreadOnly: false });
+  };
+
+  const handleListRefresh = async () => {
+    await refreshNotes();
+    showToast("Notes refreshed");
+  };
+
+  const focusComposer = () => {
+    if (listCollapsed) setCollapsed(false);
+    window.setTimeout(() => {
+      composerRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      composerContentRef.current?.focus();
+    }, 0);
+  };
+
+  const handleComposerSubmit = async () => {
+    if (creating) return;
+    if (inlineEditing) {
+      showToast("Save or cancel the current edit first", { tone: "error" });
+      return;
+    }
+    const rawContent = composerContent;
+    if (!rawContent.trim()) {
+      showToast("Write something before saving the note", { tone: "error" });
+      composerContentRef.current?.focus();
+      return;
+    }
+    setCreating(true);
+    try {
+      const result = await createNote({
+        title: composerTitle.trim() || undefined,
+        content: rawContent,
+        kind: "scratch",
+      });
+      setComposerTitle("");
+      setComposerContent("");
+      const needsReset = (kind !== "all" && kind !== "scratch") || starredOnly || unreadOnly || Boolean(query.trim());
+      if (needsReset) {
+        await loadNotes({ kind: "all", query: "", starredOnly: false, unreadOnly: false });
+      }
+      pendingCreatedPathRef.current = result.path;
+      setSelectedPath(result.path);
+      void openContent(result.path);
+      showToast(result.committed ? "Quick note saved · committed to Git" : "Quick note saved", { tone: "success" });
+    } catch (cause) {
+      showToast(`Couldn't save note · ${errorMessage(cause)}`, { tone: "error" });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleToggleStar = async () => {
+    if (!detail) return;
+    const next = !detail.starred;
+    try {
+      await setContentFavorite(next);
+      showToast(next ? "Added to favorites" : "Removed from favorites");
+    } catch (cause) {
+      showToast(`Couldn't update favorite · ${errorMessage(cause)}`, { tone: "error" });
+    }
+  };
+
+  const handleRefreshNote = async () => {
+    await Promise.all([refreshNotes(), detail ? refreshContent() : Promise.resolve()]);
+    showToast("Refreshed from disk");
+  };
+
+  const handleSaveNote = async (contentText: string): Promise<SaveOutcome> => {
+    try {
+      const result = await saveContentDetail(contentText);
+      showToast(result.committed ? "Note saved · committed to Git" : "Note saved", { tone: "success" });
+      return { ok: true };
+    } catch (cause) {
+      const message = errorMessage(cause);
+      showToast(`Save failed · ${message}`, { tone: "error" });
+      return { ok: false, message };
+    }
+  };
+
+  const handleSaveFromModal = async (contentText: string): Promise<SaveOutcome> => {
+    const outcome = await handleSaveNote(contentText);
+    if (outcome.ok) {
+      setInlineEditing(false);
+      setInlineDraft("");
+      setInlineSplit(false);
+      setInlineResetKey((key) => key + 1);
+    }
+    return outcome;
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    modalEditingRef.current = false;
+  };
+
+  const handleDeleteNote = async (fromModal: boolean) => {
+    if (!detail || !canDelete) return;
+    try {
+      const result = await deleteCurrentContent();
+      pendingCreatedPathRef.current = null;
+      setSelectedPath(null);
+      if (fromModal) closeModal();
+      if (result.canUndo) {
+        showToast("Note moved to Recently Deleted", {
+          duration: 6000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              try {
+                const undone = await undoDelete();
+                const restored = undone.restoredPaths[0];
+                if (restored) {
+                  setSelectedPath(restored);
+                  void openContent(restored);
+                }
+                showToast("Note restored", { tone: "success" });
+              } catch (cause) {
+                showToast(`Couldn't restore note · ${errorMessage(cause)}`, { tone: "error" });
+              }
+            },
+          },
+        });
+      } else {
+        showToast(result.message || "Note deleted");
+      }
+    } catch (cause) {
+      showToast(`Couldn't delete note · ${errorMessage(cause)}`, { tone: "error" });
+    }
+  };
+
+  const handleModalRequestClose = () => {
+    if (modalEditingRef.current) {
+      setModalCancelSignal((value) => value + 1);
+      return;
+    }
+    closeModal();
+  };
+
+  const openExpand = () => {
+    if (!detail) return;
+    const editing = inlineEditing && canEdit;
+    setModalInitialEditing(editing);
+    setModalInitialDraft(editing ? inlineDraft : detail.content);
+    setModalInitialSplit(editing ? inlineSplit : false);
+    modalEditingRef.current = editing;
+    setModalCancelSignal(0);
+    setModalSessionKey((key) => key + 1);
+    setModalOpen(true);
+  };
+
+  const handleCopyPath = async (mode: "path" | "full") => {
+    if (!detail) return;
+    const syncDir = overviewMeta?.syncDir?.trim() || "";
+    const target = mode === "full" && syncDir ? joinPath(syncDir, detail.path) : detail.path;
+    const ok = await copyText(target);
+    if (!ok) {
+      showToast("Couldn't copy path to clipboard", { tone: "error" });
+      return;
+    }
+    if (mode === "full") {
+      showToast(syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`);
+    } else {
+      showToast(`Path copied · ${detail.path}`);
+    }
+  };
+
+  const revealLabel =
+    platformFlags.os === "macos"
+      ? "Reveal in Finder"
+      : platformFlags.os === "windows"
+        ? "Reveal in Explorer"
+        : "Reveal in File Manager";
+
+  const handleReveal = () => {
+    if (!detail) return;
+    showToast(`${revealLabel} isn't available in this build · ${detail.path}`);
+  };
+
+  const handleExportPdf = () => {
+    showToast("Export PDF isn't available in this build · use your system print dialog");
+  };
+
+  const handleComposerKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void handleComposerSubmit();
+    }
+  };
+
+  const handleComposerTitleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      composerContentRef.current?.focus();
+    }
+  };
+
+  const layoutStyle = { "--note-list-w": `${resizable.width}px` } as CSSProperties;
+
+  const renderListEmpty = () => {
+    if (initialLoading) {
+      return (
+        <div className="note-list-state">
+          <span className="ui-spinner" aria-hidden="true" />
+          <span>Loading notes…</span>
+        </div>
+      );
+    }
+    if (notesError && items.length === 0) {
+      return (
+        <EmptyState
+          compact
+          icon={<NoteIcon className="ico" />}
+          title="Couldn't load notes"
+          description={notesError}
+          action={
+            <Button variant="soft" size="sm" onClick={() => void refreshNotes()}>
+              Try again
+            </Button>
+          }
+        />
+      );
+    }
+    if (items.length === 0) {
+      if (filtersActive) {
+        return (
+          <EmptyState
+            compact
+            icon={<NoteIcon className="ico" />}
+            title="No notes match"
+            description="Try another kind filter or clear the Starred / Unread filters to see all notes."
+            action={
+              <Button variant="soft" size="sm" onClick={resetFilters}>
+                Show all notes
+              </Button>
+            }
+          />
+        );
+      }
+      return (
+        <EmptyState
+          compact
+          icon={<NoteIcon className="ico" />}
+          title="No notes yet"
+          description="Use the quick composer above or New Note to create your first note."
+          action={
+            <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
+              New Note
+            </Button>
+          }
+        />
+      );
+    }
+    return null;
+  };
+
+  const renderDetailPane = (): ReactNode => {
+    if (initialLoading) {
+      return (
+        <div className="note-detail-state">
+          <span className="ui-spinner" aria-hidden="true" />
+          <span>Loading notes…</span>
+        </div>
+      );
+    }
+    if (notesError && items.length === 0) {
+      return (
+        <EmptyState
+          icon={<NoteIcon className="ico" />}
+          title="Couldn't load notes"
+          description={notesError}
+          action={
+            <Button variant="soft" size="sm" onClick={() => void refreshNotes()}>
+              Try again
+            </Button>
+          }
+        />
+      );
+    }
+    if (items.length === 0) {
+      if (filtersActive) {
+        return (
+          <EmptyState
+            icon={<NoteIcon className="ico" />}
+            title="No notes match this filter"
+            description="Nothing here matches the current kind, Starred or Unread filter. Clear the filters to browse all notes."
+            action={
+              <Button variant="soft" size="sm" onClick={resetFilters}>
+                Show all notes
+              </Button>
+            }
+          />
+        );
+      }
+      return (
+        <EmptyState
+          icon={<NoteIcon className="ico" />}
+          title="No notes yet"
+          description="Create your first note with the quick composer or New Note."
+          action={
+            <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
+              New Note
+            </Button>
+          }
+        />
+      );
+    }
+    if (!selectedPath) {
+      return (
+        <EmptyState
+          icon={<NoteIcon className="ico" />}
+          title="Select a note"
+          description="Choose a note from the list to read it here, or start a new one."
+          action={
+            <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
+              New Note
+            </Button>
+          }
+        />
+      );
+    }
+    if (activeDetail) {
+      return (
+        <NoteSurface
+          key={`pane:${activeDetail.path}:${inlineResetKey}`}
+          surface="pane"
+          detail={activeDetail}
+          canEdit={canEdit}
+          canDelete={canDelete}
+          shortcutsEnabled={!modalOpen}
+          revealLabel={revealLabel}
+          readError={detailStatus === "error" ? detailError : null}
+          onEditingChange={setInlineEditing}
+          onDraftChange={setInlineDraft}
+          onSplitChange={setInlineSplit}
+          onRefresh={handleRefreshNote}
+          onToggleStar={handleToggleStar}
+          onDelete={() => handleDeleteNote(false)}
+          onSave={handleSaveNote}
+          onCopyPath={(mode) => void handleCopyPath(mode)}
+          onReveal={handleReveal}
+          onExportPdf={handleExportPdf}
+          onExpand={openExpand}
+        />
+      );
+    }
+    if (detailStatus === "error" && detailError) {
+      return (
+        <EmptyState
+          icon={<NoteIcon className="ico" />}
+          title="Couldn't open this note"
+          description={detailError}
+          action={
+            <Button variant="soft" size="sm" onClick={() => void openContent(selectedPath)}>
+              Try again
+            </Button>
+          }
+        />
+      );
+    }
+    if (detailLoading || selectedPath) {
+      return (
+        <div className="note-detail-state">
+          <span className="ui-spinner" aria-hidden="true" />
+          <span>Opening note…</span>
+        </div>
+      );
+    }
+    return (
+      <EmptyState
+        icon={<NoteIcon className="ico" />}
+        title="Select a note"
+        description="Choose a note from the list to read it here, or start a new one."
+        action={
+          <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
+            New Note
+          </Button>
+        }
+      />
+    );
+  };
+
+  const listEmpty = items.length === 0 ? renderListEmpty() : null;
+
+  return (
+    <section className="page active notes-page">
+      <div className="page-head">
+        <div>
+          <h1>Notes</h1>
+          <div className="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
+        </div>
+        <div className="page-head-actions">
+          <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
+            New Note
+          </Button>
+        </div>
+      </div>
+
+      <div className="notes-toolbar" role="region" aria-label="Note filters">
+        {KIND_FILTERS.map((filter) => (
+          <button
+            key={filter.value}
+            className={`filter-pill${kind === filter.value ? " active" : ""}`}
+            type="button"
+            aria-pressed={kind === filter.value}
+            onClick={() => handleFilterChange({ kind: filter.value })}
+          >
+            {filter.label}
+          </button>
+        ))}
+        <button
+          className={`filter-pill${starredOnly ? " active" : ""}`}
+          type="button"
+          aria-pressed={starredOnly}
+          onClick={() => handleFilterChange({ starredOnly: !starredOnly })}
+        >
+          ★ Starred
+        </button>
+        <button
+          className={`filter-pill${unreadOnly ? " active" : ""}`}
+          type="button"
+          aria-pressed={unreadOnly}
+          onClick={() => handleFilterChange({ unreadOnly: !unreadOnly })}
+        >
+          ● Unread
+        </button>
+        <span className="filter-spacer" />
+        <span className="toolbar-meta">
+          {initialLoading ? "Loading…" : `${total} total`}
+        </span>
+        <span className="toolbar-sort-wrap">
+          <select
+            className="toolbar-sort"
+            aria-label="Sort notes"
+            value={sort}
+            onChange={(event) => handleFilterChange({ sort: event.target.value as ContentSort })}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon className="ico toolbar-sort-chev" aria-hidden="true" />
+        </span>
+        <button
+          className={`toolbar-sort${notesLoading ? " is-spinning" : ""}`}
+          type="button"
+          title="Refresh notes"
+          aria-label="Refresh notes"
+          disabled={notesLoading}
+          onClick={() => void handleListRefresh()}
+        >
+          <RefreshIcon className="ico" aria-hidden="true" />
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      <div
+        className={`notes-layout${listCollapsed ? " list-collapsed" : ""}`}
+        style={layoutStyle}
+      >
+        <div
+          className={`note-list${notesLoading && items.length > 0 ? " is-loading" : ""}`}
+          aria-busy={notesLoading || notesStatus === "idle"}
+        >
+          <div className="note-list-top">
+            <span>Notes</span>
+            <button
+              type="button"
+              title="Collapse list"
+              aria-label="Collapse note list"
+              onClick={() => setCollapsed(true)}
+            >
+              <ChevronLeftIcon className="ico" />
+            </button>
+          </div>
+
+          <div className="note-composer" ref={composerRef}>
+            <input
+              ref={composerTitleRef}
+              value={composerTitle}
+              onChange={(event) => setComposerTitle(event.target.value)}
+              onKeyDown={handleComposerTitleKeyDown}
+              placeholder="Optional title"
+              aria-label="Note title (optional)"
+              disabled={creating}
+              autoComplete="off"
+            />
+            <textarea
+              ref={composerContentRef}
+              value={composerContent}
+              onChange={(event) => setComposerContent(event.target.value)}
+              onKeyDown={handleComposerKeyDown}
+              placeholder="Write a quick note…"
+              aria-label="Quick note content"
+              rows={2}
+              disabled={creating}
+              spellCheck={false}
+            />
+            <div className="note-composer-foot">
+              <small>Enter saves · Shift+Enter newline</small>
+              <Button
+                variant="primary"
+                size="sm"
+                className="note-composer-save"
+                loading={creating}
+                title="Save note (Enter)"
+                aria-label="Save note"
+                onClick={() => void handleComposerSubmit()}
+              >
+                Save
+              </Button>
+            </div>
+          </div>
+
+          {listEmpty}
+
+          {items.length > 0 ? (
+            <>
+              {notesError ? (
+                <div className="notes-inline-error" role="alert">
+                  <span>{notesError}</span>
+                  <button type="button" onClick={() => void refreshNotes()}>
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+              {items.map((item) => {
+                const meta = kindMeta(item.kind);
+                const active = selectedPath === item.path;
+                const readOnly = item.kind === "plan";
+                const updated = formatUpdated(item.modifiedTs, item.date);
+                return (
+                  <button
+                    key={item.path}
+                    type="button"
+                    className={`note-row${active ? " active" : ""}`}
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => handleSelectItem(item.path, item)}
+                  >
+                    <div className="note-row-main">
+                      <div className="note-row-head">
+                        {item.unread ? (
+                          <span className="unread-dot" title="Unread" aria-label="Unread" role="img" />
+                        ) : null}
+                        <div className="note-row-title">{item.title?.trim() || "Untitled Note"}</div>
+                      </div>
+                      {item.preview?.trim() ? <div className="note-row-excerpt">{item.preview}</div> : null}
+                      <div className="note-row-meta">
+                        <span className={`chip ${meta.chipClass}`}>{meta.label}</span>
+                        <span>{updated}</span>
+                        {readOnly ? <span className="chip chip-muted">Read-only</span> : null}
+                      </div>
+                    </div>
+                    {item.starred ? (
+                      <span className="note-row-star" title="Starred" aria-label="Starred" role="img">
+                        ★
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+              {hasMore ? (
+                <div className="list-pagination">
+                  <span>
+                    Showing {items.length} of {total}
+                  </span>
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    loading={loadingMore}
+                    leadingIcon={loadingMore ? undefined : <ChevronDownIcon className="ico" />}
+                    onClick={() => triggerLoadMore()}
+                  >
+                    {loadingMore ? "Loading…" : `Load more (${Math.max(total - items.length, 0)})`}
+                  </Button>
+                </div>
+              ) : (
+                <div className="list-pagination done">
+                  <span>
+                    Showing {items.length} of {total} · All notes loaded
+                  </span>
+                </div>
+              )}
+              <div ref={sentinelRef} className="note-load-sentinel" aria-hidden="true" />
+            </>
+          ) : null}
+        </div>
+
+        <div className="pane-collapsed-rail">
+          <button
+            type="button"
+            title="Expand list"
+            aria-label="Expand note list"
+            onClick={() => setCollapsed(false)}
+          >
+            <ChevronRightIcon className="ico" />
+          </button>
+        </div>
+
+        <div
+          className={`pane-resizer${resizable.dragging ? " dragging" : ""}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize list pane"
+          aria-valuemin={resizable.min}
+          aria-valuemax={resizable.max}
+          aria-valuenow={Math.round(resizable.width)}
+          tabIndex={0}
+          title="Drag to resize · ←/→ 16px · Shift 64px · Home/End · Double-click reset"
+          onPointerDown={resizable.onPointerDown}
+          onKeyDown={resizable.onKeyDown}
+          onDoubleClick={resizable.onDoubleClick}
+        />
+
+        <div className="note-detail">{renderDetailPane()}</div>
+      </div>
+
+      <div className="notes-layout-hint">
+        <span>Click/drag the divider to resize · ←/→ 16px · Shift+←/→ 64px · Home/End · Double-click resets</span>
+        <span>Collapse the list with the button in the list header</span>
+      </div>
+
+      {modalOpen && activeDetail ? (
+        <ContentModal
+          open={modalOpen}
+          title={activeDetail.title?.trim() || "Untitled Note"}
+          detail
+          hideHead
+          onClose={handleModalRequestClose}
+        >
+          <NoteSurface
+            key={`modal:${activeDetail.path}:${modalSessionKey}`}
+            surface="modal"
+            detail={activeDetail}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            initialEditing={modalInitialEditing}
+            initialDraft={modalInitialDraft}
+            initialSplit={modalInitialSplit}
+            shortcutsEnabled
+            cancelSignal={modalCancelSignal}
+            revealLabel={revealLabel}
+            readError={detailStatus === "error" ? detailError : null}
+            onEditingChange={(value) => {
+              modalEditingRef.current = value;
+            }}
+            onRefresh={handleRefreshNote}
+            onToggleStar={handleToggleStar}
+            onDelete={() => handleDeleteNote(true)}
+            onSave={handleSaveFromModal}
+            onCopyPath={(mode) => void handleCopyPath(mode)}
+            onReveal={handleReveal}
+            onExportPdf={handleExportPdf}
+            onClose={closeModal}
+          />
+        </ContentModal>
+      ) : null}
+    </section>
+  );
+}

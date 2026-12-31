@@ -1,0 +1,263 @@
+.fav-toolbar-search {
+  width: 236px;
+}
+
+.fav-toolbar-search .ui-input-wrap {
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.fav-toolbar-search .ui-input-wrap:focus-within {
+  border-color: var(--forest);
+  box-shadow: var(--focus-ring);
+}
+
+.fav-toolbar-search .ui-input {
+  font-size: 11.5px;
+}
+
+.fav-search-clear {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.fav-search-clear:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.fav-search-clear .ico {
+  width: 12px;
+  height: 12px;
+}
+
+.fav-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fav-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.fav-error-banner .link-btn {
+  margin-left: auto;
+  color: var(--red);
+}
+
+.empty-state.fav-list-state {
+  flex-direction: row;
+  gap: 10px;
+  min-height: 220px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fav-card {
+  outline: none;
+}
+
+.fav-card:focus-visible {
+  outline: 2px solid rgba(231, 111, 81, 0.7);
+  outline-offset: 0;
+}
+
+.fav-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.fav-star-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  flex: 0 0 auto;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fav-star-btn:hover:not(:disabled) {
+  background: var(--gold-tint);
+}
+
+.fav-star-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.fav-star {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.fav-missing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  flex-wrap: wrap;
+}
+
+.fav-missing-row .fav-missing {
+  margin-top: 0;
+}
+
+.fav-unfavorite-btn {
+  font-size: 10.5px;
+  font-weight: 750;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.fav-unfavorite-btn:hover:not(:disabled) {
+  background: var(--cream);
+  text-decoration: underline;
+}
+
+.fav-unfavorite-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.detail-meta.fav-detail-meta {
+  margin: -4px 0 14px;
+  padding: 0 4px;
+}
+
+.fav-detail-meta code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+
+.fav-modal-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex: 1;
+  min-height: 180px;
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow: auto;
+}
+
+.fav-modal-state strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fav-modal-state p {
+  max-width: 520px;
+}
+
+.fav-modal-state p code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--forest);
+}
+
+.fav-modal-state-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--sage);
+  color: var(--forest);
+  margin-bottom: 2px;
+}
+
+.fav-modal-state-icon .ico {
+  width: 19px;
+  height: 19px;
+}
+
+.fav-modal-path {
+  display: block;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cream);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  word-break: break-all;
+  white-space: normal;
+  max-height: 84px;
+  overflow: auto;
+}
+
+.fav-modal-state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.fav-save-error {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.fav-binary-image {
+  max-height: 260px;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+
+.confirm-msg code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--forest);
+  word-break: break-all;
+}

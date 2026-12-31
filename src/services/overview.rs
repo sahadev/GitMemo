@@ -463,7 +463,7 @@ fn version_is_newer(candidate: &str, baseline: &str) -> bool {
     false
 }
 
-fn cli_info() -> CliInfo {
+pub fn cli_info() -> CliInfo {
     let minimum = MIN_COMPATIBLE_CLI_VERSION.to_string();
     let Some((_path, version)) = find_gitmemo_cli() else {
         return CliInfo {

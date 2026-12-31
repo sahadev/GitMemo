@@ -1,0 +1,445 @@
+/* Conversations page additions on top of prototype.css. Scoped under .conv-page / .conv-* where possible. */
+
+.conv-page .conv-toolbar .filter-pill,
+.conv-page .conv-toolbar .toolbar-btn,
+.conv-page .conv-toolbar .toolbar-sort {
+  height: 31px;
+  padding-top: 0;
+  padding-bottom: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.conv-toolbar .filter-pill:disabled,
+.conv-toolbar .toolbar-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.conv-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral);
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.conv-search {
+  width: 196px;
+  flex: 0 0 auto;
+}
+
+.conv-search .ui-input-wrap {
+  height: 31px;
+  border-radius: 99px;
+  background: var(--paper);
+  border-color: var(--line);
+  padding: 0 10px;
+  gap: 6px;
+}
+
+.conv-search .ui-input-wrap:focus-within {
+  border-color: var(--forest);
+  box-shadow: var(--focus-ring);
+}
+
+.conv-search .ui-input {
+  font-size: 11.5px;
+  line-height: 1;
+}
+
+.conv-search .ui-input-affix .ico {
+  width: 13px;
+  height: 13px;
+}
+
+.conv-input-clear {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.conv-input-clear:hover {
+  background: var(--cream);
+  color: var(--forest);
+}
+
+.conv-input-clear .ico {
+  width: 10px;
+  height: 10px;
+}
+
+.toolbar-sort[aria-expanded="true"] {
+  border-color: var(--forest);
+  color: var(--ink);
+}
+
+.conv-sort-menu {
+  min-width: 196px;
+}
+
+.conv-sort-check {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+  color: var(--forest);
+}
+
+.conv-spin {
+  animation: conv-spin 0.9s linear infinite;
+}
+
+@keyframes conv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.conv-list {
+  min-height: 320px;
+}
+
+.conv-row {
+  align-items: flex-start;
+}
+
+.conv-row .note-row-meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.conv-row-badges {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.conv-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 160px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(18, 60, 58, 0.06);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-badge-mono {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.conv-badge-missing {
+  background: var(--coral-tint);
+  color: var(--coral-deep);
+}
+
+.conv-chip.conv-chip-claude {
+  background: var(--sage);
+  color: var(--forest);
+}
+
+.conv-chip.conv-chip-codex {
+  background: #dce9e4;
+  color: var(--forest);
+}
+
+.conv-chip.conv-chip-other {
+  background: rgba(18, 60, 58, 0.07);
+  color: var(--muted);
+}
+
+.conv-row .note-row-star .ico {
+  width: 14px;
+  height: 14px;
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.conv-loading-state {
+  padding: 4px 4px 8px;
+}
+
+.conv-loading-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.conv-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+
+.conv-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 11px 14px;
+  border-radius: 14px;
+}
+
+.conv-skeleton-line {
+  height: 9px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(18, 60, 58, 0.06), rgba(18, 60, 58, 0.13), rgba(18, 60, 58, 0.06));
+  background-size: 200% 100%;
+  animation: conv-shimmer 1.4s ease-in-out infinite;
+}
+
+.conv-skeleton-line.title {
+  height: 12px;
+  width: 72%;
+}
+
+.conv-skeleton-line.excerpt {
+  width: 94%;
+}
+
+.conv-skeleton-line.meta {
+  height: 8px;
+  width: 48%;
+}
+
+@keyframes conv-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.conv-sentinel {
+  height: 1px;
+}
+
+.conv-empty-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.conv-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 4px 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--coral-tint);
+  color: var(--coral-deep);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.conv-inline-error button {
+  margin-left: auto;
+  text-decoration: underline;
+  font-weight: 800;
+}
+
+.conv-list .list-pagination {
+  margin-top: 4px;
+}
+
+.conv-list .list-pagination .ui-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+
+.conv-list .list-pagination.done {
+  justify-content: center;
+  text-align: center;
+}
+
+.conv-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.conv-detail > .ui-empty {
+  flex: 1;
+  min-height: 520px;
+}
+
+.conv-detail > .ui-empty .ui-empty__icon .ui-spinner {
+  width: 20px;
+  height: 20px;
+}
+
+.conv-title-copy {
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.conv-title-copy:hover {
+  color: var(--coral-deep);
+}
+
+.conv-detail-scroll {
+  min-height: 0;
+}
+
+.conv-detail > .conv-detail-scroll {
+  flex: 1;
+}
+
+.modal-body > .conv-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.conv-detail-title {
+  margin-top: 14px;
+  word-break: break-word;
+}
+
+.conv-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.conv-meta-grid > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.conv-meta-grid span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.conv-meta-grid strong {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-meta-grid .conv-meta-wide {
+  grid-column: 1 / -1;
+}
+
+.conv-meta-grid code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-detail-scroll > .modal-transcript {
+  min-height: 120px;
+}
+
+.conv-empty-body {
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  background: var(--paper);
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+}
+
+.conv-detail-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--coral-tint);
+  color: var(--coral-deep);
+  font-size: 11.5px;
+  line-height: 1.5;
+  font-weight: 650;
+}
+
+.conv-detail-error button {
+  margin-left: auto;
+  text-decoration: underline;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.conv-save-error {
+  flex: 0 0 auto;
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 11.5px;
+  line-height: 1.55;
+  font-weight: 650;
+}
+
+.conv-save-error strong {
+  font-weight: 800;
+}
+
+.conv-detail .editor-toolbar,
+.modal-body > .editor-toolbar {
+  flex: 0 0 auto;
+}
+
+.conv-find-bar {
+  flex: 0 0 auto;
+}
+
+.conv-detail .split-view .edit-area,
+.conv-detail .split-view .preview-pane {
+  min-height: 360px;
+}
+
+.confirm-error {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--red);
+  font-weight: 650;
+}

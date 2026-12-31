@@ -1617,12 +1617,26 @@ pub fn commit_only_with_options(
     message: &str,
     options: CommitOptions,
 ) -> Result<SyncResult> {
+    commit_only_with_options_allowing(repo_path, message, options, &[])
+}
+
+/// Like [`commit_only_with_options`], but lets `allow_paths` through the
+/// pending-image filter. Used by the manual clipboard image sync so an
+/// explicitly requested screenshot can be committed locally without pushing.
+pub fn commit_only_with_options_allowing(
+    repo_path: &Path,
+    message: &str,
+    options: CommitOptions,
+    allow_paths: &[&str],
+) -> Result<SyncResult> {
     let _ = ensure_repo_clean(repo_path);
     let _ = crate::storage::files::normalize_repo_date_only_frontmatter(repo_path);
     let repo = git2::Repository::open(repo_path)?;
 
     let mut index = repo.index()?;
-    stage_all_excluding_pending_captures(repo_path, &mut index)?;
+    index.add_all(["*"].iter(), git2::IndexAddOption::DEFAULT, None)?;
+    drop_pending_images(repo_path, &mut index, allow_paths)?;
+    index.write()?;
 
     let tree_id = index.write_tree()?;
     let tree = repo.find_tree(tree_id)?;
@@ -1748,6 +1762,31 @@ fn commit_and_push_inner(
 pub fn unpushed_count(repo_path: &Path) -> Result<usize> {
     let (ahead, _) = ahead_behind(repo_path)?;
     Ok(ahead)
+}
+
+/// Last commit metadata as `(short_id, summary, rfc3339_time)`.
+///
+/// Returns empty strings when the repository or the first commit is missing.
+pub fn last_commit_info(repo_path: &Path) -> (String, String, String) {
+    let Ok(repo) = git2::Repository::open(repo_path) else {
+        return (String::new(), String::new(), String::new());
+    };
+    let Ok(commit) = repo.head().and_then(|head| head.peel_to_commit()) else {
+        return (String::new(), String::new(), String::new());
+    };
+
+    let id = commit.id().to_string().chars().take(7).collect::<String>();
+    let msg = commit.summary().unwrap_or_default().to_string();
+    let time = commit.time();
+    let timestamp = time.seconds();
+    let offset = time.offset_minutes() * 60;
+    let Some(fixed_offset) = chrono::FixedOffset::east_opt(offset) else {
+        return (id, msg, String::new());
+    };
+    let Some(datetime) = chrono::DateTime::from_timestamp(timestamp, 0) else {
+        return (id, msg, String::new());
+    };
+    (id, msg, datetime.with_timezone(&fixed_offset).to_rfc3339())
 }
 
 /// Count local commits ahead of remote and commits behind remote.
