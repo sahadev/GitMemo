@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import "./DataCheckPage.css";
 import { Badge, Button, RefreshIcon } from "./components/ui";
 import { useOverview } from "./hooks";
+import { useDataStore } from "./stores";
 
 const integerFormat = new Intl.NumberFormat("en-US");
 
@@ -45,6 +47,11 @@ function kindTone(kind: string) {
 
 export default function DataCheckPage() {
   const { stats, recentActivity, storage, cli, meta, status, loading, error, loadedAt, refresh } = useOverview();
+  const loadOverview = useDataStore((state) => state.loadOverview);
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
 
   const hasData = stats !== null;
   const clipsPercent =

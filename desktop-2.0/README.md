@@ -36,20 +36,19 @@ Design tokens live in `src/styles/tokens.css`. Component classes are prefixed wi
 
 ## Stores
 
-Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` is the single gateway to backend/database data. It owns two caches:
-- `queries`: single-entity / aggregate snapshots (`QuerySnapshot<T>`), e.g. `overview`
-- `pagedQueries`: paginated list snapshots (`PagedQuerySnapshot<T>`) with `loadMore` / `refresh` / stale-response protection
+Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` is the single gateway to backend/database data, organized as explicit domain slices (no query keys):
+- `overview` domain: `overview`, `overviewStatus`, `overviewError`, `overviewLoadedAt`, `loadOverview()`
 
 ## Data access rule
 
 Database / Tauri IPC access is only allowed through this chain:
 
 1. `src/services/` — the only place calling `invoke` (`fetchOverview` → `get_overview`; browser dev falls back to mock data)
-2. `src/stores/dataStore.ts` — store actions call services and cache results globally (`loadOverview`, `fetchQuery`, `fetchPagedQuery`, invalidation, optimistic `setQueryData` / `setPagedQueryData`)
-3. `src/hooks/` — hooks derived from the global store (`useOverview`, `useQuerySnapshot`, `usePagedQuery`)
+2. `src/stores/dataStore.ts` — explicit domain slices; store actions call services and own all fetched data and loading/error status
+3. `src/hooks/` — read-only hooks derived from the global store (`useOverview`); they never trigger queries themselves
 4. Components / pages — consume only these hooks; never import `src/services/` or call `invoke` directly
 
-Add a new data need by adding a service function, a named store action, and a domain hook (wrapping `useQuerySnapshot` or `usePagedQuery` with a fixed loader).
+Fetching is triggered by exactly one owner per domain (page bootstrap, a single refresh control, or the future backend event bridge) calling the store action. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
 
 ## Hooks
 

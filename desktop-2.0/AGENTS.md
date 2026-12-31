@@ -7,18 +7,18 @@ Any database / Tauri IPC access must go through global state and hooks derived f
 Required chain:
 
 1. `src/services/` — the only layer that calls Tauri `invoke`.
-2. `src/stores/dataStore.ts` — the only layer that calls services; owns `queries` and `pagedQueries` caches plus all loading/error/refresh/invalidation actions.
-3. `src/hooks/` — hooks derived from the global store (`useOverview`, `useQuerySnapshot`, `usePagedQuery`, or domain wrappers with fixed loaders).
+2. `src/stores/dataStore.ts` — explicit domain slices (no generic query keys / query cache); the only layer that calls services and the only owner of fetched data and loading/error status.
+3. `src/hooks/` — read-only hooks derived from the global store (e.g. `useOverview`); they only select state and expose the domain action.
 4. Components / pages — consume only these hooks.
 
-When adding a new data need: add a service function → add a named store action → add a domain hook. No shortcuts.
+When adding a new data need: add a service function → add an explicit domain slice + loading action → add a read-only domain hook. No shortcuts.
 
 ### Single source of truth
 
-- Global state holds exactly one cached snapshot per query key / list key; every component reads that same snapshot through derived hooks.
-- Hooks must never fetch into local component state (`useState`) or use local per-component caches (`usePagedList` etc.) for database data. Only the store owns fetched data and loading/error status.
-- One query key = one in-flight request. Concurrent mounts, multiple components using the same hook, and repeated refreshes must reuse the in-flight promise or the ready cache; they must never issue duplicate Tauri/DB queries.
-- Changes that affect cached data must go through store mutations or invalidation (`setQueryData`, `setPagedQueryData`, `invalidateQuery`, `invalidatePagedQueries`) so all consumers update together.
+- One domain = one global state slice = one loading action = one refresh loop. Do not introduce generic query keys or per-key query caches.
+- Hooks are read-only selectors: they never trigger fetches (no `useEffect(() => load..., ...)` inside hooks), never copy fetched data into local `useState`, and never use local caches for database data.
+- Fetching is triggered by a single owner per domain: page bootstrap, a single refresh control, or the future backend event bridge. Do not design for multiple simultaneous refresh triggers.
+- Changes that affect data must go through the domain action/store so every consumer updates from the same global object.
 
 ## UI / platform conventions
 

@@ -1,29 +1,10 @@
 export type DataStatus = "idle" | "loading" | "ready" | "error";
 
-/** Result of a single global query cache entry. */
-export interface QuerySnapshot<T> {
-  status: DataStatus;
-  data: T | null;
-  error: string | null;
-  loadedAt: string | null;
-}
-
 /** One page returned by a paged query loader. */
 export interface PagedResult<T> {
   items: T[];
   hasMore: boolean;
   total?: number;
-}
-
-/** Cached state of a globally shared paginated query. */
-export interface PagedQuerySnapshot<T> {
-  items: T[];
-  hasMore: boolean;
-  total: number;
-  status: DataStatus;
-  loadingMore: boolean;
-  error: string | null;
-  loadedAt: string | null;
 }
 
 export type ActivityType = "note" | "plan" | "conversation" | "clip" | "import" | "config";
