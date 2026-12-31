@@ -16,7 +16,7 @@ When adding a new data need: add a service function → add an explicit domain s
 ### Single source of truth
 
 - One domain = one global state slice = one loading action = one refresh loop. Do not introduce generic query keys or per-key query caches.
-- Hooks are read-only selectors: they never trigger fetches automatically (no `useEffect(() => load..., ...)` inside hooks), never copy fetched data into local `useState`, and never use local caches for database data. Fetching is triggered only by initialization or a data-change event (a manual refresh control is allowed) through the hook-exposed action.
+- Hooks are read-only selectors: they never trigger fetches automatically (no `useEffect(() => load..., ...)` inside hooks), never copy fetched data into local `useState`, and never use local caches for database data. Fetching is triggered only by: (1) initialization, (2) a manual refresh control, or (3) a successful commit — the action that commits synchronously reloads the affected domain before resolving (`commitAndRefreshOverview`). There is no filesystem watcher or change-event listener in the frontend.
 - Every store read/write, including actions (e.g. `loadOverview`), must be exposed through a hook. Components/pages must not import `src/stores` directly.
 - Fetching is triggered by a single owner per domain: page bootstrap, a single refresh control, or the future backend event bridge. Do not design for multiple simultaneous refresh triggers.
 - Changes that affect data must go through the domain action/store so every consumer updates from the same global object.

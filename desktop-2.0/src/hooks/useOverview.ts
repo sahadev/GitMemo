@@ -15,6 +15,7 @@ export function useOverview() {
   const error = useDataStore((state) => state.overviewError);
   const loadedAt = useDataStore((state) => state.overviewLoadedAt);
   const loadOverview = useDataStore((state) => state.loadOverview);
+  const commitAndRefreshOverview = useDataStore((state) => state.commitAndRefreshOverview);
 
   const refresh = useCallback(() => loadOverview(), [loadOverview]);
 
@@ -32,5 +33,7 @@ export function useOverview() {
     error,
     loadedAt,
     refresh,
+    /** Commit then synchronously reload the overview before resolving. */
+    commitAndRefreshOverview,
   };
 }

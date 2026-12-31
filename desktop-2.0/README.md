@@ -48,7 +48,7 @@ Database / Tauri IPC access is only allowed through this chain:
 3. `src/hooks/` — the only layer that imports stores; every store read/write is wrapped by a hook (`useOverview`, `useAppView`, `useTheme`, …)
 4. Components / pages — consume only hooks; never import `src/stores/`, `src/services/`, or call `invoke` directly
 
-Fetching is triggered only at initialization or when data changes (the future backend event bridge), plus an optional manual refresh control — each trigger goes through the hook-exposed action. Hooks never fetch on their own. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
+Fetching is triggered only at initialization, by a manual refresh control, or synchronously after a successful commit: the action that commits awaits the commit service and then immediately reloads the affected domain (`commitAndRefreshOverview`). There is no watcher or change-event listener. Hooks never fetch on their own. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
 
 ## Hooks
 
@@ -75,3 +75,5 @@ The Tauri command `get_overview` (`src-tauri/src/overview.rs`) reads the local G
 - `recentActivity` (latest indexed rows in conversations/notes/clips/plans, with live git state)
 - `storage` (recursive `clips/` size against the 4 GB quota) and `cli` (installed `gitmemo --version` vs `MIN_COMPATIBLE_CLI_VERSION`)
 - `meta` (sync dir, index db path, indexed document count, computation time)
+
+The commit loop is `commit_library_changes` (Rust: local git commit via `commit_only`, no push) → store `commitAndRefreshOverview` → `loadOverview()` in the same call chain. It is exposed to components only through `useOverview().commitAndRefreshOverview`.

@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { fetchOverview } from "../services";
-import type { DataStatus, OverviewData } from "../types/data";
+import { commitLibraryChanges, fetchOverview } from "../services";
+import type { CommitResult, DataStatus, OverviewData } from "../types/data";
 
 interface DataState {
   overview: OverviewData | null;
@@ -10,6 +10,13 @@ interface DataState {
 
   /** The only entry point for loading/refreshing the overview domain. */
   loadOverview: () => Promise<void>;
+
+  /**
+   * Commit local changes, then synchronously reload the overview in the same flow.
+   * There is no watcher/event listener for commit changes: the caller that commits
+   * awaits this action and the refreshed state is written before it resolves.
+   */
+  commitAndRefreshOverview: (message: string) => Promise<CommitResult>;
 }
 
 /**
@@ -17,7 +24,7 @@ interface DataState {
  * and one loading action; fetching is triggered by a single owner (page bootstrap,
  * refresh control, or the future backend event bridge) and hooks only select state.
  */
-export const useDataStore = create<DataState>()((set) => ({
+export const useDataStore = create<DataState>()((set, get) => ({
   overview: null,
   overviewStatus: "idle",
   overviewError: null,
@@ -37,5 +44,11 @@ export const useDataStore = create<DataState>()((set) => ({
       const message = cause instanceof Error ? cause.message : String(cause);
       set({ overviewStatus: "error", overviewError: message });
     }
+  },
+
+  commitAndRefreshOverview: async (message: string) => {
+    const result = await commitLibraryChanges(message);
+    await get().loadOverview();
+    return result;
   },
 }));

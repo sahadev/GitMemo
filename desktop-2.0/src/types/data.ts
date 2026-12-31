@@ -85,3 +85,7 @@ export interface OverviewData {
   cli: CliInfo;
   meta: OverviewMeta;
 }
+
+export interface CommitResult {
+  committed: boolean;
+}

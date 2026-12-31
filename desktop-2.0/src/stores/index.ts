@@ -7,6 +7,7 @@ export type {
   CliInfo,
   CliStatus,
   ClipStats,
+  CommitResult,
   ConversationStats,
   DataStatus,
   NoteStats,
