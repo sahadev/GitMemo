@@ -45,10 +45,10 @@ Database / Tauri IPC access is only allowed through this chain:
 
 1. `src/services/` — the only place calling `invoke` (`fetchOverview` → `get_overview`; browser dev falls back to mock data)
 2. `src/stores/dataStore.ts` — explicit domain slices; store actions call services and own all fetched data and loading/error status
-3. `src/hooks/` — read-only hooks derived from the global store (`useOverview`); they never trigger queries themselves
-4. Components / pages — consume only these hooks; never import `src/services/` or call `invoke` directly
+3. `src/hooks/` — the only layer that imports stores; every store read/write is wrapped by a hook (`useOverview`, `useAppView`, `useTheme`, …)
+4. Components / pages — consume only hooks; never import `src/stores/`, `src/services/`, or call `invoke` directly
 
-Fetching is triggered by exactly one owner per domain (page bootstrap, a single refresh control, or the future backend event bridge) calling the store action. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
+Fetching is triggered only at initialization or when data changes (the future backend event bridge), plus an optional manual refresh control — each trigger goes through the hook-exposed action. Hooks never fetch on their own. Add a new data domain by adding a service function, an explicit slice + action in `dataStore`, and a read-only domain hook.
 
 ## Hooks
 

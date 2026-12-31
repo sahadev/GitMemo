@@ -40,3 +40,4 @@ export { usePlatform, usePlatformFlags, getPlatformFlags, type Platform, type Pl
 export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
+export { useAppView, useTheme, type AppView, type Theme } from "./useAppState";

@@ -19,6 +19,8 @@ export function useOverview() {
   const refresh = useCallback(() => loadOverview(), [loadOverview]);
 
   return {
+    /** Initial load / explicit reload through the store's only overview action. */
+    loadOverview,
     overview,
     stats: overview?.stats ?? null,
     recentActivity: overview?.recentActivity ?? EMPTY_ACTIVITY,

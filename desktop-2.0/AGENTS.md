@@ -8,15 +8,16 @@ Required chain:
 
 1. `src/services/` — the only layer that calls Tauri `invoke`.
 2. `src/stores/dataStore.ts` — explicit domain slices (no generic query keys / query cache); the only layer that calls services and the only owner of fetched data and loading/error status.
-3. `src/hooks/` — read-only hooks derived from the global store (e.g. `useOverview`); they only select state and expose the domain action.
-4. Components / pages — consume only these hooks.
+3. `src/hooks/` — the only layer allowed to import Zustand stores; every store slice and action is wrapped by a hook (`useOverview`, `useAppView`, `useTheme`, …).
+4. Components / pages — consume only hooks; never import `src/stores/*` or call `useDataStore` / `useAppStore` / `useXxxStore` directly.
 
 When adding a new data need: add a service function → add an explicit domain slice + loading action → add a read-only domain hook. No shortcuts.
 
 ### Single source of truth
 
 - One domain = one global state slice = one loading action = one refresh loop. Do not introduce generic query keys or per-key query caches.
-- Hooks are read-only selectors: they never trigger fetches (no `useEffect(() => load..., ...)` inside hooks), never copy fetched data into local `useState`, and never use local caches for database data.
+- Hooks are read-only selectors: they never trigger fetches automatically (no `useEffect(() => load..., ...)` inside hooks), never copy fetched data into local `useState`, and never use local caches for database data. Fetching is triggered only by initialization or a data-change event (a manual refresh control is allowed) through the hook-exposed action.
+- Every store read/write, including actions (e.g. `loadOverview`), must be exposed through a hook. Components/pages must not import `src/stores` directly.
 - Fetching is triggered by a single owner per domain: page bootstrap, a single refresh control, or the future backend event bridge. Do not design for multiple simultaneous refresh triggers.
 - Changes that affect data must go through the domain action/store so every consumer updates from the same global object.
 
