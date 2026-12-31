@@ -246,7 +246,7 @@ fn resolve_state_dir(sync_dir: &Path) -> PathBuf {
     files::metadata_dir_target(sync_dir)
 }
 
-fn resolve_index_db_path(sync_dir: &Path) -> PathBuf {
+pub fn resolve_index_db_path(sync_dir: &Path) -> PathBuf {
     if honors_library_env(sync_dir) {
         if let Ok(dir) = std::env::var("GITMEMO_STATE_DIR") {
             let trimmed = dir.trim();
@@ -1541,7 +1541,16 @@ fn commit_local(sync_dir: &Path, message: &str) -> Result<bool> {
     Ok(result.committed)
 }
 
-fn index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result<()> {
+/// Commit local changes without pushing when the folder is a git repository.
+/// Returns `Ok(false)` for non-repository temp libraries.
+pub fn commit_local_change(sync_dir: &Path, message: &str) -> Result<bool> {
+    if !sync_dir.join(".git").exists() {
+        return Ok(false);
+    }
+    commit_local(sync_dir, message)
+}
+
+pub fn index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result<()> {
     let db_path = resolve_index_db_path(sync_dir);
     if !db_path.exists() {
         return Ok(());
@@ -1551,7 +1560,7 @@ fn index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result<()> {
     Ok(())
 }
 
-fn remove_index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result<()> {
+pub fn remove_index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result<()> {
     let db_path = resolve_index_db_path(sync_dir);
     if !db_path.exists() {
         return Ok(());

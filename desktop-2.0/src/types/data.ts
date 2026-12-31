@@ -379,6 +379,13 @@ export interface KeyboardShortcuts {
   findInDocument: string;
   editSelected: string;
   deleteSelected: string;
+  /**
+   * Additional backend shortcut fields (all strings):
+   * refreshSelected, favoriteSelected, toggleSplitPreview, copySelected, moreActions.
+   * Indexed so legacy callers declaring only the original six keys stay assignable
+   * while every backend shortcut key remains readable/writable.
+   */
+  [key: string]: string;
 }
 
 export interface Settings {
@@ -393,6 +400,8 @@ export interface Settings {
   proxyUrl: string;
   shortcuts: KeyboardShortcuts;
   importFileSizeLimitKb: number;
+  textClipRetentionDays: number;
+  clipsQuotaGb: number;
   language: string;
 }
 
@@ -540,4 +549,74 @@ export interface AppMeta {
   platform: string;
   dataDir: string;
   libraryDir: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Clipboard, imports and runtime DTOs                                        */
+/* -------------------------------------------------------------------------- */
+
+export interface ClipboardStatus {
+  watching: boolean;
+  clipsCount: number;
+  pendingImages: number;
+}
+
+export interface ClipSaveOutcome {
+  saved: boolean;
+  path?: string;
+  redacted: boolean;
+  vaultSaved: boolean;
+  message: string;
+}
+
+export interface ClipCleanupResult {
+  removedCount: number;
+  freedBytes: number;
+  message: string;
+  ranAt: string;
+}
+
+export interface ImportedFile {
+  originalName: string;
+  destPath: string;
+  category: string;
+  size: number;
+}
+
+export interface ImportRejection {
+  path: string;
+  fileName: string;
+  size: number | null;
+  reason: string;
+}
+
+export interface ImportResult {
+  imported: ImportedFile[];
+  rejected: ImportRejection[];
+  message: string;
+}
+
+export interface ImportCheckResult {
+  accepted: string[];
+  rejected: ImportRejection[];
+  maxSize: number;
+  total: number;
+  acceptedCount: number;
+  rejectedCount: number;
+}
+
+export type ImportMode = "files" | "markdown";
+
+export interface RemoteResult {
+  remote: string;
+}
+
+export interface BranchResult {
+  branch: string;
+}
+
+export interface UpdateCheckResult {
+  available: boolean;
+  currentVersion: string;
+  message: string;
 }

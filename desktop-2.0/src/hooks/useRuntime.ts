@@ -1,0 +1,33 @@
+import { useDataStore } from "../stores";
+
+/**
+ * Runtime slice: SSH public key, update check, git remote/branch updates and
+ * content reveal. These actions are also exposed on `useGitSync()` for the
+ * Settings page; `revealContent` is also exposed on `useContentDetail()`.
+ */
+export function useRuntime() {
+  const runtime = useDataStore((state) => state.runtime);
+  const loadSshPublicKey = useDataStore((state) => state.loadSshPublicKey);
+  const setRemote = useDataStore((state) => state.setRemote);
+  const setBranch = useDataStore((state) => state.setBranch);
+  const revealContent = useDataStore((state) => state.revealContent);
+  const checkForUpdates = useDataStore((state) => state.checkForUpdates);
+
+  return {
+    sshPublicKey: runtime.sshPublicKey,
+    sshPublicKeyStatus: runtime.sshPublicKeyStatus,
+    sshPublicKeyLoading: runtime.sshPublicKeyStatus === "loading",
+    sshPublicKeyError: runtime.sshPublicKeyError,
+    sshPublicKeyLoadedAt: runtime.sshPublicKeyLoadedAt,
+    updateCheck: runtime.updateCheck,
+    updateCheckStatus: runtime.updateCheckStatus,
+    updateCheckLoading: runtime.updateCheckStatus === "loading",
+    updateCheckError: runtime.updateCheckError,
+    updateCheckLoadedAt: runtime.updateCheckLoadedAt,
+    loadSshPublicKey,
+    setRemote,
+    setBranch,
+    revealContent,
+    checkForUpdates,
+  };
+}

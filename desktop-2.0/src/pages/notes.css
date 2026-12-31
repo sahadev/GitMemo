@@ -23,10 +23,18 @@
   display: inline-block;
   appearance: none;
   -webkit-appearance: none;
-  height: 30px;
+  height: 31px;
   padding: 0 27px 0 11px;
-  line-height: 30px;
+  line-height: normal;
   cursor: pointer;
+}
+
+.notes-toolbar .toolbar-sort {
+  height: 31px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .toolbar-sort-wrap .toolbar-sort-chev {
@@ -64,6 +72,8 @@
 .note-composer-foot .ui-btn.note-composer-save {
   display: inline-flex;
   place-items: initial;
+  align-items: center;
+  justify-content: center;
   width: auto;
   height: 26px;
   padding: 0 10px;

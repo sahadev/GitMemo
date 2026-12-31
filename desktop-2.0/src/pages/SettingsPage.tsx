@@ -17,6 +17,7 @@ import {
   parseShortcut,
   useAppMeta,
   useClipImages,
+  useClipboard,
   useCli,
   useGitSync,
   useIntegrations,
@@ -76,7 +77,7 @@ const SHORTCUT_DEFS: { key: ShortcutKey; label: string; desc: string; defaultKey
   },
   {
     key: "appSearch",
-    label: "In-app search",
+    label: "App search",
     desc: "Focus the search field in the app",
     defaultKey: "CmdOrCtrl+K",
   },
@@ -104,6 +105,36 @@ const SHORTCUT_DEFS: { key: ShortcutKey; label: string; desc: string; defaultKey
     desc: "Delete the current object",
     defaultKey: "CmdOrCtrl+Delete",
   },
+  {
+    key: "refreshSelected",
+    label: "Refresh selected",
+    desc: "Reload the current object from disk",
+    defaultKey: "CmdOrCtrl+R",
+  },
+  {
+    key: "favoriteSelected",
+    label: "Favorite selected",
+    desc: "Toggle favorite on the current object",
+    defaultKey: "CmdOrCtrl+Shift+S",
+  },
+  {
+    key: "toggleSplitPreview",
+    label: "Toggle split preview",
+    desc: "Toggle side-by-side Markdown preview",
+    defaultKey: "CmdOrCtrl+\\",
+  },
+  {
+    key: "copySelected",
+    label: "Copy selected",
+    desc: "Copy the current clip content",
+    defaultKey: "CmdOrCtrl+Shift+C",
+  },
+  {
+    key: "moreActions",
+    label: "More actions",
+    desc: "Open the detail More menu",
+    defaultKey: "CmdOrCtrl+.",
+  },
 ];
 
 const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
@@ -113,7 +144,24 @@ const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
   findInDocument: "CmdOrCtrl+F",
   editSelected: "CmdOrCtrl+E",
   deleteSelected: "CmdOrCtrl+Delete",
+  refreshSelected: "CmdOrCtrl+R",
+  favoriteSelected: "CmdOrCtrl+Shift+S",
+  toggleSplitPreview: "CmdOrCtrl+\\",
+  copySelected: "CmdOrCtrl+Shift+C",
+  moreActions: "CmdOrCtrl+.",
 };
+
+const RETENTION_OPTIONS: { value: number; label: string }[] = [
+  { value: 30, label: "30 days" },
+  { value: 90, label: "90 days" },
+  { value: 0, label: "Never" },
+];
+
+const QUOTA_OPTIONS: { value: number; label: string }[] = [
+  { value: 4, label: "4 GB" },
+  { value: 8, label: "8 GB" },
+  { value: 16, label: "16 GB" },
+];
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
@@ -569,6 +617,18 @@ export default function SettingsPage() {
     clearSyncLogs,
     loadCrashLogs,
     clearCrashLogs,
+    sshPublicKey,
+    sshPublicKeyStatus,
+    sshPublicKeyLoading,
+    sshPublicKeyError,
+    loadSshPublicKey,
+    setRemote,
+    setBranch,
+    updateCheck,
+    updateCheckStatus,
+    updateCheckLoading,
+    updateCheckError,
+    checkForUpdates,
   } = useGitSync();
   const {
     cli,
@@ -593,6 +653,16 @@ export default function SettingsPage() {
     loadAppMeta,
   } = useAppMeta();
   const { pendingCount, loading: clipImagesLoading, load: loadClipImages, syncPendingClipImages } = useClipImages();
+  const {
+    status: clipboardStatus,
+    statusState: clipboardStatusState,
+    loading: clipboardLoading,
+    error: clipboardError,
+    actionError: clipboardActionError,
+    loadClipboardStatus,
+    startClipboardWatch,
+    stopClipboardWatch,
+  } = useClipboard();
   const { theme, setTheme } = useTheme();
   const { setPage } = usePage();
   const { os, capabilities } = usePlatformFlags();
@@ -613,12 +683,20 @@ export default function SettingsPage() {
   const [autoCommitConfirmOpen, setAutoCommitConfirmOpen] = useState(false);
   const [autoCommitBusy, setAutoCommitBusy] = useState(false);
   const [vaultDisableOpen, setVaultDisableOpen] = useState(false);
+  const [clipboardToggleBusy, setClipboardToggleBusy] = useState(false);
 
   // Sync tab transient UI.
   const [remoteEditOpen, setRemoteEditOpen] = useState(false);
   const [remoteDraft, setRemoteDraft] = useState("");
   const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [savingRemote, setSavingRemote] = useState(false);
+  const [branchEditOpen, setBranchEditOpen] = useState(false);
+  const [branchDraft, setBranchDraft] = useState("");
+  const [branchError, setBranchError] = useState<string | null>(null);
+  const [savingBranch, setSavingBranch] = useState(false);
   const [testingRemote, setTestingRemote] = useState(false);
+  const [copyingSshKey, setCopyingSshKey] = useState(false);
+  const [sshCopyRequested, setSshCopyRequested] = useState(false);
   const [syncLogsModalOpen, setSyncLogsModalOpen] = useState(false);
   const [clearSyncConfirmOpen, setClearSyncConfirmOpen] = useState(false);
   const [clearingSyncLogs, setClearingSyncLogs] = useState(false);
@@ -628,7 +706,6 @@ export default function SettingsPage() {
   const [resettingAll, setResettingAll] = useState(false);
 
   // About tab transient UI.
-  const [updateCheckAttempted, setUpdateCheckAttempted] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [crashLogsModalOpen, setCrashLogsModalOpen] = useState(false);
@@ -646,7 +723,17 @@ export default function SettingsPage() {
     void loadIntegrations();
     void loadAppMeta();
     void loadClipImages();
-  }, [loadSettings, loadGitStatus, loadSyncLogs, loadCli, loadIntegrations, loadAppMeta, loadClipImages]);
+    void loadClipboardStatus();
+  }, [
+    loadSettings,
+    loadGitStatus,
+    loadSyncLogs,
+    loadCli,
+    loadIntegrations,
+    loadAppMeta,
+    loadClipImages,
+    loadClipboardStatus,
+  ]);
 
   const savedProxyUrl = settings?.proxyUrl;
   useEffect(() => {
@@ -697,6 +784,7 @@ export default function SettingsPage() {
         loadIntegrations(),
         loadAppMeta(),
         loadClipImages(),
+        loadClipboardStatus(),
       ]);
     } finally {
       setRefreshing(false);
@@ -709,6 +797,8 @@ export default function SettingsPage() {
     if (tab !== "sync") {
       setRemoteEditOpen(false);
       setRemoteError(null);
+      setBranchEditOpen(false);
+      setBranchError(null);
     }
     if (tab !== "general") setProxyStatus(null);
   };
@@ -723,12 +813,7 @@ export default function SettingsPage() {
   const handleThemeChange = (nextTheme: Theme) => {
     if (nextTheme === theme) return;
     setTheme(nextTheme);
-    showToast(
-      nextTheme === "dark"
-        ? "Dark appearance selected · dark palette is not styled in this build yet"
-        : "Light appearance selected",
-      { duration: nextTheme === "dark" ? 3600 : 2600 },
-    );
+    showToast(nextTheme === "dark" ? "Dark appearance selected" : "Light appearance selected");
   };
 
   const handleLanguageChange = (nextLanguage: string) => {
@@ -815,12 +900,25 @@ export default function SettingsPage() {
 
   /* ----------------------------- Clipboard ----------------------------- */
 
-  const handleClipboardAutostartChange = (next: boolean) => {
-    if (!settings || settingsSaving) return;
-    void savePatch(
-      { clipboardAutostart: next },
-      next ? "Clipboard auto-start enabled" : "Clipboard auto-start disabled",
-    );
+  const handleClipboardAutostartChange = async (next: boolean) => {
+    if (!settings || clipboardToggleBusy) return;
+    setClipboardToggleBusy(true);
+    try {
+      if (next) {
+        await startClipboardWatch();
+        showToast("Clipboard capture started", { tone: "success" });
+      } else {
+        await stopClipboardWatch();
+        showToast("Clipboard capture stopped", { tone: "success" });
+      }
+    } catch (cause) {
+      showToast(
+        `Could not ${next ? "start" : "stop"} clipboard capture: ${errorMessage(cause)}`,
+        { tone: "error", duration: 4800 },
+      );
+    } finally {
+      setClipboardToggleBusy(false);
+    }
   };
 
   const handleClipboardAutoRefreshChange = (next: boolean) => {
@@ -829,6 +927,21 @@ export default function SettingsPage() {
       { clipboardAutoRefresh: next },
       next ? "Clipboard auto-refresh enabled" : "Clipboard auto-refresh disabled",
     );
+  };
+
+  const handleRetentionChange = (raw: string) => {
+    if (!settings || settingsSaving) return;
+    const next = Number(raw);
+    if (!Number.isFinite(next) || next === settings.textClipRetentionDays) return;
+    const label = RETENTION_OPTIONS.find((option) => option.value === next)?.label ?? `${next} days`;
+    void savePatch({ textClipRetentionDays: next }, `Text clip auto-expiry set to ${label}`);
+  };
+
+  const handleQuotaChange = (raw: string) => {
+    if (!settings || settingsSaving) return;
+    const next = Number(raw);
+    if (!Number.isFinite(next) || next === settings.clipsQuotaGb) return;
+    void savePatch({ clipsQuotaGb: next }, `Clips storage quota set to ${next} GB`);
   };
 
   const handleAutoCommitToggle = (next: boolean) => {
@@ -905,7 +1018,7 @@ export default function SettingsPage() {
   /* -------------------------------- Sync ------------------------------- */
 
   const handleStartRemoteEdit = () => {
-    if (!gitStatus) return;
+    if (!gitStatus || savingRemote) return;
     if (remoteEditOpen) {
       setRemoteEditOpen(false);
       setRemoteError(null);
@@ -916,24 +1029,104 @@ export default function SettingsPage() {
     setRemoteEditOpen(true);
   };
 
-  const handleRemoteSave = () => {
+  const handleRemoteSave = async () => {
+    if (savingRemote) return;
     const value = remoteDraft.trim();
-    if (!/^(https?:\/\/\S+|git@\S+:\S+)$/i.test(value)) {
-      const text = "Enter a valid HTTPS or SSH Git URL";
+    setRemoteError(null);
+    setSavingRemote(true);
+    try {
+      const result = await setRemote(value);
+      const saved = result.remote ?? value;
+      showToast(saved ? `Remote repository saved · ${saved}` : "Remote repository cleared", {
+        tone: "success",
+        duration: 3200,
+      });
+      setRemoteEditOpen(false);
+    } catch (cause) {
+      const text = errorMessage(cause);
       setRemoteError(text);
+      showToast(`Could not save remote: ${text}`, { tone: "error", duration: 4800 });
+    } finally {
+      setSavingRemote(false);
+    }
+  };
+
+  const handleStartBranchEdit = () => {
+    if (!gitStatus || savingBranch) return;
+    if (branchEditOpen) {
+      setBranchEditOpen(false);
+      setBranchError(null);
+      return;
+    }
+    setBranchDraft(gitStatus.branch || "");
+    setBranchError(null);
+    setBranchEditOpen(true);
+  };
+
+  const handleBranchSave = async () => {
+    if (savingBranch) return;
+    const value = branchDraft.trim();
+    if (!value) {
+      const text = "Branch name is required";
+      setBranchError(text);
       showToast(text, { tone: "error" });
       return;
     }
-    const text =
-      "Remote editing isn't supported by this build's backend. Update [git] remote in config.toml and refresh.";
-    setRemoteError(text);
-    showToast(text, { tone: "error", duration: 4800 });
+    setBranchError(null);
+    setSavingBranch(true);
+    try {
+      const result = await setBranch(value);
+      showToast(`Sync branch set to ${result.branch || value}`, { tone: "success" });
+      setBranchEditOpen(false);
+    } catch (cause) {
+      const text = errorMessage(cause);
+      setBranchError(text);
+      showToast(`Could not change branch: ${text}`, { tone: "error", duration: 4800 });
+    } finally {
+      setSavingBranch(false);
+    }
   };
 
-  const handleCopySshKeyNotice = () => {
-    showToast("SSH key access isn't available in this build — manage keys with ssh-keygen or your Git host.", {
-      duration: 4200,
-    });
+  useEffect(() => {
+    if (!sshCopyRequested) return;
+    if (sshPublicKeyStatus === "loading" || sshPublicKeyLoading) return;
+    setSshCopyRequested(false);
+    if (sshPublicKey) {
+      void copyText(sshPublicKey, "ssh").then((ok) => {
+        if (ok) showToast("SSH public key copied", { tone: "success" });
+        else showToast("Could not copy SSH public key to the clipboard", { tone: "error" });
+        setCopyingSshKey(false);
+      });
+    } else {
+      showToast(`SSH public key unavailable: ${sshPublicKeyError || "No SSH public key found"}`, {
+        tone: "error",
+        duration: 4800,
+      });
+      setCopyingSshKey(false);
+    }
+  }, [
+    sshCopyRequested,
+    sshPublicKeyStatus,
+    sshPublicKeyLoading,
+    sshPublicKey,
+    sshPublicKeyError,
+    copyText,
+    showToast,
+  ]);
+
+  const handleCopySshKey = () => {
+    if (copyingSshKey || sshPublicKeyLoading) return;
+    if (sshPublicKey) {
+      setCopyingSshKey(true);
+      void copyText(sshPublicKey, "ssh").then((ok) => {
+        if (ok) showToast("SSH public key copied", { tone: "success" });
+        else showToast("Could not copy SSH public key to the clipboard", { tone: "error" });
+        setCopyingSshKey(false);
+      });
+      return;
+    }
+    setCopyingSshKey(true);
+    void loadSshPublicKey().then(() => setSshCopyRequested(true));
   };
 
   const handleTestRemote = async () => {
@@ -1123,9 +1316,17 @@ export default function SettingsPage() {
 
   /* -------------------------------- About ------------------------------ */
 
-  const handleCheckUpdates = () => {
-    setUpdateCheckAttempted(true);
-    showToast("Update checks are not wired in this build", { tone: "default", duration: 3600 });
+  const handleCheckUpdates = async () => {
+    if (updateCheckLoading) return;
+    try {
+      const result = await checkForUpdates();
+      showToast(
+        result.message || (result.available ? "Update available" : "You're running the latest version"),
+        { tone: result.available ? "default" : "success", duration: 3200 },
+      );
+    } catch (cause) {
+      showToast(`Update check failed: ${errorMessage(cause)}`, { tone: "error", duration: 4800 });
+    }
   };
 
   const handleOpenCrashLogs = () => {
@@ -1263,12 +1464,6 @@ export default function SettingsPage() {
                 Open cleanup
               </Button>
             </div>
-            {theme === "dark" ? (
-              <p className="settings-note">
-                Dark appearance is saved to this device, but this build does not include dark palette styles yet —
-                the interface stays light.
-              </p>
-            ) : null}
           </div>
 
           <div className="settings-card">
@@ -1364,6 +1559,11 @@ export default function SettingsPage() {
       !clipImagesLoading && pendingCount > 0
         ? ` · ${countLabel(pendingCount, "image")} waiting to sync`
         : "";
+    const clipboardLoaded = clipboardStatusState === "ready" && clipboardStatus !== null;
+    const clipboardChecked = clipboardLoaded
+      ? clipboardStatus.watching
+      : settings.clipboardAutostart;
+    const clipboardErrorText = clipboardActionError || clipboardError;
     return (
       <div className="settings-group" data-settings-group="clipboard">
         <div className="settings-cols">
@@ -1373,16 +1573,23 @@ export default function SettingsPage() {
               Capture starts watching automatically when enabled here or from the tray. Short text under 20
               characters is ignored; common keys and tokens are auto-filtered.
             </p>
+            {clipboardErrorText ? (
+              <ErrorBanner
+                message={`Clipboard watcher error: ${clipboardErrorText}`}
+                onRetry={() => void loadClipboardStatus()}
+                disabled={clipboardLoading || clipboardToggleBusy}
+              />
+            ) : null}
             <div className="setting-row">
               <div className="setting-copy">
                 <strong>Clipboard auto-start</strong>
-                <span>Start watching when GitMemo launches</span>
+                <span>Start or stop clipboard capture now, and auto-start watching on launch when on</span>
               </div>
               <Switch
                 label="Clipboard auto-start"
-                checked={settings.clipboardAutostart}
-                disabled={settingsSaving}
-                onCheckedChange={handleClipboardAutostartChange}
+                checked={clipboardChecked}
+                disabled={settingsSaving || clipboardToggleBusy}
+                onCheckedChange={(next) => void handleClipboardAutostartChange(next)}
               />
             </div>
             <div className="setting-row">
@@ -1499,14 +1706,17 @@ export default function SettingsPage() {
               <div className="settings-policy">
                 <select
                   className="setting-select"
-                  value="30"
-                  disabled
-                  aria-label="Text clip auto-expiry (default policy)"
-                  title="Default policy · not configurable in this build"
+                  value={String(settings.textClipRetentionDays)}
+                  disabled={settingsSaving}
+                  aria-label="Text clip auto-expiry"
+                  onChange={(event) => handleRetentionChange(event.target.value)}
                 >
-                  <option value="30">30 days</option>
+                  {RETENTION_OPTIONS.map((option) => (
+                    <option key={option.value} value={String(option.value)}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
-                <span className="settings-inline-hint">Default policy</span>
               </div>
             </div>
             <div className="setting-row">
@@ -1517,14 +1727,17 @@ export default function SettingsPage() {
               <div className="settings-policy">
                 <select
                   className="setting-select"
-                  value="4"
-                  disabled
-                  aria-label="Clips storage quota (default policy)"
-                  title="Default policy · not configurable in this build"
+                  value={String(settings.clipsQuotaGb)}
+                  disabled={settingsSaving}
+                  aria-label="Clips storage quota"
+                  onChange={(event) => handleQuotaChange(event.target.value)}
                 >
-                  <option value="4">4 GB</option>
+                  {QUOTA_OPTIONS.map((option) => (
+                    <option key={option.value} value={String(option.value)}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
-                <span className="settings-inline-hint">Default policy</span>
               </div>
             </div>
             <div className="setting-row">
@@ -1537,8 +1750,7 @@ export default function SettingsPage() {
               </span>
             </div>
             <p className="settings-note">
-              Text clip auto-expiry and storage quota are fixed defaults (30 days · 4 GB) in this build; editing
-              them is not wired to the backend.
+              Retention and storage quota changes are saved immediately and apply to the next cleanup run.
             </p>
           </div>
         </div>
@@ -1615,7 +1827,12 @@ export default function SettingsPage() {
                     </span>
                   </div>
                   <div className="settings-row-actions">
-                    <Button variant="soft" size="sm" onClick={handleStartRemoteEdit}>
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      disabled={savingRemote}
+                      onClick={handleStartRemoteEdit}
+                    >
                       {remoteEditOpen ? "Close" : "Edit"}
                     </Button>
                     <Button
@@ -1636,8 +1853,15 @@ export default function SettingsPage() {
                         setRemoteDraft(event.target.value);
                         if (remoteError) setRemoteError(null);
                       }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void handleRemoteSave();
+                        }
+                      }}
                       placeholder="HTTPS or SSH Git URL"
                       aria-label="Remote repository URL"
+                      disabled={savingRemote}
                     />
                     {remoteError ? (
                       <div className="settings-inline-error" role="alert">
@@ -1645,12 +1869,19 @@ export default function SettingsPage() {
                       </div>
                     ) : null}
                     <div className="settings-btn-row">
-                      <Button variant="forest" size="sm" onClick={handleRemoteSave}>
+                      <Button
+                        variant="forest"
+                        size="sm"
+                        loading={savingRemote}
+                        disabled={savingRemote}
+                        onClick={() => void handleRemoteSave()}
+                      >
                         Save
                       </Button>
                       <Button
                         variant="soft"
                         size="sm"
+                        disabled={savingRemote}
                         onClick={() => {
                           setRemoteEditOpen(false);
                           setRemoteError(null);
@@ -1665,8 +1896,13 @@ export default function SettingsPage() {
                       >
                         Create GitHub repo ↗
                       </button>
-                      <button type="button" className="link-btn" onClick={handleCopySshKeyNotice}>
-                        Copy SSH key
+                      <button
+                        type="button"
+                        className="link-btn"
+                        disabled={copyingSshKey || sshPublicKeyLoading}
+                        onClick={handleCopySshKey}
+                      >
+                        {copyingSshKey || sshPublicKeyLoading ? "Loading SSH key…" : "Copy SSH key"}
                       </button>
                       <button
                         type="button"
@@ -1678,8 +1914,7 @@ export default function SettingsPage() {
                     </div>
                     <p className="settings-note settings-note--plain">
                       Mobile onboarding requires an HTTPS remote plus an access token. Desktop can use SSH keys or
-                      OAuth. Remote and branch changes are not wired in this build — edit <code>[git] remote</code>{" "}
-                      in config.toml and refresh.
+                      OAuth. Leave the remote empty to disconnect sync, or enter a remote URL and save.
                     </p>
                   </div>
                 ) : null}
@@ -1693,17 +1928,59 @@ export default function SettingsPage() {
                   <Button
                     variant="soft"
                     size="sm"
-                    title="Branch editing is not wired in this build"
-                    onClick={() =>
-                      showToast(
-                        "Changing the sync branch isn't supported by this build's backend. Update [git] branch in config.toml and refresh.",
-                        { tone: "error", duration: 4800 },
-                      )
-                    }
+                    disabled={savingBranch}
+                    onClick={handleStartBranchEdit}
                   >
-                    {gitStatus.branch || "Not set"}
+                    {branchEditOpen ? "Close" : gitStatus.branch || "Not set"}
                   </Button>
                 </div>
+                {branchEditOpen ? (
+                  <div className="settings-edit-panel">
+                    <Input
+                      value={branchDraft}
+                      onChange={(event) => {
+                        setBranchDraft(event.target.value);
+                        if (branchError) setBranchError(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void handleBranchSave();
+                        }
+                      }}
+                      placeholder="main"
+                      aria-label="Sync branch name"
+                      disabled={savingBranch}
+                    />
+                    {branchError ? (
+                      <div className="settings-inline-error" role="alert">
+                        {branchError}
+                      </div>
+                    ) : null}
+                    <div className="settings-btn-row">
+                      <Button
+                        variant="forest"
+                        size="sm"
+                        loading={savingBranch}
+                        disabled={savingBranch}
+                        onClick={() => void handleBranchSave()}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        disabled={savingBranch}
+                        onClick={() => {
+                          setBranchEditOpen(false);
+                          setBranchError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
                     <strong>Data directory</strong>
@@ -2032,9 +2309,8 @@ export default function SettingsPage() {
               })}
             </div>
             <p className="settings-note">
-              Shortcut changes are saved immediately. This build persists {SHORTCUT_DEFS.length} of the 11
-              prototype shortcuts; Refresh selected, Favorite selected, Split preview, Copy selected clip, and More
-              actions are not supported by the backend yet.
+              Shortcut changes are saved immediately. Esc cancels recording, conflicts with another shortcut are
+              rejected, and Reset restores the default key combination.
             </p>
           </div>
         </div>
@@ -2044,6 +2320,23 @@ export default function SettingsPage() {
 
   const renderAboutTab = () => {
     const recommendedCli = cli?.latestVersion || cli?.minRequiredVersion || null;
+    let updateHeading = "Check for updates";
+    let updateBody = `Installed ${versionLabel}. Check for updates to compare with the current release.`;
+    if (updateCheckLoading) {
+      updateHeading = "Checking for updates…";
+      updateBody = `Installed ${versionLabel}. Checking the current release metadata…`;
+    } else if (updateCheckStatus === "error" && updateCheckError) {
+      updateHeading = "Update check failed";
+      updateBody = updateCheckError;
+    } else if (updateCheck) {
+      updateHeading = updateCheck.available
+        ? "Update available"
+        : updateCheck.message || "You're running the latest version";
+      const checkedVersion = formatVersion(updateCheck.currentVersion || appMeta?.version);
+      updateBody = updateCheck.available
+        ? `${updateCheck.message || "A newer version is available."} · Current version ${checkedVersion}. Download it from GitHub releases.`
+        : `Current version ${checkedVersion}.`;
+    }
     return (
       <div className="settings-group" data-settings-group="about">
         <div className="settings-cols">
@@ -2168,20 +2461,19 @@ export default function SettingsPage() {
           <div className="settings-card">
             <h3>Updates</h3>
             <p>
-              This build does not include an updater backend. Check GitHub releases for newer versions; proxy
-              settings are stored for when update checks are wired.
+              Check the current version status; release notes and downloads are handled through GitHub releases.
             </p>
             <div className="update-box">
-              <strong>
-                {updateCheckAttempted ? "Update checks are not wired in this build" : "Updates unavailable in this build"}
-              </strong>
-              <p>
-                {updateCheckAttempted
-                  ? "No update endpoint is configured. Use GitHub releases to check for a newer version."
-                  : `Installed ${versionLabel}. Update checks and downloads are not wired in this build.`}
-              </p>
+              <strong>{updateHeading}</strong>
+              <p>{updateBody}</p>
               <div className="row">
-                <Button variant="primary" size="sm" onClick={handleCheckUpdates}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={updateCheckLoading}
+                  disabled={updateCheckLoading}
+                  onClick={() => void handleCheckUpdates()}
+                >
                   Check for updates
                 </Button>
                 <Button
@@ -2448,7 +2740,9 @@ export default function SettingsPage() {
             <strong>{cliDetails}</strong>
           </div>
         </div>
-        <p className="settings-note">Update checks are not wired in this build. Use GitHub releases to compare versions.</p>
+        <p className="settings-note">
+          Use GitHub releases to review version history and release notes for each version.
+        </p>
       </Dialog>
 
       <Dialog
@@ -2473,10 +2767,9 @@ export default function SettingsPage() {
         }
       >
         <div className="log-entry">
-          <strong>Changelog is not bundled in this build</strong>
+          <strong>Release notes are published on GitHub</strong>
           <pre>
-            This build does not ship changelog data. Open GitHub releases to review version history and release
-            notes.
+            Open GitHub releases to review version history and release notes for each GitMemo release.
           </pre>
         </div>
       </Dialog>

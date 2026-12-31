@@ -28,7 +28,7 @@ export default function ContentModal({ open, title, onClose, children, detail = 
   return createPortal(
     <div
       id="item-overlay"
-      className="select-overlay"
+      className={`select-overlay${detail ? " is-detail" : ""}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

@@ -40,6 +40,7 @@ import {
   useAsyncAction,
   useAutoLoadMore,
   useClickOutside,
+  useClipboard,
   useClipImages,
   useClips,
   useContentDetail,
@@ -51,6 +52,7 @@ import {
   usePage,
   usePlatformFlags,
   useSelection,
+  useSettings,
   useToast,
 } from "../hooks";
 import type { ClipKindFilter, ContentItem, ContentSort } from "../types/data";
@@ -58,7 +60,6 @@ import "./clips.css";
 
 const INTEGER_FORMAT = new Intl.NumberFormat("en-US");
 const DECIMAL_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const CLIPBOARD_UNAVAILABLE = "Clipboard capture is not available yet in this build";
 const MAX_ZOOM = 8;
 const MIN_ZOOM = 0.5;
 
@@ -313,6 +314,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     closeContent,
     saveContentDetail,
     setContentFavorite,
+    revealContent,
   } = useContentDetail();
   const { refresh: refreshClips, deleteContent, undoDelete } = useClips();
   const { syncClipImage } = useClipImages();
@@ -471,17 +473,26 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     showToast(syncDir ? `Full path copied · ${fullPath}` : `Path copied · ${fullPath}`);
   }
 
-  function handleReveal() {
-    showToast("Reveal in file manager is not available in this build");
+  async function handleReveal() {
+    if (!clip) return;
+    try {
+      await revealContent(clip.path);
+    } catch (cause) {
+      showToast(`Could not reveal clip: ${errorMessage(cause)}`, { tone: "error" });
+    }
   }
 
   function handleExportPdf() {
+    if (typeof window.print !== "function") {
+      showToast("Printing is not available in this environment", { tone: "error" });
+      return;
+    }
     showToast("Opening print dialog · choose Save as PDF");
     window.setTimeout(() => {
       try {
         window.print();
-      } catch {
-        showToast("Export PDF is not available in this build", { tone: "error" });
+      } catch (cause) {
+        showToast(`Could not open print dialog: ${errorMessage(cause)}`, { tone: "error" });
       }
     }, 60);
   }
@@ -627,7 +638,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   }
 
   const moreItems: ClipMoreMenuItem[] = [
-    { key: "reveal", label: revealLabel, icon: <FolderIcon />, onSelect: handleReveal, disabled: !clip },
+    { key: "reveal", label: revealLabel, icon: <FolderIcon />, onSelect: () => { void handleReveal(); }, disabled: !clip },
     { key: "copy-path", label: "Copy full path on this device", icon: <CopyIcon />, onSelect: () => { void handleCopyFullPath(); }, disabled: !clip },
     { key: "export-pdf", label: "Export PDF", icon: <ExportIcon />, onSelect: handleExportPdf, disabled: !clip },
   ];
@@ -1363,11 +1374,21 @@ export default function ClipsPage() {
     loadOverview,
     refresh: refreshOverview,
   } = useOverview();
+  const {
+    watching,
+    cleanup,
+    loading: clipboardBusy,
+    loadClipboardStatus,
+    loadCleanupState,
+    toggleClipboardWatch,
+    readClipboardNow,
+    cleanupClips,
+  } = useClipboard();
+  const { settings, loadSettings } = useSettings();
   const { setPage } = usePage();
   const { showToast } = useToast();
 
   const [searchInput, setSearchInput] = useState(query);
-  const [watching, setWatching] = useState(true);
   const [selecting, setSelecting] = useState(false);
   const [cleanerOpen, setCleanerOpen] = useState(false);
   const [openDetailPath, setOpenDetailPath] = useState<string | null>(null);
@@ -1377,6 +1398,9 @@ export default function ClipsPage() {
   const [syncingPending, setSyncingPending] = useState(false);
   const [batchBusy, setBatchBusy] = useState<"note" | "sync" | "delete" | null>(null);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [cleanupConfirmOpen, setCleanupConfirmOpen] = useState(false);
+  const [cleaningUp, setCleaningUp] = useState(false);
+  const [readingClipboard, setReadingClipboard] = useState(false);
   const pageRef = useRef<HTMLElement | null>(null);
   const lastAppliedSearchRef = useRef(query);
 
@@ -1389,14 +1413,17 @@ export default function ClipsPage() {
   } = useSelection<string>();
 
   const refreshAction = useAsyncAction(async () => {
-    await Promise.all([refreshClips(), refreshClipImages(), refreshOverview()]);
+    await Promise.all([refreshClips(), refreshClipImages(), refreshOverview(), loadClipboardStatus(), loadCleanupState()]);
   });
 
   useEffect(() => {
     void loadClips();
     void loadClipImages();
     void loadOverview();
-  }, [loadClips, loadClipImages, loadOverview]);
+    void loadClipboardStatus();
+    void loadCleanupState();
+    void loadSettings();
+  }, [loadClips, loadClipImages, loadOverview, loadClipboardStatus, loadCleanupState, loadSettings]);
 
   const debouncedSearch = useDebouncedValue(searchInput, 250);
   useEffect(() => {
@@ -1436,15 +1463,32 @@ export default function ClipsPage() {
   const selectedImageItems = selectedItems.filter((item) => isImageClip(item));
   const selectedPendingImages = selectedImageItems.filter((item) => item.synced !== true);
 
+  const retentionDays = settings?.textClipRetentionDays;
+  const effectiveQuotaGb = storage?.clipsQuotaGb ?? settings?.clipsQuotaGb ?? 0;
   const quotaPercent =
-    storage && storage.clipsQuotaGb > 0
-      ? Math.min(100, Math.max(0, (storage.clipsUsedGb / storage.clipsQuotaGb) * 100))
+    storage && effectiveQuotaGb > 0
+      ? Math.min(100, Math.max(0, (storage.clipsUsedGb / effectiveQuotaGb) * 100))
       : 0;
   const storageLabel = storage
-    ? `${formatGb(storage.clipsUsedGb)} / ${formatGb(storage.clipsQuotaGb)} GB`
+    ? `${formatGb(storage.clipsUsedGb)} / ${formatGb(effectiveQuotaGb)} GB`
     : overviewStatus === "error"
       ? "Storage unavailable"
       : "Storage —";
+  const retentionTitle =
+    retentionDays === undefined
+      ? "Auto cleanup rules"
+      : retentionDays === 0
+        ? "Auto cleanup is off"
+        : "Auto cleanup is on";
+  const retentionLine =
+    retentionDays === undefined
+      ? "Loading cleanup rules from Settings…"
+      : retentionDays === 0
+        ? "Unstarred text clips are kept until you delete them · Favorites and Notes are never cleaned up"
+        : `Unstarred text clips are cleaned up after ${retentionDays} day${retentionDays === 1 ? "" : "s"} · Favorites and Notes are never cleaned up`;
+  const cleanupSummary = cleanup
+    ? `Last cleanup: removed ${formatInt(cleanup.removedCount)} file${cleanup.removedCount === 1 ? "" : "s"} · freed ${formatBytes(cleanup.freedBytes)}${cleanup.ranAt ? ` · ${formatClipTime(cleanup.ranAt)}` : ""}`
+    : null;
   const pendingLabel =
     clipImagesStatus === "error"
       ? "Sync unavailable"
@@ -1492,9 +1536,35 @@ export default function ClipsPage() {
     return value === null ? null : <span className="count">{formatInt(value)}</span>;
   }
 
-  function toggleWatching() {
-    setWatching((value) => !value);
-    showToast(CLIPBOARD_UNAVAILABLE, { duration: 3200 });
+  async function handleToggleWatch() {
+    if (clipboardBusy) return;
+    try {
+      const next = await toggleClipboardWatch();
+      showToast(next.watching ? "Clipboard capture started" : "Clipboard capture paused");
+    } catch (cause) {
+      showToast(`Could not update clipboard capture: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+    }
+  }
+
+  async function handleReadClipboardNow() {
+    if (clipboardBusy || readingClipboard) return;
+    setReadingClipboard(true);
+    try {
+      const outcome = await readClipboardNow();
+      if (!outcome.saved) {
+        showToast(outcome.message || "Nothing was saved from the clipboard");
+        return;
+      }
+      const extras: string[] = [];
+      if (outcome.redacted) extras.push("secrets redacted");
+      if (outcome.vaultSaved) extras.push("secret saved to Vault");
+      const base = outcome.message || "Saved clip";
+      showToast(extras.length > 0 ? `${base} · ${extras.join(" · ")}` : base, { tone: "success" });
+    } catch (cause) {
+      showToast(`Could not read clipboard: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+    } finally {
+      setReadingClipboard(false);
+    }
   }
 
   function handleOpenCleaner() {
@@ -1504,7 +1574,23 @@ export default function ClipsPage() {
   }
 
   function handleCleanupNow() {
-    showToast("Manual cleanup is not available in this build — automatic cleanup rules live in Settings", { duration: 4000 });
+    if (cleaningUp) return;
+    setCleanupConfirmOpen(false);
+    setCleaningUp(true);
+    void (async () => {
+      try {
+        const result = await cleanupClips();
+        const summary =
+          result.removedCount === 0
+            ? "No clips needed cleanup"
+            : `Removed ${formatInt(result.removedCount)} file${result.removedCount === 1 ? "" : "s"} · freed ${formatBytes(result.freedBytes)}`;
+        showToast(result.message || summary, { tone: "success", duration: 4000 });
+      } catch (cause) {
+        showToast(`Could not clean up clips: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      } finally {
+        setCleaningUp(false);
+      }
+    })();
   }
 
   function handleRefresh() {
@@ -1787,11 +1873,13 @@ export default function ClipsPage() {
             type="button"
             className={watching ? "capture-pill" : "chip chip-muted clips-watch-chip"}
             aria-pressed={watching}
-            title="Clipboard capture is not connected in this build — this chip shows a local visual state only"
-            onClick={toggleWatching}
+            aria-busy={clipboardBusy || undefined}
+            disabled={clipboardBusy}
+            title={watching ? "Clipboard capture is active — click to pause" : "Clipboard capture is paused — click to start"}
+            onClick={() => void handleToggleWatch()}
           >
             {watching ? <i aria-hidden="true" /> : null}
-            Clipboard capture{watching ? "" : " · Paused"}
+            {watching ? "Clipboard capture" : "Capture paused"}
           </button>
           <Button variant="soft" size="sm" leadingIcon={<TrashIcon />} onClick={handleOpenCleaner}>
             Image Cleanup
@@ -1813,10 +1901,8 @@ export default function ClipsPage() {
           <ClockIcon className="ico" />
         </div>
         <div className="ret-copy">
-          <strong>Auto cleanup is on</strong>
-          <div className="clips-ret-line">
-            Unstarred text clips are cleaned up after 30 days · Favorites and Notes are never cleaned up
-          </div>
+          <strong>{retentionTitle}</strong>
+          <div className="clips-ret-line">{retentionLine}</div>
           <div className="clips-ret-storage">
             <div className="clips-quota-bar" aria-hidden="true">
               <i style={{ width: `${quotaPercent}%` }} />
@@ -1827,9 +1913,17 @@ export default function ClipsPage() {
                 · {formatInt(storage.textClips)} text · {formatInt(storage.images)} images
               </div>
             ) : null}
+            {cleanupSummary ? <div className="clips-ret-last">{cleanupSummary}</div> : null}
           </div>
         </div>
-        <Button variant="soft" size="sm" onClick={handleCleanupNow} title="Manual cleanup is not available in this build">
+        <Button
+          variant="soft"
+          size="sm"
+          loading={cleaningUp}
+          disabled={clipboardBusy && !cleaningUp}
+          onClick={() => setCleanupConfirmOpen(true)}
+          title="Run clip cleanup now using the retention and quota rules from Settings"
+        >
           Clean up now
         </Button>
         <Button variant="soft" size="sm" onClick={() => setPage("settings")}>
@@ -1917,8 +2011,10 @@ export default function ClipsPage() {
           variant="primary"
           size="sm"
           leadingIcon={<ClipIcon />}
-          onClick={() => showToast(CLIPBOARD_UNAVAILABLE, { duration: 3200 })}
-          title="Clipboard capture is not available in this build"
+          loading={readingClipboard}
+          disabled={clipboardBusy || readingClipboard}
+          onClick={() => void handleReadClipboardNow()}
+          title="Save the current clipboard content as a clip"
         >
           Read clipboard now
         </Button>
@@ -1929,13 +2025,15 @@ export default function ClipsPage() {
               key: "save-now",
               label: "Save current clipboard",
               icon: <SaveIcon />,
-              onSelect: () => showToast(CLIPBOARD_UNAVAILABLE, { duration: 3200 }),
+              onSelect: () => { void handleReadClipboardNow(); },
+              disabled: clipboardBusy,
             },
             {
               key: "watch",
               label: watching ? "Stop watching" : "Start watching",
               icon: <ClockIcon />,
-              onSelect: toggleWatching,
+              onSelect: () => { void handleToggleWatch(); },
+              disabled: clipboardBusy,
             },
           ]}
           triggerClassName="toolbar-btn"
@@ -2321,6 +2419,35 @@ export default function ClipsPage() {
       >
         <p className="confirm-msg">
           Batch deletion removes the selected clips immediately. Unlike single-clip delete, batch delete has no undo.
+        </p>
+      </Dialog>
+
+      <Dialog
+        open={cleanupConfirmOpen}
+        onClose={() => {
+          if (!cleaningUp) setCleanupConfirmOpen(false);
+        }}
+        title="Clean up clips now?"
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="soft"
+              size="sm"
+              disabled={cleaningUp}
+              onClick={() => setCleanupConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" loading={cleaningUp} onClick={handleCleanupNow}>
+              Clean up now
+            </Button>
+          </>
+        }
+      >
+        <p className="confirm-msg">
+          Cleanup applies the retention and quota rules from Settings. Unstarred text clips past
+          retention and older clips over quota are moved to the trash; Favorites and Notes are kept.
         </p>
       </Dialog>
 

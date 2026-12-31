@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useKeyboardShortcuts, usePage, type PageId } from "../../hooks";
+import { parseShortcut, useKeyboardShortcuts, usePage, useSettings, type PageId } from "../../hooks";
 import DropZoneOverlay from "./DropZoneOverlay";
 import QuickPasteOverlay from "./QuickPasteOverlay";
 import QuickSearchOverlay from "./QuickSearchOverlay";
@@ -10,6 +10,18 @@ type ActiveOverlay = "search" | "paste" | null;
 interface DroppedBatch {
   id: number;
   files: File[];
+}
+
+const DEFAULT_GLOBAL_SHORTCUTS = {
+  appSearch: "CmdOrCtrl+K",
+  globalSearch: "CmdOrCtrl+Shift+G",
+  quickNote: "CmdOrCtrl+N",
+};
+
+function effectiveShortcut(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  if (!trimmed) return fallback;
+  return parseShortcut(trimmed) ? trimmed : fallback;
 }
 
 const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
@@ -31,10 +43,15 @@ const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
  */
 export function GlobalOverlays() {
   const { setPage } = usePage();
+  const { settings, status: settingsStatus, loadSettings } = useSettings();
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay>(null);
   const [dropped, setDropped] = useState<DroppedBatch | null>(null);
   const dropSeqRef = useRef(0);
   const quickNoteTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (settingsStatus === "idle") void loadSettings();
+  }, [settingsStatus, loadSettings]);
 
   useEffect(
     () => () => {
@@ -104,15 +121,28 @@ export function GlobalOverlays() {
     }, 80);
   }
 
+  const appSearchShortcut = effectiveShortcut(
+    settings?.shortcuts.appSearch,
+    DEFAULT_GLOBAL_SHORTCUTS.appSearch,
+  );
+  const globalSearchShortcut = effectiveShortcut(
+    settings?.shortcuts.globalSearch,
+    DEFAULT_GLOBAL_SHORTCUTS.globalSearch,
+  );
+  const quickNoteShortcut = effectiveShortcut(
+    settings?.shortcuts.quickNote,
+    DEFAULT_GLOBAL_SHORTCUTS.quickNote,
+  );
+
   useKeyboardShortcuts([
     {
-      shortcut: "CmdOrCtrl+K",
+      shortcut: appSearchShortcut,
       allowInEditable: true,
       enabled: !dropOpen,
       handler: () => setActiveOverlay((current) => (current === "search" ? null : "search")),
     },
     {
-      shortcut: "CmdOrCtrl+Shift+G",
+      shortcut: globalSearchShortcut,
       allowInEditable: true,
       enabled: !dropOpen,
       handler: () => setActiveOverlay("search"),
@@ -124,7 +154,7 @@ export function GlobalOverlays() {
       handler: () => setActiveOverlay((current) => (current === "paste" ? null : "paste")),
     },
     {
-      shortcut: "CmdOrCtrl+N",
+      shortcut: quickNoteShortcut,
       enabled: navigationEnabled,
       handler: handleQuickNote,
     },

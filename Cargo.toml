@@ -25,6 +25,7 @@ console = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
+url = "2"
 
 # Git
 git2 = { version = "0.19", features = ["vendored-openssl"] }

@@ -1,13 +1,17 @@
 mod app_meta;
 mod cli;
+mod clipboard;
 mod content;
 mod editor;
 mod external_files;
 mod git_sync;
+mod import;
 mod integrations;
 mod overview;
+mod runtime;
 mod settings;
 mod state;
+mod tray;
 mod unread;
 mod vault;
 
@@ -20,6 +24,7 @@ struct ChangeSubscriptionState(Mutex<Option<ChangeSubscription>>);
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let sync_dir = overview::resolve_sync_dir();
@@ -34,6 +39,10 @@ pub fn run() {
                     eprintln!("[gitmemo] change subscription unavailable: {error}");
                     app.manage(ChangeSubscriptionState(Mutex::new(None)));
                 }
+            }
+            clipboard::auto_start_if_enabled(app.handle());
+            if let Err(error) = tray::setup_tray(app.handle()) {
+                eprintln!("[gitmemo] tray unavailable: {error}");
             }
             Ok(())
         })
@@ -100,6 +109,21 @@ pub fn run() {
             vault::reveal_vault_entry,
             vault::delete_vault_entry,
             app_meta::get_app_meta,
+            clipboard::get_clipboard_status,
+            clipboard::start_clipboard_watch,
+            clipboard::stop_clipboard_watch,
+            clipboard::read_clipboard_now,
+            clipboard::save_clipboard_text,
+            clipboard::cleanup_clips,
+            clipboard::get_cleanup_state,
+            import::check_import_files,
+            import::import_files,
+            import::import_markdown_documents,
+            runtime::set_remote,
+            runtime::set_branch,
+            runtime::get_ssh_public_key,
+            runtime::reveal_content,
+            runtime::check_for_updates,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

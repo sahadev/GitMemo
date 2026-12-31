@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ChevronRightIcon,
   ChatIcon,
@@ -35,6 +35,7 @@ export default function Sidebar() {
   const { counts: unreadCounts } = useUnread();
   const { showToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(true);
+  const [collapsedMoreOpen, setCollapsedMoreOpen] = useState(false);
 
   const notesCount = stats?.notes.total ?? 0;
   const conversationsCount = stats?.conversations.total ?? 0;
@@ -50,21 +51,30 @@ export default function Sidebar() {
   const clipsQuota = storage?.clipsQuotaGb ?? 4;
   const quotaPercent = clipsQuota > 0 ? Math.min(100, Math.round((clipsUsed / clipsQuota) * 100)) : 0;
 
+  const activeMoreOpen = sidebarCollapsed ? collapsedMoreOpen : moreOpen;
+
+  useEffect(() => {
+    setCollapsedMoreOpen(false);
+  }, [page, sidebarCollapsed]);
+
   const navButton = (id: PageId, label: string, icon: ReactNode, count?: string, unreadCount?: number) => (
     <button
       type="button"
       className={`nav-item${page === id ? " active" : ""}`}
-      onClick={() => setPage(id)}
+      onClick={() => {
+        setCollapsedMoreOpen(false);
+        setPage(id);
+      }}
       title={label}
     >
       {icon}
       <span>{label}</span>
+      {count !== undefined ? <span className="nav-count">{count}</span> : null}
       {unreadCount && unreadCount > 0 ? (
         <span className="nav-unread" title={`${unreadCount} unread`}>
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       ) : null}
-      {count !== undefined ? <span className="nav-count">{count}</span> : null}
     </button>
   );
 
@@ -75,7 +85,10 @@ export default function Sidebar() {
         type="button"
         title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        onClick={toggleSidebar}
+        onClick={() => {
+          if (sidebarCollapsed) setCollapsedMoreOpen(false);
+          toggleSidebar();
+        }}
       >
         <ChevronRightIcon className="ico" />
       </button>
@@ -100,14 +113,17 @@ export default function Sidebar() {
             <button
               className="nav-more-toggle"
               type="button"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((open) => !open)}
+              aria-expanded={activeMoreOpen}
+              onClick={() => {
+                if (sidebarCollapsed) setCollapsedMoreOpen((open) => !open);
+                else setMoreOpen((open) => !open);
+              }}
             >
               <MoreIcon className="ico" />
               <span>More</span>
               <ChevronRightIcon className="ico chev" />
             </button>
-            {moreOpen ? (
+            {activeMoreOpen ? (
               <div className="nav-more-items">
                 {MORE_PAGES.map((entry) => {
                   const count =

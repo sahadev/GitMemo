@@ -27,9 +27,10 @@ import {
 import { useOverlaySearch } from "./useOverlaySearch";
 
 function renderSnippet(text: string): ReactNode {
-  return text.split("**").map((part, index) => {
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => {
     if (!part) return null;
-    if (index % 2 === 1) return <mark key={index}>{part}</mark>;
+    const bold = /^\*\*([^*\n]+)\*\*$/.exec(part);
+    if (bold) return <mark key={index}>{bold[1]}</mark>;
     return <span key={index}>{part}</span>;
   });
 }

@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import ContentModal from "../components/content/ContentModal";
 import Markdown from "../components/content/Markdown";
 import {
@@ -47,6 +48,7 @@ import {
   usePlatformFlags,
   useResizablePanel,
   useToast,
+  useUnread,
   type ContentDetail,
   type ContentItem,
   type ContentSort,
@@ -145,6 +147,14 @@ function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string" && error.trim()) return error.trim();
   return "Something went wrong";
+}
+
+const UNREAD_FOLDERS = ["notes", "conversations", "plans"];
+
+function isUnreadTrackedPath(path: string | null | undefined): path is string {
+  if (!path) return false;
+  const folder = path.split("/")[0] ?? "";
+  return UNREAD_FOLDERS.includes(folder);
 }
 
 function parseFrontmatter(raw: string): ParsedMarkdown {
@@ -1452,10 +1462,25 @@ export default function NotesPage() {
     saveContentDetail,
     setContentFavorite,
     deleteCurrentContent,
+    revealContent,
   } = useContentDetail();
   const { showToast } = useToast();
   const { meta: overviewMeta } = useOverview();
+  const { markRead } = useUnread();
   const platformFlags = usePlatformFlags();
+
+  const markedReadRef = useRef<Set<string>>(new Set());
+  const markReadOnce = useCallback(
+    (path: string | null | undefined) => {
+      if (!isUnreadTrackedPath(path)) return;
+      if (markedReadRef.current.has(path)) return;
+      markedReadRef.current.add(path);
+      void markRead(path).catch(() => {
+        markedReadRef.current.delete(path);
+      });
+    },
+    [markRead],
+  );
 
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [listCollapsed, setListCollapsed] = useState<boolean>(() => {
@@ -1499,6 +1524,10 @@ export default function NotesPage() {
 
   const activeDetail =
     detail && selectedPath && (detail.path === selectedPath || detail.path === selectedPath.trim()) ? detail : null;
+
+  useEffect(() => {
+    if (activeDetail?.unread) markReadOnce(activeDetail.path);
+  }, [activeDetail, markReadOnce]);
 
   const filtersActive = kind !== "all" || starredOnly || unreadOnly || Boolean(query.trim());
   const initialLoading = (notesStatus === "idle" || notesLoading) && items.length === 0;
@@ -1546,11 +1575,12 @@ export default function NotesPage() {
         return;
       }
       pendingCreatedPathRef.current = null;
+      if (item.unread) markReadOnce(item.path);
       if (selectedPath === item.path && detail && detail.path === item.path && detailStatus !== "error") return;
       setSelectedPath(item.path);
       void openContent(item.path);
     },
-    [detail, detailStatus, inlineEditing, openContent, selectedPath, showToast],
+    [detail, detailStatus, inlineEditing, openContent, selectedPath, showToast, markReadOnce],
   );
 
   const { navPrev, navNext } = useListNavigation<ContentItem>({
@@ -1761,13 +1791,29 @@ export default function NotesPage() {
         ? "Reveal in Explorer"
         : "Reveal in File Manager";
 
-  const handleReveal = () => {
+  const handleReveal = async () => {
     if (!detail) return;
-    showToast(`${revealLabel} isn't available in this build · ${detail.path}`);
+    try {
+      await revealContent(detail.path);
+    } catch (cause) {
+      showToast(`${revealLabel} failed · ${errorMessage(cause)}`, { tone: "error" });
+    }
   };
 
   const handleExportPdf = () => {
-    showToast("Export PDF isn't available in this build · use your system print dialog");
+    if (!detail) return;
+    if (typeof window.print !== "function") {
+      showToast("Printing isn't available in this environment", { tone: "error" });
+      return;
+    }
+    showToast("Opening print dialog…");
+    window.setTimeout(() => {
+      try {
+        window.print();
+      } catch (cause) {
+        showToast(`Couldn't open the print dialog: ${errorMessage(cause)}`, { tone: "error" });
+      }
+    }, 80);
   };
 
   const handleComposerKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -2246,6 +2292,29 @@ export default function NotesPage() {
           />
         </ContentModal>
       ) : null}
+
+      {detail && detail.exists && !detail.isBinary && !detail.path.startsWith("conversations/")
+        ? createPortal(
+            <div className="sp-print-doc" aria-hidden="true">
+              <h1>{detail.title?.trim() || "Untitled Note"}</h1>
+              <div className="sp-print-meta">
+                {[
+                  kindMeta(detail.kind).label,
+                  detail.source,
+                  detail.path,
+                  formatUpdated(detail.modifiedTs, detail.date),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+              <Markdown
+                className="sp-print-body"
+                content={parseFrontmatter(detail.content).body || detail.content}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   );
 }

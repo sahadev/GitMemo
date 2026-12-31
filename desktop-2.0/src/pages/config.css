@@ -279,8 +279,8 @@
   height: 1px;
 }
 
-.config-detail-meta {
-  margin: -6px 0 14px;
+.detail-meta.config-detail-meta {
+  margin: -4px 0 14px;
 }
 
 .config-modal-state {

@@ -2,9 +2,11 @@ import { useCallback } from "react";
 import { useDataStore } from "../stores";
 
 /**
- * Git status, manual sync, remote test, sync logs and crash logs.
+ * Git status, manual sync, remote test, sync logs, crash logs and runtime
+ * settings helpers (remote/branch updates, SSH public key, update check).
  * `syncNow()` sets the sync state to syncing, runs `sync_now`, then refreshes
  * git status (always), sync logs (when loaded) and overview (when loaded).
+ * `setRemote`/`setBranch` refresh git status (always) and overview (when loaded).
  * `testRemote()` returns the backend message or rejects with the error message
  * (and refreshes sync logs if they are loaded, since failures append a log).
  */
@@ -13,6 +15,7 @@ export function useGitSync() {
   const sync = useDataStore((state) => state.sync);
   const syncLogsSlice = useDataStore((state) => state.syncLogs);
   const crashLogsSlice = useDataStore((state) => state.crashLogs);
+  const runtime = useDataStore((state) => state.runtime);
   const loadGitStatus = useDataStore((state) => state.loadGitStatus);
   const syncNow = useDataStore((state) => state.syncNow);
   const testRemote = useDataStore((state) => state.testRemote);
@@ -20,8 +23,13 @@ export function useGitSync() {
   const clearSyncLogs = useDataStore((state) => state.clearSyncLogs);
   const loadCrashLogs = useDataStore((state) => state.loadCrashLogs);
   const clearCrashLogs = useDataStore((state) => state.clearCrashLogs);
+  const setRemote = useDataStore((state) => state.setRemote);
+  const setBranch = useDataStore((state) => state.setBranch);
+  const loadSshPublicKey = useDataStore((state) => state.loadSshPublicKey);
+  const checkForUpdates = useDataStore((state) => state.checkForUpdates);
 
   const refreshGitStatus = useCallback(() => loadGitStatus(), [loadGitStatus]);
+  const refreshSshPublicKey = useCallback(() => loadSshPublicKey(), [loadSshPublicKey]);
 
   return {
     gitStatus: gitStatusSlice.data,
@@ -56,5 +64,23 @@ export function useGitSync() {
     clearSyncLogs,
     loadCrashLogs,
     clearCrashLogs,
+
+    sshPublicKey: runtime.sshPublicKey,
+    sshPublicKeyStatus: runtime.sshPublicKeyStatus,
+    sshPublicKeyLoading: runtime.sshPublicKeyStatus === "loading",
+    sshPublicKeyError: runtime.sshPublicKeyError,
+    sshPublicKeyLoadedAt: runtime.sshPublicKeyLoadedAt,
+    loadSshPublicKey,
+    refreshSshPublicKey,
+
+    updateCheck: runtime.updateCheck,
+    updateCheckStatus: runtime.updateCheckStatus,
+    updateCheckLoading: runtime.updateCheckStatus === "loading",
+    updateCheckError: runtime.updateCheckError,
+    updateCheckLoadedAt: runtime.updateCheckLoadedAt,
+    checkForUpdates,
+
+    setRemote,
+    setBranch,
   };
 }

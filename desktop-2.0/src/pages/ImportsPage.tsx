@@ -38,10 +38,12 @@ import {
   useListKeyboardNavigation,
   useListNavigation,
   useMenuKeyboardNav,
+  useSettings,
   useTimedCopy,
   useToast,
   type ContentItem,
   type ContentSort,
+  type ImportResult,
 } from "../hooks";
 import "./imports.css";
 
@@ -154,6 +156,12 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatLimitKb(kb: number): string {
+  if (!Number.isFinite(kb) || kb <= 0) return "—";
+  if (kb >= 1024) return `${(kb / 1024).toFixed(1).replace(/\.0$/, "")} MB`;
+  return `${Math.round(kb)} KB`;
+}
+
 function parseDate(value?: string | null, ts?: number): Date | null {
   if (value) {
     const parsed = new Date(value);
@@ -200,6 +208,7 @@ function formatLongDate(value?: string | null, ts?: number): string {
 export default function ImportsPage() {
   const imports = useImports();
   const content = useContentDetail();
+  const { settings, loadSettings } = useSettings();
   const { showToast } = useToast();
   const { copied, copyText } = useTimedCopy<"path" | "content">({ resetDelay: 1500 });
 
@@ -220,6 +229,11 @@ export default function ImportsPage() {
     deleteContent,
     undoDelete,
     setFavorite,
+    importing,
+    importMode,
+    lastImportResult,
+    importError,
+    pickAndImportFiles,
   } = imports;
 
   const [searchInput, setSearchInput] = useState(query);
@@ -235,6 +249,7 @@ export default function ImportsPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [starBusy, setStarBusy] = useState(false);
+  const [dismissedResult, setDismissedResult] = useState<ImportResult | null>(null);
 
   const menuAnchorRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useMenuKeyboardNav(menuOpen, () => setMenuOpen(false));
@@ -244,6 +259,10 @@ export default function ImportsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void loadSettings();
+  }, [loadSettings]);
 
   useEffect(
     () => () => {
@@ -329,6 +348,8 @@ export default function ImportsPage() {
   );
   const initialLoading = (loading || status === "idle") && items.length === 0;
   const hasQuery = Boolean(query.trim() || searchInput.trim());
+  const importLimitLabel = settings ? formatLimitKb(settings.importFileSizeLimitKb) : "…";
+  const visibleImportResult = lastImportResult && lastImportResult !== dismissedResult ? lastImportResult : null;
 
   const closeDetailModal = () => {
     setMenuOpen(false);
@@ -434,9 +455,15 @@ export default function ImportsPage() {
     if (ok) showToast("Content copied", { tone: "success" });
   };
 
-  const handleReveal = () => {
+  const handleReveal = async () => {
     setMenuOpen(false);
-    showToast("Reveal in file manager is not available in this build.");
+    const target = detail?.path ?? detailPath;
+    if (!target) return;
+    try {
+      await content.revealContent(target);
+    } catch (error) {
+      showToast(`Could not reveal file: ${errorMessage(error)}`, { tone: "error" });
+    }
   };
 
   const handleCopyFullPath = () => {
@@ -446,7 +473,18 @@ export default function ImportsPage() {
 
   const handleExportPdf = () => {
     setMenuOpen(false);
-    showToast("Export PDF is not available in this build.");
+    if (typeof window.print !== "function") {
+      showToast("Printing is not available in this environment", { tone: "error" });
+      return;
+    }
+    showToast("Opening print dialog · choose Save as PDF");
+    window.setTimeout(() => {
+      try {
+        window.print();
+      } catch (error) {
+        showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
+      }
+    }, 60);
   };
 
   const handleConfirmDelete = async () => {
@@ -482,10 +520,34 @@ export default function ImportsPage() {
     }
   };
 
-  const showImportUnavailable = () => {
-    showToast("Importing files from the desktop file picker is not wired in this build.", {
-      duration: 4000,
-    });
+  const runPickerImport = async (mode: "files" | "markdown") => {
+    if (importing) return;
+    try {
+      const result = await pickAndImportFiles(mode);
+      if (!result) return;
+      const importedCount = result.imported.length;
+      const rejectedCount = result.rejected.length;
+      if (importedCount === 0 && rejectedCount === 0) {
+        showToast(result.message || "Nothing imported");
+        return;
+      }
+      if (importedCount > 0) setDismissedResult(null);
+      const reasons = Array.from(new Set(result.rejected.map((entry) => entry.reason).filter(Boolean)));
+      let message =
+        importedCount > 0
+          ? `Imported ${importedCount} file${importedCount === 1 ? "" : "s"}`
+          : result.message || "No files imported";
+      if (rejectedCount > 0) {
+        const preview = reasons.slice(0, 2).join("; ");
+        message += ` · ${rejectedCount} rejected${preview ? `: ${preview}${reasons.length > 2 ? ` (+${reasons.length - 2} more)` : ""}` : ""}`;
+      }
+      showToast(message, {
+        tone: importedCount > 0 && rejectedCount === 0 ? "success" : importedCount === 0 ? "error" : "default",
+        duration: rejectedCount > 0 ? 5200 : 3000,
+      });
+    } catch (error) {
+      showToast(`Import failed: ${errorMessage(error)}`, { tone: "error", duration: 5000 });
+    }
   };
 
   useKeyboardShortcuts(
@@ -533,7 +595,7 @@ export default function ImportsPage() {
         </button>
         {menuOpen ? (
           <div className="more-menu" role="menu" ref={menuRef} tabIndex={-1}>
-            <button type="button" className="more-item" role="menuitem" onClick={handleReveal}>
+            <button type="button" className="more-item" role="menuitem" onClick={() => void handleReveal()}>
               <FolderIcon className="ico" />
               Reveal in Finder
             </button>
@@ -877,10 +939,12 @@ export default function ImportsPage() {
             variant="soft"
             size="sm"
             leadingIcon={<NoteIcon className="ico" />}
-            onClick={showImportUnavailable}
-            title="Desktop file picker is not wired in this build"
+            loading={importing && importMode === "markdown"}
+            disabled={importing}
+            onClick={() => void runPickerImport("markdown")}
+            title="Choose Markdown files to import"
           >
-            Import Markdown files
+            {importing && importMode === "markdown" ? "Importing…" : "Import Markdown files"}
           </Button>
           <Button
             variant="soft"
@@ -895,10 +959,12 @@ export default function ImportsPage() {
             variant="primary"
             size="sm"
             leadingIcon={<ImportIcon className="ico" />}
-            onClick={showImportUnavailable}
-            title="Desktop file picker is not wired in this build"
+            loading={importing && importMode === "files"}
+            disabled={importing}
+            onClick={() => void runPickerImport("files")}
+            title="Choose files to import"
           >
-            Import files
+            {importing && importMode === "files" ? "Importing…" : "Import files"}
           </Button>
         </div>
       </div>
@@ -956,8 +1022,61 @@ export default function ImportsPage() {
             onChange={(event) => void load({ sort: event.target.value as ContentSort })}
           />
         </div>
-        <span className="imports-hint">Import size limit 2 MB</span>
+        <span className="imports-hint">Import size limit {importLimitLabel}</span>
       </div>
+
+      {importError ? (
+        <div className="imports-error-banner" role="alert">
+          <span>Import failed: {importError}</span>
+        </div>
+      ) : null}
+
+      {visibleImportResult ? (
+        <div className="imports-result-banner" role="status">
+          <div className="imports-result-head">
+            <strong>
+              Last import · {visibleImportResult.imported.length} imported
+              {visibleImportResult.rejected.length > 0
+                ? ` · ${visibleImportResult.rejected.length} rejected`
+                : ""}
+            </strong>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => setDismissedResult(lastImportResult)}
+            >
+              Dismiss
+            </button>
+          </div>
+          {visibleImportResult.imported.length > 0 ? (
+            <div className="imports-result-line">
+              Imported:{" "}
+              {visibleImportResult.imported
+                .map((file) => file.originalName || file.destPath)
+                .join(", ")}
+            </div>
+          ) : null}
+          {visibleImportResult.rejected.length > 0 ? (
+            <ul className="imports-result-rejections">
+              {visibleImportResult.rejected.map((entry, index) => (
+                <li key={`${entry.path}-${index}`}>
+                  <code>{entry.fileName || entry.path}</code>
+                  <span>
+                    {" "}
+                    — {entry.reason}
+                    {entry.size !== null ? ` (${formatFileSize(entry.size)})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {visibleImportResult.imported.length === 0 &&
+          visibleImportResult.rejected.length === 0 &&
+          visibleImportResult.message ? (
+            <div className="imports-result-line">{visibleImportResult.message}</div>
+          ) : null}
+        </div>
+      ) : null}
 
       {error && items.length > 0 ? (
         <div className="imports-error-banner" role="alert">
@@ -1003,17 +1122,23 @@ export default function ImportsPage() {
                   variant="soft"
                   size="sm"
                   leadingIcon={<NoteIcon className="ico" />}
-                  onClick={showImportUnavailable}
+                  loading={importing && importMode === "markdown"}
+                  disabled={importing}
+                  onClick={() => void runPickerImport("markdown")}
+                  title="Choose Markdown files to import"
                 >
-                  Import Markdown files
+                  {importing && importMode === "markdown" ? "Importing…" : "Import Markdown files"}
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
                   leadingIcon={<ImportIcon className="ico" />}
-                  onClick={showImportUnavailable}
+                  loading={importing && importMode === "files"}
+                  disabled={importing}
+                  onClick={() => void runPickerImport("files")}
+                  title="Choose files to import"
                 >
-                  Import files
+                  {importing && importMode === "files" ? "Importing…" : "Import files"}
                 </Button>
               </div>
             ) : (
@@ -1094,7 +1219,7 @@ export default function ImportsPage() {
             ) : null}
           </div>
           <p className="imports-foot">
-            Import size limit 2 MB · {visibleTotal} {visibleTotal === 1 ? "file" : "files"} in Imports.
+            Import size limit {importLimitLabel} · {visibleTotal} {visibleTotal === 1 ? "file" : "files"} in Imports.
           </p>
         </>
       )}

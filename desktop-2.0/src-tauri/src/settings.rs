@@ -11,6 +11,8 @@ pub const SETTINGS_FILE: &str = "desktop_settings.toml";
 pub const IMPORT_FILE_SIZE_LIMIT_MIN_KB: u64 = 500;
 pub const IMPORT_FILE_SIZE_LIMIT_MAX_KB: u64 = 20 * 1024;
 pub const IMPORT_FILE_SIZE_LIMIT_DEFAULT_KB: u64 = 2 * 1024;
+pub const TEXT_CLIP_RETENTION_DEFAULT_DAYS: u32 = 30;
+pub const CLIPS_QUOTA_DEFAULT_GB: u32 = 4;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -50,8 +52,43 @@ fn default_edit_selected_shortcut() -> String {
 fn default_delete_selected_shortcut() -> String {
     "CmdOrCtrl+Delete".into()
 }
+fn default_refresh_selected_shortcut() -> String {
+    "CmdOrCtrl+R".into()
+}
+fn default_favorite_selected_shortcut() -> String {
+    "CmdOrCtrl+Shift+S".into()
+}
+fn default_toggle_split_preview_shortcut() -> String {
+    "CmdOrCtrl+\\".into()
+}
+fn default_copy_selected_shortcut() -> String {
+    "CmdOrCtrl+Shift+C".into()
+}
+fn default_more_actions_shortcut() -> String {
+    "CmdOrCtrl+.".into()
+}
 fn default_import_file_size_limit_kb() -> u64 {
     IMPORT_FILE_SIZE_LIMIT_DEFAULT_KB
+}
+fn default_text_clip_retention_days() -> u32 {
+    TEXT_CLIP_RETENTION_DEFAULT_DAYS
+}
+fn default_clips_quota_gb() -> u32 {
+    CLIPS_QUOTA_DEFAULT_GB
+}
+
+fn normalize_text_clip_retention_days(days: u32) -> u32 {
+    match days {
+        0 | 30 | 90 => days,
+        _ => TEXT_CLIP_RETENTION_DEFAULT_DAYS,
+    }
+}
+
+fn normalize_clips_quota_gb(gb: u32) -> u32 {
+    match gb {
+        4 | 8 | 16 => gb,
+        _ => CLIPS_QUOTA_DEFAULT_GB,
+    }
 }
 fn default_language() -> String {
     "en".into()
@@ -80,6 +117,16 @@ struct KeyboardShortcutsFile {
     edit_selected: String,
     #[serde(default = "default_delete_selected_shortcut")]
     delete_selected: String,
+    #[serde(default = "default_refresh_selected_shortcut")]
+    refresh_selected: String,
+    #[serde(default = "default_favorite_selected_shortcut")]
+    favorite_selected: String,
+    #[serde(default = "default_toggle_split_preview_shortcut")]
+    toggle_split_preview: String,
+    #[serde(default = "default_copy_selected_shortcut")]
+    copy_selected: String,
+    #[serde(default = "default_more_actions_shortcut")]
+    more_actions: String,
 }
 
 impl Default for KeyboardShortcutsFile {
@@ -91,6 +138,11 @@ impl Default for KeyboardShortcutsFile {
             find_in_document: default_find_in_document_shortcut(),
             edit_selected: default_edit_selected_shortcut(),
             delete_selected: default_delete_selected_shortcut(),
+            refresh_selected: default_refresh_selected_shortcut(),
+            favorite_selected: default_favorite_selected_shortcut(),
+            toggle_split_preview: default_toggle_split_preview_shortcut(),
+            copy_selected: default_copy_selected_shortcut(),
+            more_actions: default_more_actions_shortcut(),
         }
     }
 }
@@ -119,6 +171,10 @@ struct SettingsFile {
     shortcuts: KeyboardShortcutsFile,
     #[serde(default = "default_import_file_size_limit_kb")]
     import_file_size_limit_kb: u64,
+    #[serde(default = "default_text_clip_retention_days")]
+    text_clip_retention_days: u32,
+    #[serde(default = "default_clips_quota_gb")]
+    clips_quota_gb: u32,
 }
 
 impl Default for SettingsFile {
@@ -135,6 +191,8 @@ impl Default for SettingsFile {
             proxy_url: String::new(),
             shortcuts: KeyboardShortcutsFile::default(),
             import_file_size_limit_kb: IMPORT_FILE_SIZE_LIMIT_DEFAULT_KB,
+            text_clip_retention_days: TEXT_CLIP_RETENTION_DEFAULT_DAYS,
+            clips_quota_gb: CLIPS_QUOTA_DEFAULT_GB,
         }
     }
 }
@@ -156,6 +214,16 @@ pub struct KeyboardShortcuts {
     pub edit_selected: String,
     #[serde(default = "default_delete_selected_shortcut")]
     pub delete_selected: String,
+    #[serde(default = "default_refresh_selected_shortcut")]
+    pub refresh_selected: String,
+    #[serde(default = "default_favorite_selected_shortcut")]
+    pub favorite_selected: String,
+    #[serde(default = "default_toggle_split_preview_shortcut")]
+    pub toggle_split_preview: String,
+    #[serde(default = "default_copy_selected_shortcut")]
+    pub copy_selected: String,
+    #[serde(default = "default_more_actions_shortcut")]
+    pub more_actions: String,
 }
 
 impl Default for KeyboardShortcuts {
@@ -167,6 +235,11 @@ impl Default for KeyboardShortcuts {
             find_in_document: default_find_in_document_shortcut(),
             edit_selected: default_edit_selected_shortcut(),
             delete_selected: default_delete_selected_shortcut(),
+            refresh_selected: default_refresh_selected_shortcut(),
+            favorite_selected: default_favorite_selected_shortcut(),
+            toggle_split_preview: default_toggle_split_preview_shortcut(),
+            copy_selected: default_copy_selected_shortcut(),
+            more_actions: default_more_actions_shortcut(),
         }
     }
 }
@@ -196,6 +269,10 @@ pub struct Settings {
     pub shortcuts: KeyboardShortcuts,
     #[serde(default = "default_import_file_size_limit_kb")]
     pub import_file_size_limit_kb: u64,
+    #[serde(default = "default_text_clip_retention_days")]
+    pub text_clip_retention_days: u32,
+    #[serde(default = "default_clips_quota_gb")]
+    pub clips_quota_gb: u32,
     #[serde(default = "default_language")]
     pub language: String,
 }
@@ -214,6 +291,8 @@ impl Default for Settings {
             proxy_url: String::new(),
             shortcuts: KeyboardShortcuts::default(),
             import_file_size_limit_kb: IMPORT_FILE_SIZE_LIMIT_DEFAULT_KB,
+            text_clip_retention_days: TEXT_CLIP_RETENTION_DEFAULT_DAYS,
+            clips_quota_gb: CLIPS_QUOTA_DEFAULT_GB,
             language: default_language(),
         }
     }
@@ -238,10 +317,19 @@ impl From<&SettingsFile> for Settings {
                 find_in_document: file.shortcuts.find_in_document.clone(),
                 edit_selected: file.shortcuts.edit_selected.clone(),
                 delete_selected: file.shortcuts.delete_selected.clone(),
+                refresh_selected: file.shortcuts.refresh_selected.clone(),
+                favorite_selected: file.shortcuts.favorite_selected.clone(),
+                toggle_split_preview: file.shortcuts.toggle_split_preview.clone(),
+                copy_selected: file.shortcuts.copy_selected.clone(),
+                more_actions: file.shortcuts.more_actions.clone(),
             },
             import_file_size_limit_kb: normalize_import_file_size_limit_kb(
                 file.import_file_size_limit_kb,
             ),
+            text_clip_retention_days: normalize_text_clip_retention_days(
+                file.text_clip_retention_days,
+            ),
+            clips_quota_gb: normalize_clips_quota_gb(file.clips_quota_gb),
             language: default_language(),
         }
     }
@@ -266,10 +354,19 @@ impl From<&Settings> for SettingsFile {
                 find_in_document: settings.shortcuts.find_in_document.clone(),
                 edit_selected: settings.shortcuts.edit_selected.clone(),
                 delete_selected: settings.shortcuts.delete_selected.clone(),
+                refresh_selected: settings.shortcuts.refresh_selected.clone(),
+                favorite_selected: settings.shortcuts.favorite_selected.clone(),
+                toggle_split_preview: settings.shortcuts.toggle_split_preview.clone(),
+                copy_selected: settings.shortcuts.copy_selected.clone(),
+                more_actions: settings.shortcuts.more_actions.clone(),
             },
             import_file_size_limit_kb: normalize_import_file_size_limit_kb(
                 settings.import_file_size_limit_kb,
             ),
+            text_clip_retention_days: normalize_text_clip_retention_days(
+                settings.text_clip_retention_days,
+            ),
+            clips_quota_gb: normalize_clips_quota_gb(settings.clips_quota_gb),
         }
     }
 }
@@ -342,6 +439,9 @@ pub(crate) fn load_settings_at(state_dir: &Path) -> Settings {
     };
     settings.import_file_size_limit_kb =
         normalize_import_file_size_limit_kb(settings.import_file_size_limit_kb);
+    settings.text_clip_retention_days =
+        normalize_text_clip_retention_days(settings.text_clip_retention_days);
+    settings.clips_quota_gb = normalize_clips_quota_gb(settings.clips_quota_gb);
     settings.language = load_language_at(state_dir);
     settings
 }
@@ -364,6 +464,9 @@ fn validate_proxy_url(mode: &ProxyMode, url: &str) -> Result<(), String> {
 pub(crate) fn save_settings_at(state_dir: &Path, mut settings: Settings) -> Result<Settings, String> {
     settings.import_file_size_limit_kb =
         normalize_import_file_size_limit_kb(settings.import_file_size_limit_kb);
+    settings.text_clip_retention_days =
+        normalize_text_clip_retention_days(settings.text_clip_retention_days);
+    settings.clips_quota_gb = normalize_clips_quota_gb(settings.clips_quota_gb);
     settings.proxy_url = settings.proxy_url.trim().to_string();
     validate_proxy_url(&settings.proxy_mode, &settings.proxy_url)?;
 
@@ -378,6 +481,16 @@ pub(crate) fn save_settings_at(state_dir: &Path, mut settings: Settings) -> Resu
     write_string_atomic(&settings_path(state_dir), &content)?;
     save_language_at(state_dir, &language)?;
     Ok(settings)
+}
+
+pub(crate) fn set_clipboard_autostart_at(state_dir: &Path, enabled: bool) -> Result<(), String> {
+    let mut settings = load_settings_at(state_dir);
+    if settings.clipboard_autostart == enabled {
+        return Ok(());
+    }
+    settings.clipboard_autostart = enabled;
+    save_settings_at(state_dir, settings)?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -485,6 +598,66 @@ mod tests {
         let mut settings = Settings::default();
         settings.language = "fr".to_string();
         assert!(save_settings_at(tmp.path(), settings).is_err());
+    }
+
+    #[test]
+    fn defaults_include_all_eleven_shortcuts_and_retention_fields() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.shortcuts.refresh_selected, "CmdOrCtrl+R");
+        assert_eq!(defaults.shortcuts.favorite_selected, "CmdOrCtrl+Shift+S");
+        assert_eq!(defaults.shortcuts.toggle_split_preview, "CmdOrCtrl+\\");
+        assert_eq!(defaults.shortcuts.copy_selected, "CmdOrCtrl+Shift+C");
+        assert_eq!(defaults.shortcuts.more_actions, "CmdOrCtrl+.");
+        assert_eq!(defaults.text_clip_retention_days, 30);
+        assert_eq!(defaults.clips_quota_gb, 4);
+    }
+
+    #[test]
+    fn persists_retention_quota_and_extra_shortcuts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut settings = Settings::default();
+        settings.text_clip_retention_days = 90;
+        settings.clips_quota_gb = 16;
+        settings.shortcuts.toggle_split_preview = "CmdOrCtrl+Shift+P".to_string();
+        let saved = save_settings_at(tmp.path(), settings).unwrap();
+        assert_eq!(saved.text_clip_retention_days, 90);
+        assert_eq!(saved.clips_quota_gb, 16);
+        let raw = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
+        assert!(raw.contains("text_clip_retention_days = 90"));
+        assert!(raw.contains("clips_quota_gb = 16"));
+        assert!(raw.contains("refresh_selected = \"CmdOrCtrl+R\""));
+        assert!(raw.contains("toggle_split_preview = \"CmdOrCtrl+Shift+P\""));
+        assert!(raw.contains("more_actions = \"CmdOrCtrl+.\""));
+        assert_eq!(load_settings_at(tmp.path()), saved);
+
+        let mut zero = Settings::default();
+        zero.text_clip_retention_days = 0;
+        zero.clips_quota_gb = 8;
+        let saved_zero = save_settings_at(tmp.path(), zero).unwrap();
+        assert_eq!(saved_zero.text_clip_retention_days, 0);
+        assert_eq!(saved_zero.clips_quota_gb, 8);
+
+        let mut invalid = Settings::default();
+        invalid.text_clip_retention_days = 7;
+        invalid.clips_quota_gb = 5;
+        let normalized = save_settings_at(tmp.path(), invalid).unwrap();
+        assert_eq!(normalized.text_clip_retention_days, 30);
+        assert_eq!(normalized.clips_quota_gb, 4);
+    }
+
+    #[test]
+    fn missing_retention_fields_in_legacy_toml_use_defaults() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(
+            tmp.path().join(SETTINGS_FILE),
+            "[shortcuts]\nglobal_search = \"CmdOrCtrl+Shift+G\"\n",
+        )
+        .unwrap();
+        let loaded = load_settings_at(tmp.path());
+        assert_eq!(loaded.text_clip_retention_days, 30);
+        assert_eq!(loaded.clips_quota_gb, 4);
+        assert_eq!(loaded.shortcuts.refresh_selected, "CmdOrCtrl+R");
+        assert_eq!(loaded.shortcuts.app_search, "CmdOrCtrl+K");
     }
 
     #[test]

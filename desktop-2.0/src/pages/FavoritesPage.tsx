@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ContentModal from "../components/content/ContentModal";
 import Markdown from "../components/content/Markdown";
 import {
@@ -31,10 +32,13 @@ import {
   useClickOutside,
   useContentDetail,
   useDebouncedValue,
+  useExternalFiles,
   useFavorites,
   useKeyboardShortcuts,
   useMenuKeyboardNav,
+  useOverview,
   usePage,
+  usePlatformFlags,
   useTimedCopy,
   useToast,
   type FavoriteEntry,
@@ -66,6 +70,27 @@ const SOURCE_TONE: Record<string, BadgeTone> = {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function joinPath(directory: string, relativePath: string): string {
+  const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";
+  const base = directory.endsWith("/") || directory.endsWith("\\") ? directory.slice(0, -1) : directory;
+  return `${base}${separator}${relativePath.replace(/^[\\/]+/, "")}`;
+}
+
+function basename(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+}
+
+function isMarkdownPath(path: string): boolean {
+  return /\.(md|markdown|mdx|mdc)$/i.test(path);
+}
+
+function formatBytes(sizeBytes: number): string {
+  if (!Number.isFinite(sizeBytes) || sizeBytes < 0) return "—";
+  if (sizeBytes < 1024) return `${sizeBytes} B`;
+  if (sizeBytes < 1024 * 1024) return `${(sizeBytes / 1024).toFixed(1)} KB`;
+  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function matchesSourceFilter(entry: FavoriteEntry, filter: SourceFilter): boolean {
@@ -163,6 +188,9 @@ function formatLongDate(value?: string | null, ts?: number): string {
 export default function FavoritesPage() {
   const favorites = useFavorites();
   const content = useContentDetail();
+  const external = useExternalFiles();
+  const { meta: overviewMeta } = useOverview();
+  const platform = usePlatformFlags();
   const { setPage } = usePage();
   const { showToast } = useToast();
   const { copied, copyText } = useTimedCopy<"path" | "content">({ resetDelay: 1500 });
@@ -184,6 +212,7 @@ export default function FavoritesPage() {
   const [busyTargetId, setBusyTargetId] = useState<string | null>(null);
 
   const menuAnchorRef = useRef<HTMLDivElement | null>(null);
+  const externalRequestRef = useRef(0);
   const menuRef = useMenuKeyboardNav(menuOpen, () => setMenuOpen(false));
   useClickOutside(menuAnchorRef, () => setMenuOpen(false), menuOpen);
 
@@ -194,9 +223,11 @@ export default function FavoritesPage() {
 
   useEffect(
     () => () => {
+      externalRequestRef.current += 1;
       content.closeContent();
+      external.closeExternalFile();
     },
-    [content.closeContent],
+    [content.closeContent, external.closeExternalFile],
   );
 
   useEffect(() => {
@@ -256,9 +287,14 @@ export default function FavoritesPage() {
   const selectedIsExternal = Boolean(
     selectedEntry && (selectedEntry.isExternal || (!selectedEntry.relPath && selectedEntry.absolutePath)),
   );
-  const selectedTargetPath = selectedEntry ? entryPath(selectedEntry) : "";
+  const selectedTargetPath = selectedEntry
+    ? selectedIsExternal
+      ? selectedEntry.absolutePath ?? entryPath(selectedEntry)
+      : selectedEntry.relPath ?? entryPath(selectedEntry)
+    : "";
   const selectedRelPath = selectedEntry?.relPath ?? null;
   const detail = content.detail;
+  const externalDetail = selectedIsExternal ? external.detail : null;
   const modalOpen = selectedEntry !== null;
   const detailLoading =
     !selectedIsExternal && !detail && (content.status === "loading" || content.status === "idle");
@@ -268,34 +304,50 @@ export default function FavoritesPage() {
       : null;
   const refreshError =
     !selectedIsExternal && detail && content.status === "error" ? content.error : null;
+  const externalLoading =
+    selectedIsExternal && !externalDetail && external.detailStatus !== "error";
+  const externalError =
+    selectedIsExternal && !externalDetail && external.detailStatus === "error"
+      ? external.detailError ?? "Could not read this external file."
+      : null;
 
-  const canEditDetail = Boolean(
-    !selectedIsExternal && detail && detail.exists && content.canEdit && !detail.isBinary,
-  );
+  const canEditDetail = selectedIsExternal
+    ? Boolean(externalDetail) && !external.detailLoading
+    : Boolean(detail && detail.exists && content.canEdit && !detail.isBinary);
   const canDeleteDetail = Boolean(
     !selectedIsExternal && detail && detail.exists && content.canDelete,
   );
-  const allowPdf = Boolean(
-    !selectedIsExternal &&
-      detail &&
-      detail.exists &&
-      !detail.isBinary &&
-      detail.sourceType !== "conversation" &&
-      detail.kind !== "conversation" &&
-      !detail.path.startsWith("conversations/"),
-  );
-  const detailTitle =
-    detail?.title?.trim() || selectedEntry?.title?.trim() || "Untitled favorite";
+  const allowPdf = selectedIsExternal
+    ? Boolean(externalDetail)
+    : Boolean(
+        detail &&
+          detail.exists &&
+          !detail.isBinary &&
+          detail.sourceType !== "conversation" &&
+          detail.kind !== "conversation" &&
+          !detail.path.startsWith("conversations/"),
+      );
+  const detailTitle = selectedIsExternal
+    ? basename(externalDetail?.path ?? selectedTargetPath) || selectedEntry?.title?.trim() || "Untitled favorite"
+    : detail?.title?.trim() || selectedEntry?.title?.trim() || "Untitled favorite";
   const selectedMeta = selectedEntry ? sourceMeta(selectedEntry) : null;
   const selectedBusy = Boolean(selectedEntry && busyTargetId === selectedEntry.targetId);
+  const revealLabel =
+    platform.os === "windows"
+      ? "Reveal in File Explorer"
+      : platform.os === "linux"
+        ? "Reveal in File Manager"
+        : "Reveal in Finder";
 
   /* If a selected favorite disappears from the list (unfavorited or deleted elsewhere), close it. */
   useEffect(() => {
     if (selectedId && !selectedEntry) {
+      externalRequestRef.current += 1;
       content.closeContent();
+      external.closeExternalFile();
       setSelectedId(null);
     }
-  }, [selectedId, selectedEntry, content.closeContent]);
+  }, [selectedId, selectedEntry, content.closeContent, external.closeExternalFile]);
 
   const closeDetailModal = () => {
     setMenuOpen(false);
@@ -304,7 +356,9 @@ export default function FavoritesPage() {
     setSplit(false);
     setDraft("");
     setSaveError(null);
+    externalRequestRef.current += 1;
     content.closeContent();
+    external.closeExternalFile();
     setSelectedId(null);
   };
 
@@ -313,17 +367,41 @@ export default function FavoritesPage() {
     setSearchInput("");
   };
 
+  const loadExternalFavorite = async (entry: FavoriteEntry) => {
+    const absolutePath = entry.absolutePath?.trim();
+    if (!absolutePath) return;
+    const requestId = ++externalRequestRef.current;
+    try {
+      await external.addExternalFile(absolutePath);
+    } catch {
+      /* Already indexed or the file can't be added — openExternalFile reports the real error. */
+    }
+    if (externalRequestRef.current !== requestId) return;
+    await external.openExternalFile(absolutePath);
+  };
+
   const openEntry = (entry: FavoriteEntry) => {
-    if (!entry.exists) {
+    const isExternalEntry = entry.isExternal || (!entry.relPath && Boolean(entry.absolutePath));
+    if (!isExternalEntry && !entry.exists) {
       showToast("Missing target — source no longer exists", { tone: "error" });
       return;
     }
-    setSelectedId(entry.targetId);
-    if (entry.isExternal || !entry.relPath) {
-      showToast("External files are managed in Local files");
+    const absolutePath = isExternalEntry ? entry.absolutePath?.trim() : "";
+    if (isExternalEntry && !absolutePath) {
+      showToast("External favorite has no path", { tone: "error" });
       return;
     }
-    void content.openContent(entry.relPath);
+    setSelectedId(entry.targetId);
+    if (isExternalEntry) {
+      externalRequestRef.current += 1;
+      content.closeContent();
+      external.closeExternalFile();
+      void loadExternalFavorite(entry);
+      return;
+    }
+    externalRequestRef.current += 1;
+    external.closeExternalFile();
+    if (entry.relPath) void content.openContent(entry.relPath);
   };
 
   const handleRefreshList = () => {
@@ -333,7 +411,7 @@ export default function FavoritesPage() {
   const handleRefreshDetail = async () => {
     if (!selectedEntry) return;
     if (selectedIsExternal || !selectedRelPath) {
-      await favorites.refresh();
+      await Promise.all([favorites.refresh(), loadExternalFavorite(selectedEntry)]);
       return;
     }
     await Promise.all([content.refreshContent(), favorites.refresh()]);
@@ -342,11 +420,16 @@ export default function FavoritesPage() {
   const handleUnfavorite = async (entry: FavoriteEntry) => {
     if (busyTargetId) return;
     const wasSelected = selectedId === entry.targetId;
+    const isExternalEntry = entry.isExternal || !entry.relPath;
     setBusyTargetId(entry.targetId);
     try {
       await favorites.unfavorite(entry);
+      if (isExternalEntry) external.closeExternalFile();
       if (wasSelected) closeDetailModal();
-      showToast("Removed from favorites", { tone: "success" });
+      showToast(
+        isExternalEntry ? "Removed from favorites · file on disk untouched" : "Removed from favorites",
+        { tone: "success" },
+      );
     } catch (error) {
       showToast(`Could not remove favorite: ${errorMessage(error)}`, { tone: "error" });
     } finally {
@@ -370,8 +453,9 @@ export default function FavoritesPage() {
   };
 
   const startEdit = () => {
-    if (!detail || !canEditDetail) return;
-    setDraft(detail.content);
+    if (!canEditDetail) return;
+    const sourceContent = selectedIsExternal ? externalDetail?.content ?? "" : detail?.content ?? "";
+    setDraft(sourceContent);
     setEditing(true);
     setSplit(false);
     setSaveError(null);
@@ -391,11 +475,19 @@ export default function FavoritesPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      const result = await content.saveContentDetail(draft);
-      setEditing(false);
-      setSplit(false);
-      setDraft("");
-      showToast(result.committed ? "Saved · committed to Git" : "Saved", { tone: "success" });
+      if (selectedIsExternal) {
+        await external.saveExternalFileDetail(draft);
+        setEditing(false);
+        setSplit(false);
+        setDraft("");
+        showToast("File saved", { tone: "success" });
+      } else {
+        const result = await content.saveContentDetail(draft);
+        setEditing(false);
+        setSplit(false);
+        setDraft("");
+        showToast(result.committed ? "Saved · committed to Git" : "Saved", { tone: "success" });
+      }
     } catch (error) {
       const message = errorMessage(error);
       setSaveError(message);
@@ -407,21 +499,37 @@ export default function FavoritesPage() {
 
   const handleConfirmDelete = async () => {
     if (deleting || !selectedEntry) return;
+    if (selectedIsExternal) {
+      await handleUnfavorite(selectedEntry);
+      return;
+    }
     setDeleting(true);
     try {
       const result = await content.deleteCurrentContent();
       closeDetailModal();
-      showToast(result.message || "Deleted", { tone: "success" });
+      if (result.canUndo) {
+        showToast(result.message || "Moved to Recently Deleted", {
+          duration: 7000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              try {
+                const undone = await content.undoDelete();
+                showToast(undone.message || "Restored from Recently Deleted", { tone: "success" });
+              } catch (error) {
+                showToast(`Couldn't undo delete: ${errorMessage(error)}`, { tone: "error" });
+              }
+            },
+          },
+        });
+      } else {
+        showToast(result.message || "Deleted", { tone: "success" });
+      }
     } catch (error) {
       showToast(`Delete failed: ${errorMessage(error)}`, { tone: "error" });
     } finally {
       setDeleting(false);
     }
-  };
-
-  const handleOpenLocalFiles = () => {
-    closeDetailModal();
-    setPage("localfiles");
   };
 
   const handleModalClose = () => {
@@ -440,19 +548,57 @@ export default function FavoritesPage() {
     closeDetailModal();
   };
 
-  const handleReveal = () => {
+  const handleReveal = async () => {
     setMenuOpen(false);
-    showToast("Reveal in file manager is not available in this build.");
+    if (!selectedEntry) return;
+    try {
+      if (selectedIsExternal) {
+        await external.revealPath(selectedTargetPath);
+      } else {
+        await content.revealContent(content.detail?.path ?? selectedRelPath ?? selectedTargetPath);
+      }
+      showToast("Revealed in file manager", { tone: "success" });
+    } catch (error) {
+      showToast(`Couldn't reveal file: ${errorMessage(error)}`, { tone: "error" });
+    }
   };
 
-  const handleCopyFullPath = () => {
+  const handleCopyFullPath = async () => {
     setMenuOpen(false);
-    void handleCopyPath(selectedTargetPath);
+    if (!selectedEntry || !selectedTargetPath) return;
+    let target = selectedTargetPath;
+    let relativeFallback = false;
+    if (!selectedIsExternal) {
+      const syncDir = overviewMeta?.syncDir?.trim() || "";
+      const rel = content.detail?.path ?? selectedRelPath ?? selectedTargetPath;
+      if (syncDir) target = joinPath(syncDir, rel);
+      else {
+        target = rel;
+        relativeFallback = true;
+      }
+    }
+    const ok = await copyText(target, "path");
+    if (ok) {
+      showToast(relativeFallback ? `Relative path copied · ${target}` : `Full path copied · ${target}`, {
+        tone: "success",
+      });
+    }
   };
 
   const handleExportPdf = () => {
     setMenuOpen(false);
-    showToast("Export PDF is not available in this build.");
+    if (typeof window.print !== "function") {
+      showToast("Printing isn't available in this environment", { tone: "error" });
+      return;
+    }
+    showToast("Opening print dialog…");
+    window.setTimeout(() => {
+      try {
+        window.print();
+      } catch (error) {
+        showToast(`Couldn't open the print dialog: ${errorMessage(error)}`, { tone: "error" });
+      }
+    }, 80);
   };
 
   useKeyboardShortcuts(
@@ -506,11 +652,16 @@ export default function FavoritesPage() {
         </button>
         {menuOpen ? (
           <div className="more-menu" role="menu" ref={menuRef} tabIndex={-1}>
-            <button type="button" className="more-item" role="menuitem" onClick={handleReveal}>
+            <button
+              type="button"
+              className="more-item"
+              role="menuitem"
+              onClick={() => void handleReveal()}
+            >
               <FolderIcon className="ico" />
-              Reveal in Finder
+              {revealLabel}
             </button>
-            <button type="button" className="more-item" role="menuitem" onClick={handleCopyFullPath}>
+            <button type="button" className="more-item" role="menuitem" onClick={() => void handleCopyFullPath()}>
               <CopyIcon className="ico" />
               Copy full path on this device
             </button>
@@ -528,12 +679,27 @@ export default function FavoritesPage() {
 
   const renderExternalDetail = (entry: FavoriteEntry) => {
     const meta = sourceMeta(entry);
-    const targetPath = entryPath(entry);
+    const targetPath = entry.absolutePath ?? entryPath(entry);
+    const extDetail = externalDetail;
+    const isMarkdown = isMarkdownPath(extDetail?.path ?? targetPath);
+    const loading = externalLoading;
+    const error = externalError;
+    const looksMissing = !entry.exists || /not found|no such file/i.test(error ?? "");
+
+    if (editing && extDetail) {
+      return (
+        <>
+          {renderEditToolbar(entry)}
+          {renderEditSurface(isMarkdown)}
+        </>
+      );
+    }
+
     return (
       <>
         <div className="detail-toolbar in-modal" role="toolbar" aria-label="Favorite detail toolbar">
           <span className="dt-title">
-            {entry.title || "External file"}
+            {detailTitle}
             <small>External file · {entry.source || "Local"}</small>
           </span>
           <div className="dt-spacer" />
@@ -543,7 +709,7 @@ export default function FavoritesPage() {
             title="Refresh (⌘R)"
             aria-label="Refresh"
             onClick={() => void handleRefreshDetail()}
-            disabled={favorites.loading}
+            disabled={external.detailLoading}
           >
             <RefreshIcon className="ico" />
           </button>
@@ -557,6 +723,28 @@ export default function FavoritesPage() {
           >
             <StarIcon className="ico" />
           </button>
+          {canEditDetail ? (
+            <button
+              type="button"
+              className="dt-btn"
+              title="Edit (⌘E)"
+              aria-label="Edit"
+              onClick={startEdit}
+            >
+              <EditIcon className="ico" />
+            </button>
+          ) : null}
+          {extDetail ? (
+            <button
+              type="button"
+              className="dt-btn"
+              title="Copy content"
+              aria-label="Copy content"
+              onClick={() => void handleCopyContent(extDetail.content)}
+            >
+              {copied === "content" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
+            </button>
+          ) : null}
           <button
             type="button"
             className="dt-btn"
@@ -564,10 +752,20 @@ export default function FavoritesPage() {
             aria-label="Copy path"
             onClick={() => void handleCopyPath(targetPath)}
           >
-            {copied === "path" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
+            {copied === "path" ? <CheckIcon className="ico" /> : <NoteIcon className="ico" />}
+          </button>
+          <button
+            type="button"
+            className="dt-btn danger"
+            title="Remove from favorites (file on disk is kept)"
+            aria-label="Remove from favorites"
+            disabled={selectedBusy}
+            onClick={() => void handleUnfavorite(entry)}
+          >
+            <TrashIcon className="ico" />
           </button>
           <span className="dt-sep" />
-          {renderMoreMenu(false)}
+          {renderMoreMenu(Boolean(extDetail))}
           <button
             type="button"
             className="dt-btn"
@@ -578,49 +776,85 @@ export default function FavoritesPage() {
             <XIcon className="ico" />
           </button>
         </div>
-        <div className="detail-meta fav-detail-meta">
-          <Badge tone={meta.tone}>{meta.label}</Badge>
-          <span>{entry.source || "Local"}</span>
-          <span className="dot" />
-          <code title={targetPath}>{targetPath}</code>
-          <span className="dot" />
-          <span>{formatLongDate(entry.modifiedAt, entry.modifiedTs)}</span>
-          {entry.favoritedAt ? (
-            <>
+        {loading ? (
+          <div className="fav-modal-state" role="status">
+            <Spinner />
+            <span>Loading file…</span>
+          </div>
+        ) : error || !extDetail ? (
+          <div className="fav-modal-state" role="alert">
+            <div className="fav-modal-state-icon">
+              <ExternalIcon className="ico" />
+            </div>
+            <strong>{looksMissing ? "Missing file" : "Couldn't open external file"}</strong>
+            <p>
+              {looksMissing
+                ? "The original file can no longer be found at this path. The favorite stays listed until you remove it, or the file returns."
+                : "This external file could not be opened right now."}
+            </p>
+            {error ? <p className="fav-external-error-detail">{error}</p> : null}
+            <code className="fav-modal-path">{targetPath}</code>
+            <div className="fav-modal-state-actions">
+              <Button
+                variant="soft"
+                size="sm"
+                leadingIcon={<RefreshIcon className="ico" />}
+                loading={external.detailLoading}
+                onClick={() => void handleRefreshDetail()}
+              >
+                Retry
+              </Button>
+              <Button
+                variant="soft"
+                size="sm"
+                loading={selectedBusy}
+                onClick={() => void handleUnfavorite(entry)}
+              >
+                Unfavorite
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="detail-meta fav-detail-meta">
+              <Badge tone={meta.tone}>{meta.label}</Badge>
+              <span>{entry.source || "Local"}</span>
               <span className="dot" />
-              <span>Starred {formatShortDate(entry.favoritedAt)}</span>
-            </>
-          ) : null}
-        </div>
-        <div className="fav-modal-state">
-          <div className="fav-modal-state-icon">
-            <ExternalIcon className="ico" />
-          </div>
-          <strong>External file</strong>
-          <p>
-            External files are opened, edited, and managed from Local files. This favorite keeps
-            the file handy and can be removed at any time.
-          </p>
-          <code className="fav-modal-path">{targetPath}</code>
-          <div className="fav-modal-state-actions">
-            <Button
-              variant="forest"
-              size="sm"
-              leadingIcon={<FolderIcon className="ico" />}
-              onClick={handleOpenLocalFiles}
-            >
-              Open Local files
-            </Button>
-            <Button
-              variant="soft"
-              size="sm"
-              loading={selectedBusy}
-              onClick={() => void handleUnfavorite(entry)}
-            >
-              Unfavorite
-            </Button>
-          </div>
-        </div>
+              <code title={extDetail.path}>{extDetail.path}</code>
+              {Number.isFinite(extDetail.sizeBytes) ? (
+                <>
+                  <span className="dot" />
+                  <span>{formatBytes(extDetail.sizeBytes)}</span>
+                </>
+              ) : null}
+              {extDetail.modifiedAt || entry.modifiedAt ? (
+                <>
+                  <span className="dot" />
+                  <span>
+                    {formatLongDate(extDetail.modifiedAt || entry.modifiedAt, entry.modifiedTs)}
+                  </span>
+                </>
+              ) : null}
+              {entry.favoritedAt ? (
+                <>
+                  <span className="dot" />
+                  <span>Starred {formatShortDate(entry.favoritedAt)}</span>
+                </>
+              ) : null}
+            </div>
+            {extDetail.content.length > 0 ? (
+              isMarkdown ? (
+                <Markdown className="modal-transcript" content={extDetail.content} />
+              ) : (
+                <pre className="modal-transcript fav-external-pre">{extDetail.content}</pre>
+              )
+            ) : (
+              <div className="modal-transcript fav-external-empty">
+                This file is empty. Choose Edit to add content.
+              </div>
+            )}
+          </>
+        )}
       </>
     );
   };
@@ -769,6 +1003,44 @@ export default function FavoritesPage() {
     );
   };
 
+  const renderEditSurface = (markdownPreview: boolean) => (
+    <>
+      {saveError ? (
+        <div className="fav-save-error" role="alert">
+          Save failed: {saveError}. Your changes are kept in the editor.
+        </div>
+      ) : null}
+      {split ? (
+        <div className="split-view">
+          <textarea
+            className="edit-area"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            spellCheck={false}
+            aria-label="Edit favorite content"
+            disabled={saving}
+            autoFocus
+          />
+          {markdownPreview ? (
+            <Markdown className="preview-pane" content={draft} />
+          ) : (
+            <pre className="preview-pane fav-external-pre">{draft || " "}</pre>
+          )}
+        </div>
+      ) : (
+        <textarea
+          className="edit-area"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          spellCheck={false}
+          aria-label="Edit favorite content"
+          disabled={saving}
+          autoFocus
+        />
+      )}
+    </>
+  );
+
   const renderLibraryDetail = (entry: FavoriteEntry) => {
     const meta = selectedMeta ?? sourceMeta(entry);
     const metaPath = detail?.path ?? selectedTargetPath;
@@ -805,37 +1077,7 @@ export default function FavoritesPage() {
             </div>
           </div>
         ) : editing && detail ? (
-          <>
-            {saveError ? (
-              <div className="fav-save-error" role="alert">
-                Save failed: {saveError}. Your changes are kept in the editor.
-              </div>
-            ) : null}
-            {split ? (
-              <div className="split-view">
-                <textarea
-                  className="edit-area"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  spellCheck={false}
-                  aria-label="Edit favorite content"
-                  disabled={saving}
-                  autoFocus
-                />
-                <Markdown className="preview-pane" content={draft} />
-              </div>
-            ) : (
-              <textarea
-                className="edit-area"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                spellCheck={false}
-                aria-label="Edit favorite content"
-                disabled={saving}
-                autoFocus
-              />
-            )}
-          </>
+          renderEditSurface(true)
         ) : detail ? (
           <>
             {refreshError ? (
@@ -919,9 +1161,30 @@ export default function FavoritesPage() {
     );
   };
 
-  const modalTitle = selectedIsExternal
-    ? selectedEntry?.title || "External file"
-    : detailTitle;
+  const modalTitle = detailTitle;
+  const printableContent =
+    selectedEntry && !editing
+      ? selectedIsExternal
+        ? externalDetail?.content ?? null
+        : allowPdf && detail
+          ? detail.content
+          : null
+      : null;
+  const printableIsMarkdown = selectedIsExternal
+    ? isMarkdownPath(externalDetail?.path ?? selectedTargetPath)
+    : true;
+  const printableMeta = selectedIsExternal
+    ? [selectedMeta?.label ?? "External file", selectedEntry?.source, externalDetail?.path ?? selectedTargetPath]
+        .filter(Boolean)
+        .join(" · ")
+    : [
+        selectedMeta?.label,
+        detail?.source,
+        detail?.path ?? selectedTargetPath,
+        detail ? formatLongDate(detail.modifiedAt, detail.modifiedTs) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
 
   return (
     <section className="page active">
@@ -1181,6 +1444,21 @@ export default function FavoritesPage() {
           favorites.
         </p>
       </Dialog>
+
+      {printableContent !== null
+        ? createPortal(
+            <div className="sp-print-doc" aria-hidden="true">
+              <h1>{detailTitle}</h1>
+              <div className="sp-print-meta">{printableMeta}</div>
+              {printableIsMarkdown ? (
+                <Markdown className="sp-print-body" content={printableContent} />
+              ) : (
+                <pre className="sp-print-body fav-print-pre">{printableContent}</pre>
+              )}
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   );
 }

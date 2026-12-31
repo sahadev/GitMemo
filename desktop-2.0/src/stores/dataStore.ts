@@ -2,6 +2,9 @@ import { create } from "zustand";
 import {
   addExternalFile as addExternalFileService,
   captureConversationsNow as captureConversationsNowService,
+  checkForUpdates as checkForUpdatesService,
+  checkImportFiles as checkImportFilesService,
+  cleanupClips as cleanupClipsService,
   clearCrashLogs as clearCrashLogsService,
   clearExternalFiles as clearExternalFilesService,
   clearMissingExternalFiles as clearMissingExternalFilesService,
@@ -17,16 +20,21 @@ import {
   detectCli as detectCliService,
   fetchOverview,
   getAppMeta as getAppMetaService,
+  getCleanupState as getCleanupStateService,
   getCliStatus as getCliStatusService,
+  getClipboardStatus as getClipboardStatusService,
   getCrashLogs as getCrashLogsService,
   getEditorRoots as getEditorRootsService,
   getGitStatus as getGitStatusService,
   getIntegrationsStatus as getIntegrationsStatusService,
   getSettings as getSettingsService,
+  getSshPublicKey as getSshPublicKeyService,
   getSyncLogs as getSyncLogsService,
   getUnreadCounts as getUnreadCountsService,
   getUnreadState as getUnreadStateService,
   getVaultStatus as getVaultStatusService,
+  importFiles as importFilesService,
+  importMarkdownDocuments as importMarkdownDocumentsService,
   initVault as initVaultService,
   listClipImages as listClipImagesService,
   listContent as listContentService,
@@ -34,26 +42,36 @@ import {
   listExternalFiles as listExternalFilesService,
   listFavorites as listFavoritesService,
   listVaultEntries as listVaultEntriesService,
+  listenClipboardStatusChanged,
   listenLibraryChanges,
+  listenTraySyncFinished,
   lockVault as lockVaultService,
   markFolderRead as markFolderReadService,
   markRead as markReadService,
   pendingClipImageCount as pendingClipImageCountService,
+  pickImportFiles as pickImportFilesService,
+  readClipboardNow as readClipboardNowService,
   readContent as readContentService,
   readEditorFile as readEditorFileService,
   readExternalFile as readExternalFileService,
   removeExternalFile as removeExternalFileService,
   resolveEditorFileAbs as resolveEditorFileAbsService,
+  revealContent as revealContentService,
   revealEditorFile as revealEditorFileService,
   revealPath as revealPathService,
   revealVaultEntry as revealVaultEntryService,
   saveClipsAsNote as saveClipsAsNoteService,
+  saveClipboardText as saveClipboardTextService,
   saveContent as saveContentService,
   saveEditorFile as saveEditorFileService,
   saveExternalFile as saveExternalFileService,
   saveSettings as saveSettingsService,
   searchContent as searchContentService,
+  setBranch as setBranchService,
   setFavorite as setFavoriteService,
+  setRemote as setRemoteService,
+  startClipboardWatch as startClipboardWatchService,
+  stopClipboardWatch as stopClipboardWatchService,
   syncClipImage as syncClipImageService,
   syncNow as syncNowService,
   syncPendingClipImages as syncPendingClipImagesService,
@@ -65,9 +83,13 @@ import {
 } from "../services";
 import type {
   AppMeta,
+  BranchResult,
   CaptureNowResult,
   CliInfo,
+  ClipCleanupResult,
   ClipImageEntry,
+  ClipSaveOutcome,
+  ClipboardStatus,
   ClipsFilter,
   CommitResult,
   ContentDetail,
@@ -90,6 +112,9 @@ import type {
   ExternalFileItem,
   FavoriteEntry,
   GitStatus,
+  ImportCheckResult,
+  ImportMode,
+  ImportResult,
   ImportsFilter,
   IntegrationAction,
   IntegrationStatus,
@@ -101,6 +126,7 @@ import type {
   NotesKindFilter,
   OverviewData,
   PlansFilter,
+  RemoteResult,
   SaveClipsAsNoteResult,
   SaveContentResult,
   SearchItem,
@@ -112,6 +138,7 @@ import type {
   SyncNowResult,
   SyncState,
   UndoDeleteResult,
+  UpdateCheckResult,
   UpdateIntegrationResult,
   VaultEntryDetail,
   VaultEntryMeta,
@@ -277,6 +304,37 @@ export interface AppMetaSliceState {
   loadedAt: string | null;
 }
 
+export interface ClipboardSliceState {
+  status: ClipboardStatus | null;
+  cleanup: ClipCleanupResult | null;
+  statusState: DataStatus;
+  loading: boolean;
+  error: string | null;
+  actionError: string | null;
+  loadedAt: string | null;
+  cleanupLoadedAt: string | null;
+}
+
+export interface ImportActionsSliceState {
+  importing: boolean;
+  mode: ImportMode | null;
+  lastResult: ImportResult | null;
+  error: string | null;
+  lastCheck: ImportCheckResult | null;
+  checkedAt: string | null;
+}
+
+export interface RuntimeSliceState {
+  sshPublicKey: string | null;
+  sshPublicKeyStatus: DataStatus;
+  sshPublicKeyError: string | null;
+  sshPublicKeyLoadedAt: string | null;
+  updateCheck: UpdateCheckResult | null;
+  updateCheckStatus: DataStatus;
+  updateCheckError: string | null;
+  updateCheckLoadedAt: string | null;
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   autostart: false,
   clipboardAutostart: true,
@@ -294,8 +352,15 @@ export const DEFAULT_SETTINGS: Settings = {
     findInDocument: "CmdOrCtrl+F",
     editSelected: "CmdOrCtrl+E",
     deleteSelected: "CmdOrCtrl+Delete",
+    refreshSelected: "CmdOrCtrl+R",
+    favoriteSelected: "CmdOrCtrl+Shift+S",
+    toggleSplitPreview: "CmdOrCtrl+\\",
+    copySelected: "CmdOrCtrl+Shift+C",
+    moreActions: "CmdOrCtrl+.",
   },
   importFileSizeLimitKb: 2048,
+  textClipRetentionDays: 30,
+  clipsQuotaGb: 4,
   language: "en",
 };
 
@@ -439,13 +504,16 @@ function definedPatch<T extends object>(patch?: Partial<T>): Partial<T> {
 
 function mergeSettingsUpdate(base: Settings, partial: SettingsUpdate): Settings {
   const { shortcuts, ...rest } = partial;
+  const nextShortcuts: KeyboardShortcuts = { ...base.shortcuts };
+  if (shortcuts) {
+    for (const [key, value] of Object.entries(shortcuts)) {
+      if (value !== undefined) nextShortcuts[key] = value;
+    }
+  }
   return {
     ...base,
     ...definedPatch(rest),
-    shortcuts: {
-      ...base.shortcuts,
-      ...definedPatch<KeyboardShortcuts>(shortcuts),
-    },
+    shortcuts: nextShortcuts,
   };
 }
 
@@ -587,6 +655,10 @@ const seqCounters = {
   vaultStatus: 0,
   vaultEntries: 0,
   appMeta: 0,
+  clipboardStatus: 0,
+  clipboardCleanup: 0,
+  runtimeSsh: 0,
+  runtimeUpdate: 0,
 };
 
 interface DataState {
@@ -618,6 +690,9 @@ interface DataState {
   editorWorkspace: EditorWorkspaceSliceState;
   vault: VaultSliceState;
   appMeta: AppMetaSliceState;
+  clipboard: ClipboardSliceState;
+  importActions: ImportActionsSliceState;
+  runtime: RuntimeSliceState;
 
   /** The only entry point for loading/refreshing the overview domain. */
   loadOverview: () => Promise<void>;
@@ -767,6 +842,29 @@ interface DataState {
 
   /* App meta */
   loadAppMeta: () => Promise<void>;
+
+  /* Clipboard */
+  loadClipboardStatus: () => Promise<void>;
+  loadCleanupState: () => Promise<void>;
+  startClipboardWatch: () => Promise<ClipboardStatus>;
+  stopClipboardWatch: () => Promise<ClipboardStatus>;
+  toggleClipboardWatch: () => Promise<ClipboardStatus>;
+  readClipboardNow: () => Promise<ClipSaveOutcome>;
+  saveClipboardText: (content: string) => Promise<ClipSaveOutcome>;
+  cleanupClips: () => Promise<ClipCleanupResult>;
+
+  /* Import actions */
+  checkImportPaths: (paths: string[]) => Promise<ImportCheckResult>;
+  importPaths: (paths: string[]) => Promise<ImportResult>;
+  importMarkdownPaths: (paths: string[]) => Promise<ImportResult>;
+  pickAndImportFiles: (mode: ImportMode) => Promise<ImportResult | null>;
+
+  /* Runtime */
+  loadSshPublicKey: () => Promise<void>;
+  setRemote: (url: string) => Promise<RemoteResult>;
+  setBranch: (name: string) => Promise<BranchResult>;
+  revealContent: (path: string) => Promise<void>;
+  checkForUpdates: () => Promise<UpdateCheckResult>;
 }
 
 /**
@@ -1117,6 +1215,8 @@ export const useDataStore = create<DataState>()((set, get) => {
     const keys = new Set<PagedSeqKey>();
     let reloadFavorites = false;
     let reloadClipImages = false;
+    let reloadClipboardStatus = false;
+    let reloadGitStatus = false;
 
     switch (event.scope) {
       case "notes":
@@ -1140,6 +1240,7 @@ export const useDataStore = create<DataState>()((set, get) => {
       case "clips":
         keys.add("clips");
         reloadClipImages = true;
+        reloadClipboardStatus = true;
         break;
       case "favorites":
         reloadFavorites = true;
@@ -1169,6 +1270,8 @@ export const useDataStore = create<DataState>()((set, get) => {
         keys.add("editorConfig");
         reloadClipImages = true;
         reloadFavorites = true;
+        reloadClipboardStatus = true;
+        reloadGitStatus = true;
         break;
     }
 
@@ -1179,8 +1282,17 @@ export const useDataStore = create<DataState>()((set, get) => {
     if (reloadClipImages && isActive(get().clipImages.status)) {
       tasks.push(get().loadClipImages());
     }
+    if (
+      reloadClipboardStatus &&
+      (get().clipboard.statusState !== "idle" || get().clipboard.status !== null)
+    ) {
+      tasks.push(get().loadClipboardStatus());
+    }
     if (reloadFavorites && isActive(get().favorites.status)) {
       tasks.push(get().loadFavorites());
+    }
+    if (reloadGitStatus && isActive(get().gitStatus.status)) {
+      tasks.push(get().loadGitStatus());
     }
     // The overview aggregates every content scope; reload it for any loaded event.
     if (get().overviewStatus !== "idle") tasks.push(get().loadOverview());
@@ -1270,6 +1382,101 @@ export const useDataStore = create<DataState>()((set, get) => {
     }
   };
 
+  let clipboardPending = 0;
+  const beginClipboardPending = () => {
+    clipboardPending += 1;
+    set((state) => ({ clipboard: { ...state.clipboard, loading: true } }));
+  };
+  const endClipboardPending = () => {
+    clipboardPending = Math.max(0, clipboardPending - 1);
+    const loading = clipboardPending > 0;
+    set((state) => ({ clipboard: { ...state.clipboard, loading } }));
+  };
+
+  const refreshClipboardStatusAfterAction = async (): Promise<void> => {
+    const seq = ++seqCounters.clipboardStatus;
+    try {
+      const status = await getClipboardStatusService();
+      if (seqCounters.clipboardStatus !== seq) return;
+      set((state) => ({
+        clipboard: {
+          ...state.clipboard,
+          status,
+          statusState: "ready",
+          error: null,
+          loadedAt: new Date().toISOString(),
+        },
+      }));
+    } catch {
+      // Keep the previous clipboard status; the action result still stands.
+    }
+  };
+
+  const patchSettingsClipboardAutostart = (autostart: boolean) => {
+    set((state) => ({
+      settings: state.settings.data
+        ? {
+            ...state.settings,
+            data: { ...state.settings.data, clipboardAutostart: autostart },
+          }
+        : state.settings,
+    }));
+  };
+
+  const refreshVaultAfterClipboardSave = async (): Promise<void> => {
+    const vault = get().vault;
+    if (vault.statusState === "idle" && vault.status === null) return;
+    const tasks: Promise<void>[] = [get().loadVaultStatus()];
+    if (vault.entriesLoadedAt !== null || vault.entries.length > 0) {
+      tasks.push(get().loadVaultEntries());
+    }
+    await Promise.all(tasks);
+  };
+
+  const reloadAfterImport = async (): Promise<void> => {
+    const tasks: Promise<void>[] = [];
+    if (isActive(get().imports.status)) tasks.push(get().loadImports());
+    if (isActive(get().notes.status)) tasks.push(get().loadNotes());
+    if (get().overviewStatus !== "idle") tasks.push(get().loadOverview());
+    await Promise.all(tasks);
+  };
+
+  const runImport = async (
+    mode: ImportMode,
+    paths: string[],
+    importer: (paths: string[]) => Promise<ImportResult>,
+  ): Promise<ImportResult> => {
+    set((state) => ({
+      importActions: {
+        ...state.importActions,
+        importing: true,
+        mode,
+        error: null,
+        lastResult: null,
+      },
+    }));
+    try {
+      const result = await importer(paths);
+      if (result.imported.length > 0) await reloadAfterImport();
+      set((state) => ({
+        importActions: {
+          ...state.importActions,
+          importing: false,
+          mode,
+          lastResult: result,
+          error: null,
+        },
+      }));
+      return result;
+    } catch (cause) {
+      const message = errorMessage(cause);
+      set((state) => ({
+        importActions: { ...state.importActions, importing: false, mode, error: message },
+      }));
+      throw cause instanceof Error ? cause : new Error(message);
+    }
+  };
+
   return {
     overview: null,
     overviewStatus: "idle",
@@ -1299,6 +1506,34 @@ export const useDataStore = create<DataState>()((set, get) => {
     editorWorkspace: initialEditorWorkspaceState(),
     vault: initialVaultState(),
     appMeta: { data: null, status: "idle", error: null, loadedAt: null },
+    clipboard: {
+      status: null,
+      cleanup: null,
+      statusState: "idle",
+      loading: false,
+      error: null,
+      actionError: null,
+      loadedAt: null,
+      cleanupLoadedAt: null,
+    },
+    importActions: {
+      importing: false,
+      mode: null,
+      lastResult: null,
+      error: null,
+      lastCheck: null,
+      checkedAt: null,
+    },
+    runtime: {
+      sshPublicKey: null,
+      sshPublicKeyStatus: "idle",
+      sshPublicKeyError: null,
+      sshPublicKeyLoadedAt: null,
+      updateCheck: null,
+      updateCheckStatus: "idle",
+      updateCheckError: null,
+      updateCheckLoadedAt: null,
+    },
 
     loadOverview: async () => {
       set({ overviewStatus: "loading", overviewError: null });
@@ -1324,19 +1559,64 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     startLibraryChangeBridge: () => {
       let disposed = false;
-      let unlisten: (() => void) | null = null;
-      void listenLibraryChanges((event) => {
-        if (disposed) return;
-        void reloadForLibraryChange(event).catch(() => {});
-      }).then((stop) => {
-        if (disposed) stop();
-        else unlisten = stop;
-      });
+      const unlisteners: Array<() => void> = [];
+      const register = (promise: Promise<() => void>) => {
+        void promise.then((stop) => {
+          if (disposed) stop();
+          else unlisteners.push(stop);
+        });
+      };
+      register(
+        listenLibraryChanges((event) => {
+          if (disposed) return;
+          void reloadForLibraryChange(event).catch(() => {});
+        }),
+      );
+      register(
+        listenClipboardStatusChanged((watching) => {
+          if (disposed) return;
+          const state = get();
+          if (state.clipboard.status) {
+            set({
+              clipboard: {
+                ...state.clipboard,
+                status: { ...state.clipboard.status, watching },
+              },
+            });
+          }
+          if (state.settings.data) {
+            set({
+              settings: {
+                ...state.settings,
+                data: { ...state.settings.data, clipboardAutostart: watching },
+              },
+            });
+          }
+        }),
+      );
+      register(
+        listenTraySyncFinished((result) => {
+          if (disposed) return;
+          set({
+            sync: {
+              state: result.ok ? "success" : "failed",
+              message: result.message || null,
+              lastResult: result,
+            },
+          });
+          const state = get();
+          if (isActive(state.gitStatus.status)) void state.loadGitStatus();
+        }),
+      );
       return () => {
         disposed = true;
-        if (unlisten) {
-          unlisten();
-          unlisten = null;
+        while (unlisteners.length > 0) {
+          const stop = unlisteners.pop();
+          try {
+            stop?.();
+          } catch {
+            // ignore unlisten errors during teardown
+          }
         }
       };
     },
@@ -2751,6 +3031,343 @@ export const useDataStore = create<DataState>()((set, get) => {
         set((state) => ({
           appMeta: { ...state.appMeta, status: "error", error: errorMessage(cause) },
         }));
+      }
+    },
+
+    /* ----------------------------- Clipboard ------------------------------ */
+
+    loadClipboardStatus: async () => {
+      const seq = ++seqCounters.clipboardStatus;
+      beginClipboardPending();
+      set((state) => ({
+        clipboard: { ...state.clipboard, statusState: "loading", error: null },
+      }));
+      try {
+        const status = await getClipboardStatusService();
+        if (seqCounters.clipboardStatus !== seq) return;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            status,
+            statusState: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.clipboardStatus !== seq) return;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            statusState: "error",
+            error: errorMessage(cause),
+          },
+        }));
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    loadCleanupState: async () => {
+      const seq = ++seqCounters.clipboardCleanup;
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, error: null } }));
+      try {
+        const cleanup = await getCleanupStateService();
+        if (seqCounters.clipboardCleanup !== seq) return;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            cleanup,
+            cleanupLoadedAt: new Date().toISOString(),
+            error: null,
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.clipboardCleanup !== seq) return;
+        set((state) => ({
+          clipboard: { ...state.clipboard, error: errorMessage(cause) },
+        }));
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    startClipboardWatch: async () => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const status = await startClipboardWatchService();
+        seqCounters.clipboardStatus += 1;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            status,
+            statusState: "ready",
+            error: null,
+            actionError: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+        patchSettingsClipboardAutostart(true);
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    stopClipboardWatch: async () => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const status = await stopClipboardWatchService();
+        seqCounters.clipboardStatus += 1;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            status,
+            statusState: "ready",
+            error: null,
+            actionError: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+        patchSettingsClipboardAutostart(false);
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    toggleClipboardWatch: async () => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const current = await getClipboardStatusService();
+        seqCounters.clipboardStatus += 1;
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            status: current,
+            statusState: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        }));
+        return current.watching
+          ? await get().stopClipboardWatch()
+          : await get().startClipboardWatch();
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    readClipboardNow: async () => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const outcome = await readClipboardNowService();
+        await refreshClipboardStatusAfterAction();
+        if (outcome.vaultSaved) await refreshVaultAfterClipboardSave();
+        return outcome;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    saveClipboardText: async (content) => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const outcome = await saveClipboardTextService(content);
+        await refreshClipboardStatusAfterAction();
+        if (outcome.vaultSaved) await refreshVaultAfterClipboardSave();
+        return outcome;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    cleanupClips: async () => {
+      beginClipboardPending();
+      set((state) => ({ clipboard: { ...state.clipboard, actionError: null } }));
+      try {
+        const result = await cleanupClipsService();
+        set((state) => ({
+          clipboard: {
+            ...state.clipboard,
+            cleanup: result,
+            cleanupLoadedAt: new Date().toISOString(),
+            actionError: null,
+            error: null,
+          },
+        }));
+        await refreshClipboardStatusAfterAction();
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ clipboard: { ...state.clipboard, actionError: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      } finally {
+        endClipboardPending();
+      }
+    },
+
+    /* --------------------------- Import actions --------------------------- */
+
+    checkImportPaths: async (paths) => {
+      set((state) => ({ importActions: { ...state.importActions, error: null } }));
+      try {
+        const result = await checkImportFilesService(paths);
+        set((state) => ({
+          importActions: {
+            ...state.importActions,
+            lastCheck: result,
+            checkedAt: new Date().toISOString(),
+            error: null,
+          },
+        }));
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ importActions: { ...state.importActions, error: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    importPaths: async (paths) => runImport("files", paths, importFilesService),
+
+    importMarkdownPaths: async (paths) =>
+      runImport("markdown", paths, importMarkdownDocumentsService),
+
+    pickAndImportFiles: async (mode) => {
+      set((state) => ({ importActions: { ...state.importActions, error: null } }));
+      let paths: string[] | null;
+      try {
+        paths = await pickImportFilesService(
+          mode === "markdown"
+            ? { filters: [{ name: "Markdown", extensions: ["md", "markdown", "mdx"] }] }
+            : undefined,
+        );
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({ importActions: { ...state.importActions, error: message } }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+      if (!paths || paths.length === 0) return null;
+      return mode === "markdown" ? get().importMarkdownPaths(paths) : get().importPaths(paths);
+    },
+
+    /* ------------------------------ Runtime ------------------------------- */
+
+    loadSshPublicKey: async () => {
+      const seq = ++seqCounters.runtimeSsh;
+      set((state) => ({
+        runtime: { ...state.runtime, sshPublicKeyStatus: "loading", sshPublicKeyError: null },
+      }));
+      try {
+        const key = await getSshPublicKeyService();
+        if (seqCounters.runtimeSsh !== seq) return;
+        set((state) => ({
+          runtime: {
+            ...state.runtime,
+            sshPublicKey: key,
+            sshPublicKeyStatus: "ready",
+            sshPublicKeyError: null,
+            sshPublicKeyLoadedAt: new Date().toISOString(),
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.runtimeSsh !== seq) return;
+        set((state) => ({
+          runtime: {
+            ...state.runtime,
+            sshPublicKey: null,
+            sshPublicKeyStatus: "error",
+            sshPublicKeyError: errorMessage(cause),
+          },
+        }));
+      }
+    },
+
+    setRemote: async (url) => {
+      try {
+        const result = await setRemoteService(url);
+        const tasks: Promise<void>[] = [get().loadGitStatus()];
+        if (isActive(get().overviewStatus)) tasks.push(get().loadOverview());
+        await Promise.all(tasks);
+        return result;
+      } catch (cause) {
+        throw cause instanceof Error ? cause : new Error(errorMessage(cause));
+      }
+    },
+
+    setBranch: async (name) => {
+      try {
+        const result = await setBranchService(name);
+        const tasks: Promise<void>[] = [get().loadGitStatus()];
+        if (isActive(get().overviewStatus)) tasks.push(get().loadOverview());
+        await Promise.all(tasks);
+        return result;
+      } catch (cause) {
+        throw cause instanceof Error ? cause : new Error(errorMessage(cause));
+      }
+    },
+
+    revealContent: async (path) => {
+      await revealContentService(path);
+    },
+
+    checkForUpdates: async () => {
+      const seq = ++seqCounters.runtimeUpdate;
+      set((state) => ({
+        runtime: { ...state.runtime, updateCheckStatus: "loading", updateCheckError: null },
+      }));
+      try {
+        const result = await checkForUpdatesService();
+        if (seqCounters.runtimeUpdate !== seq) return result;
+        set((state) => ({
+          runtime: {
+            ...state.runtime,
+            updateCheck: result,
+            updateCheckStatus: "ready",
+            updateCheckError: null,
+            updateCheckLoadedAt: new Date().toISOString(),
+          },
+        }));
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        if (seqCounters.runtimeUpdate === seq) {
+          set((state) => ({
+            runtime: {
+              ...state.runtime,
+              updateCheckStatus: "error",
+              updateCheckError: message,
+            },
+          }));
+        }
+        throw cause instanceof Error ? cause : new Error(message);
       }
     },
   };

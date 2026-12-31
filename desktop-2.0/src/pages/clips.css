@@ -22,7 +22,7 @@
 }
 
 .clips-page .clips-toolbar .clips-search .ui-input-wrap {
-  height: 32px;
+  height: 31px;
   padding: 0 11px;
   border-radius: 99px;
   background: var(--paper);
@@ -31,7 +31,7 @@
 }
 
 .clips-page .clips-toolbar .clips-sort .ui-input-wrap {
-  height: 32px;
+  height: 31px;
   padding: 0 10px 0 11px;
   border-radius: 99px;
   background: var(--paper);
@@ -146,6 +146,12 @@
   margin-top: 8px;
   font-size: 10.5px;
   color: #41615b;
+}
+
+.clips-page .clips-retention .clips-ret-last {
+  flex: 1 0 100%;
+  color: var(--faint);
+  font-size: 10.5px;
 }
 
 .clips-page .clips-quota-bar {

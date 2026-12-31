@@ -40,6 +40,8 @@ export function useContentDetail() {
   const saveContentDetail = useDataStore((state) => state.saveContentDetail);
   const setContentFavorite = useDataStore((state) => state.setContentFavorite);
   const deleteCurrentContent = useDataStore((state) => state.deleteCurrentContent);
+  const revealContent = useDataStore((state) => state.revealContent);
+  const undoDelete = useDataStore((state) => state.undoDelete);
 
   const detail = slice.item;
   const canEdit = detail ? isEditablePath(detail.path) && !detail.isBinary && detail.exists : false;
@@ -61,5 +63,7 @@ export function useContentDetail() {
     saveContentDetail,
     setContentFavorite,
     deleteCurrentContent,
+    revealContent,
+    undoDelete,
   };
 }

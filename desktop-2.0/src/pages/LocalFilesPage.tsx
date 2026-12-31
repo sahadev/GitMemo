@@ -31,6 +31,7 @@ import {
   useClickOutside,
   useEditorWorkspace,
   useExternalFiles,
+  useImports,
   useKeyboardShortcuts,
   useMenuKeyboardNav,
   usePlatformFlags,
@@ -203,6 +204,7 @@ function fileErrorCopy(
 export default function LocalFilesPage() {
   const external = useExternalFiles();
   const editor = useEditorWorkspace();
+  const { importPaths, importMarkdownPaths, importing } = useImports();
   const { showToast } = useToast();
   const platform = usePlatformFlags();
   const { copied, copyText } = useTimedCopy<"external-path" | "editor-path">({ resetDelay: 1500 });
@@ -537,15 +539,54 @@ export default function LocalFilesPage() {
     external.closeExternalFile();
   }
 
-  function handleImportExternal() {
-    showToast(
-      "Import to GitMemo isn't wired in this build. The file stays local at its current path — edit it in place or copy its path.",
-      { duration: 4200 },
-    );
+  async function handleImportExternal() {
+    if (importing) return;
+    const path = extDetail?.path ?? extPath;
+    if (!path) return;
+    const asMarkdown = /\.(md|markdown)$/i.test(path);
+    try {
+      const result = asMarkdown ? await importMarkdownPaths([path]) : await importPaths([path]);
+      const importedCount = result.imported.length;
+      const rejectedCount = result.rejected.length;
+      if (importedCount > 0) {
+        await external.refresh();
+        const names = result.imported.map((file) => file.originalName || file.destPath).join(", ");
+        if (rejectedCount > 0) {
+          const reasons = result.rejected
+            .map((entry) => `${entry.fileName || entry.path}: ${entry.reason}`)
+            .join("; ");
+          showToast(`Imported ${names} · ${rejectedCount} rejected: ${reasons}`, {
+            duration: 5200,
+          });
+        } else {
+          showToast(`Imported to GitMemo · ${names}`, { tone: "success", duration: 3200 });
+        }
+      } else if (rejectedCount > 0) {
+        const reasons = result.rejected
+          .map((entry) => `${entry.fileName || entry.path}: ${entry.reason}`)
+          .join("; ");
+        showToast(`Import rejected: ${reasons}`, { tone: "error", duration: 5200 });
+      } else {
+        showToast(result.message || "Nothing imported");
+      }
+    } catch (error) {
+      showToast(`Import failed: ${errorMessage(error)}`, { tone: "error", duration: 4800 });
+    }
   }
 
   function handleExportPdf() {
-    showToast("Export PDF isn't available in this build.", { duration: 3200 });
+    if (typeof window.print !== "function") {
+      showToast("Printing is not available in this environment", { tone: "error" });
+      return;
+    }
+    showToast("Opening print dialog · choose Save as PDF");
+    window.setTimeout(() => {
+      try {
+        window.print();
+      } catch (error) {
+        showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
+      }
+    }, 60);
   }
 
   /* --------------------------- Editor workspace -------------------------- */
@@ -916,11 +957,13 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Import to GitMemo"
+          title={importing ? "Importing…" : "Import to GitMemo"}
           aria-label="Import to GitMemo"
-          onClick={handleImportExternal}
+          aria-busy={importing || undefined}
+          disabled={!extPath || importing}
+          onClick={() => void handleImportExternal()}
         >
-          <ImportIcon className="ico" />
+          {importing ? <Spinner /> : <ImportIcon className="ico" />}
         </button>
         {extCanEdit ? (
           <button
@@ -1689,10 +1732,14 @@ export default function LocalFilesPage() {
                         </span>
                       </button>
                       <div className="localfiles-meta">
-                        <span className="file-time">{formatShortDate(entry.modifiedAt)}</span>
-                        <span className="localfiles-size">
-                          {entry.isDir ? "Folder" : formatFileSize(entry.sizeBytes)}
-                        </span>
+                        {entry.isDir ? (
+                          <span className="localfiles-size">Folder</span>
+                        ) : (
+                          <>
+                            <span className="file-time">{formatShortDate(entry.modifiedAt)}</span>
+                            <span className="localfiles-size">{formatFileSize(entry.sizeBytes)}</span>
+                          </>
+                        )}
                       </div>
                       <div className="localfiles-row-actions">
                         {entry.isDir ? (

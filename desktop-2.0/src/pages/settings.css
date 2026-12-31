@@ -56,6 +56,11 @@
   flex: 0 0 auto;
 }
 
+.settings-inline-field .ui-input-wrap {
+  height: 34px;
+  border-radius: 9px;
+}
+
 .settings-inline-unit {
   font-size: 10px;
   color: var(--muted);
@@ -94,7 +99,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
   flex: 0 0 auto;
 }

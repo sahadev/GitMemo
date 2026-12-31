@@ -98,8 +98,13 @@
   margin: 0;
 }
 
+.vault-page .vault-form:not(.vault-form--column) {
+  align-items: center;
+}
+
 .vault-page .vault-form .ui-btn {
   flex: 0 0 auto;
+  height: 38px;
 }
 
 .vault-page .vault-form--column .ui-btn,

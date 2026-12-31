@@ -61,12 +61,18 @@ export { useExternalFiles } from "./useExternalFiles";
 export { useEditorWorkspace } from "./useEditorWorkspace";
 export { useVault } from "./useVault";
 export { useAppMeta } from "./useAppMeta";
+export { useClipboard } from "./useClipboard";
+export { useRuntime } from "./useRuntime";
 export type {
   AppMeta,
+  BranchResult,
   CaptureNowResult,
   CliInfo,
   CliStatus,
+  ClipCleanupResult,
   ClipImageEntry,
+  ClipSaveOutcome,
+  ClipboardStatus,
   ClipsFilter,
   ContentDetail,
   ContentFolder,
@@ -88,6 +94,11 @@ export type {
   ExternalFileItem,
   FavoriteEntry,
   GitStatus,
+  ImportCheckResult,
+  ImportMode,
+  ImportRejection,
+  ImportResult,
+  ImportedFile,
   ImportsFilter,
   IntegrationAction,
   IntegrationStatus,
@@ -99,6 +110,7 @@ export type {
   PlanSourceFilter,
   PlansFilter,
   ProxyMode,
+  RemoteResult,
   SaveClipsAsNoteResult,
   SaveContentResult,
   SearchContentParams,
@@ -115,6 +127,7 @@ export type {
   UndoDeleteResult,
   UnreadCounts,
   UnreadSnapshot,
+  UpdateCheckResult,
   UpdateIntegrationResult,
   VaultEntryDetail,
   VaultEntryKind,

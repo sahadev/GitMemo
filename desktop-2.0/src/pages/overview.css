@@ -89,3 +89,13 @@
 .activity-row .act-path {
   min-width: 0;
 }
+
+.page .onboard-item button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.page .onboard-item button:disabled:hover {
+  background: var(--coral-tint);
+  color: var(--coral-deep);
+}

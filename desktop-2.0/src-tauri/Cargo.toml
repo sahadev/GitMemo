@@ -13,7 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 gitmemo_core = { path = "../..", package = "gitmemo" }
@@ -23,6 +24,12 @@ walkdir = "2"
 tokio = { version = "1", features = ["full"] }
 toml = "0.8"
 url = "2"
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+sha2 = "0.10"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "0.3"
 
 [dev-dependencies]
 tempfile = "3"

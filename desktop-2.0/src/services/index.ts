@@ -1,7 +1,7 @@
 export { invokeCommand, isTauriRuntime } from "./invoke";
 export { fetchOverview, MOCK_OVERVIEW_DATA } from "./overview";
 export { commitLibraryChanges } from "./git";
-export { listenLibraryChanges } from "./events";
+export { listenClipboardStatusChanged, listenLibraryChanges, listenTraySyncFinished } from "./events";
 export {
   listContent,
   readContent,
@@ -64,3 +64,20 @@ export {
   deleteVaultEntry,
 } from "./vault";
 export { getAppMeta } from "./appMeta";
+export {
+  getClipboardStatus,
+  startClipboardWatch,
+  stopClipboardWatch,
+  readClipboardNow,
+  saveClipboardText,
+  cleanupClips,
+  getCleanupState,
+} from "./clipboard";
+export {
+  pickImportFiles,
+  checkImportFiles,
+  importFiles,
+  importMarkdownDocuments,
+  type PickImportFilesOptions,
+} from "./import";
+export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates } from "./runtime";

@@ -1,4 +1,5 @@
 pub mod capture;
+pub mod clipboard;
 pub mod content;
 pub mod favorites;
 pub mod notes;

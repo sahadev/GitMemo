@@ -17,7 +17,17 @@ import {
   SaveIcon,
   StarIcon,
 } from "../components/ui";
-import { useNotes, useOverview, usePage, useToast, type PageId } from "../hooks";
+import {
+  useClipboard,
+  useGitSync,
+  useIntegrations,
+  useNotes,
+  useOverview,
+  usePage,
+  useSettings,
+  useToast,
+  type PageId,
+} from "../hooks";
 
 type OverviewState = ReturnType<typeof useOverview>;
 type OverviewStats = OverviewState["stats"];
@@ -158,20 +168,96 @@ function activityStateLabel(state: string): string {
   return state.charAt(0).toUpperCase() + state.slice(1);
 }
 
+function describeRemote(remote: string): string {
+  const trimmed = remote.trim();
+  if (!trimmed) return "Backed up to Git";
+  const scpMatch = trimmed.match(/^(?:ssh:\/\/)?[^@\s]+@([^:/]+)[:/]/i);
+  if (scpMatch) return `Backed up to Git · ${scpMatch[1]}`;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname) return `Backed up to Git · ${parsed.hostname}`;
+  } catch {
+    /* Fall back to the plain summary when the remote is not a URL. */
+  }
+  return "Backed up to Git";
+}
+
+function joinLabels(labels: string[]): string {
+  if (labels.length <= 1) return labels[0] ?? "";
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")}, and ${labels[labels.length - 1]}`;
+}
+
 interface OnboardingItem {
   id: string;
   title: string;
   description: string;
   done: boolean;
-  action?: { label: string; onClick: () => void };
+  action?: { label: string; onClick: () => void; disabled?: boolean };
 }
 
 function OnboardingCard({ stats }: { stats: OverviewStats }) {
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const { gitStatus, status: gitStatusStatus, loadGitStatus } = useGitSync();
+  const {
+    items: integrations,
+    status: integrationsStatus,
+    loadIntegrations,
+  } = useIntegrations();
+  const { settings, status: settingsStatus, loadSettings } = useSettings();
+  const {
+    statusState: clipboardStatusState,
+    watching: clipboardWatching,
+    startClipboardWatch,
+    loadClipboardStatus,
+  } = useClipboard();
   const [skipped, setSkipped] = useState(() => readStoredFlag(ONBOARDING_SKIPPED_KEY));
+  const [clipboardStarting, setClipboardStarting] = useState(false);
+
+  useEffect(() => {
+    if (gitStatusStatus === "idle") void loadGitStatus();
+  }, [gitStatusStatus, loadGitStatus]);
+
+  useEffect(() => {
+    if (integrationsStatus === "idle") void loadIntegrations();
+  }, [integrationsStatus, loadIntegrations]);
+
+  useEffect(() => {
+    if (settingsStatus === "idle") void loadSettings();
+  }, [settingsStatus, loadSettings]);
+
+  useEffect(() => {
+    if (clipboardStatusState === "idle") void loadClipboardStatus();
+  }, [clipboardStatusState, loadClipboardStatus]);
 
   const openSettings = () => setPage("settings");
+
+  const handleEnableClipboard = async () => {
+    if (clipboardStarting) return;
+    setClipboardStarting(true);
+    try {
+      await startClipboardWatch();
+      showToast("Clipboard capture enabled", { tone: "success" });
+    } catch (error) {
+      showToast(`Could not enable clipboard capture: ${errorText(error)}`, {
+        tone: "error",
+        duration: 4800,
+      });
+    } finally {
+      setClipboardStarting(false);
+    }
+  };
+
+  const remote = gitStatus?.remote?.trim() ?? "";
+  const remoteDone = Boolean(gitStatus?.initialized && remote);
+  const clipboardDone =
+    (stats?.clips.total ?? 0) > 0 ||
+    Boolean(settings?.clipboardAutostart) ||
+    clipboardWatching;
+  const clipboardOn = clipboardWatching || Boolean(settings?.clipboardAutostart);
+  const connectedEditors = integrations.filter((item) => item.connected).map((item) => item.label);
+  const editorsDone = connectedEditors.length > 0;
 
   const items: OnboardingItem[] = [
     {
@@ -189,22 +275,36 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
     {
       id: "clipboard",
       title: "Enable clipboard capture",
-      description: "Auto-save copied text (20+ chars)",
-      done: (stats?.clips.total ?? 0) > 0,
-      action: { label: "Enable", onClick: openSettings },
+      description: clipboardOn
+        ? "Clipboard capture is on · copied text (20+ chars) is auto-saved"
+        : "Auto-save copied text (20+ chars)",
+      done: clipboardDone,
+      action: {
+        label: clipboardStarting ? "Starting…" : "Enable",
+        onClick: () => void handleEnableClipboard(),
+        disabled: clipboardStarting,
+      },
     },
     {
       id: "remote",
       title: "Connect a Git remote",
-      description: "Git remote status is shown in the sidebar sync card",
-      done: false,
+      description: remoteDone
+        ? describeRemote(remote)
+        : gitStatusStatus === "error"
+          ? "Couldn't load Git status · review Sync settings"
+          : "Connect a remote repository to back up your library",
+      done: remoteDone,
       action: { label: "Sync settings", onClick: openSettings },
     },
     {
       id: "editor",
       title: "Configure editor integration",
-      description: "Connect Claude Code, Cursor, or Codex to capture sessions",
-      done: false,
+      description: editorsDone
+        ? `${joinLabels(connectedEditors)} connected`
+        : integrationsStatus === "error"
+          ? "Couldn't load editor integrations · open Settings"
+          : "Connect Claude Code, Cursor, or Codex to capture sessions",
+      done: editorsDone,
       action: { label: "Open settings", onClick: openSettings },
     },
   ];
@@ -259,7 +359,7 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
             </strong>
             <span>{item.description}</span>
             {!item.done && item.action ? (
-              <button type="button" onClick={item.action.onClick}>
+              <button type="button" disabled={item.action.disabled} onClick={item.action.onClick}>
                 {item.action.label}
               </button>
             ) : null}

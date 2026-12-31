@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -42,11 +43,13 @@ import {
   useListKeyboardNavigation,
   useListNavigation,
   useMenuKeyboardNav,
+  useOverview,
   usePlatformFlags,
   useRelativeTimeTick,
   useResizablePanel,
   useTimedCopy,
   useToast,
+  useUnread,
   type ContentDetail,
   type ContentItem,
   type ConversationsFilter,
@@ -226,6 +229,19 @@ function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
+const UNREAD_FOLDERS = ["notes", "conversations", "plans"];
+
+function isUnreadTrackedPath(path: string | null | undefined): path is string {
+  if (!path) return false;
+  return UNREAD_FOLDERS.includes(path.split("/")[0] ?? "");
+}
+
+function joinPath(directory: string, relativePath: string): string {
+  const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";
+  const base = directory.endsWith("/") || directory.endsWith("\\") ? directory.slice(0, -1) : directory;
+  return `${base}${separator}${relativePath.replace(/^[\\/]+/, "")}`;
+}
+
 /** Hide leading YAML frontmatter from rendered Markdown; metadata is shown in the header. */
 function stripFrontmatter(raw: string): string {
   const text = raw.replace(/^\uFEFF/, "");
@@ -255,10 +271,25 @@ export default function ConversationsPage() {
   const conv = useConversations();
   const detailView = useContentDetail();
   const { showToast } = useToast();
+  const { meta: overviewMeta } = useOverview();
+  const { markRead } = useUnread();
   const { copyText, copied } = useTimedCopy<string>({ resetDelay: 1600, errorPrefix: "Copy failed" });
   const platform = usePlatformFlags();
   const panel = useResizablePanel("conversations-list", 360, 280, 520);
   useRelativeTimeTick(60_000);
+
+  const markedReadRef = useRef<Set<string>>(new Set());
+  const markReadOnce = useCallback(
+    (path: string | null | undefined) => {
+      if (!isUnreadTrackedPath(path)) return;
+      if (markedReadRef.current.has(path)) return;
+      markedReadRef.current.add(path);
+      void markRead(path).catch(() => {
+        markedReadRef.current.delete(path);
+      });
+    },
+    [markRead],
+  );
 
   const [searchInput, setSearchInput] = useState(conv.query);
   const debouncedSearch = useDebouncedValue(searchInput, 250);
@@ -312,6 +343,11 @@ export default function ConversationsPage() {
   const detailStatus = activeDetailPath !== null ? detailView.status : "idle";
   const canEdit = detail ? detailView.canEdit : false;
   const canDelete = detail ? detailView.canDelete : false;
+
+  useEffect(() => {
+    if (detail?.unread) markReadOnce(detail.path);
+  }, [detail, markReadOnce]);
+
   const listLoading = conv.loading || conv.status === "idle";
   const activeFilters =
     conv.source !== "all" ||
@@ -503,6 +539,7 @@ export default function ConversationsPage() {
       return;
     }
     setSortOpen(false);
+    if (item.unread) markReadOnce(item.path);
     if (activeDetailPath === item.path && detailView.status === "ready" && detail) return;
     setMoreOpen(false);
     setExpanded(false);
@@ -605,15 +642,23 @@ export default function ConversationsPage() {
   function handleCopyFullPath() {
     if (!detail) return;
     setMoreOpen(false);
-    void handleCopy(detail.path, "full-path", `Full path copied · ${detail.path}`);
+    const syncDir = overviewMeta?.syncDir?.trim() || "";
+    const target = syncDir ? joinPath(syncDir, detail.path) : detail.path;
+    void handleCopy(
+      target,
+      "full-path",
+      syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`,
+    );
   }
 
-  function handleReveal() {
+  async function handleReveal() {
     if (!detail) return;
     setMoreOpen(false);
-    const place =
-      platform.os === "windows" ? "File Explorer" : platform.os === "linux" ? "File Manager" : "Finder";
-    showToast(`Revealed in ${place} · ${detail.path}`);
+    try {
+      await detailView.revealContent(detail.path);
+    } catch (cause) {
+      showToast(`Couldn't reveal conversation: ${errorText(cause)}`, { tone: "error" });
+    }
   }
 
   async function handleToggleStar() {
@@ -1063,7 +1108,7 @@ export default function ConversationsPage() {
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  handleReveal();
+                  void handleReveal();
                 }}
               >
                 <FolderIcon className="ico" />

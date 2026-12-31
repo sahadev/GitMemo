@@ -29,6 +29,7 @@ import {
   useDebouncedValue,
   useKeyboardShortcuts,
   useMenuKeyboardNav,
+  useOverview,
   usePage,
   usePlatformFlags,
   useSearch,
@@ -77,6 +78,12 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
+}
+
+function joinPath(directory: string, relativePath: string): string {
+  const separator = directory.includes("\\") && !directory.includes("/") ? "\\" : "/";
+  const base = directory.endsWith("/") || directory.endsWith("\\") ? directory.slice(0, -1) : directory;
+  return `${base}${separator}${relativePath.replace(/^[\\/]+/, "")}`;
 }
 
 function fallbackTitle(path: string): string {
@@ -163,9 +170,10 @@ function formatDateLabel(value: string | undefined, timestamp: number | undefine
 }
 
 function renderSnippet(text: string): ReactNode {
-  return text.split("**").map((part, index) => {
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => {
     if (!part) return null;
-    if (index % 2 === 1) return <mark key={index}>{part}</mark>;
+    const bold = /^\*\*([^*\n]+)\*\*$/.exec(part);
+    if (bold) return <mark key={index}>{bold[1]}</mark>;
     return <span key={index}>{part}</span>;
   });
 }
@@ -311,9 +319,12 @@ export default function SearchPage() {
     saveContentDetail,
     setContentFavorite,
     deleteCurrentContent,
+    revealContent,
+    undoDelete,
   } = useContentDetail();
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const { meta: overviewMeta } = useOverview();
   const flags = usePlatformFlags();
   const { copied, copyText, clearCopied } = useTimedCopy<string>({ resetDelay: 1600 });
 
@@ -331,6 +342,8 @@ export default function SearchPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const menuAnchorRef = useRef<HTMLDivElement>(null);
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   const lastRequestRef = useRef<string>("\u0000all");
   const debouncedInput = useDebouncedValue(input, 220);
   const menuRef = useMenuKeyboardNav(menuOpen, () => setMenuOpen(false));
@@ -563,13 +576,24 @@ export default function SearchPage() {
   async function handleCopyPath() {
     if (!detail) return;
     setMenuOpen(false);
-    const ok = await copyText(detail.path, "path");
-    if (ok) showToast(`Path copied · ${detail.path}`, { tone: "success" });
+    const syncDir = overviewMeta?.syncDir?.trim() || "";
+    const target = syncDir ? joinPath(syncDir, detail.path) : detail.path;
+    const ok = await copyText(target, "path");
+    if (ok) {
+      showToast(syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`, {
+        tone: "success",
+      });
+    }
   }
 
-  function handleRevealUnavailable() {
+  async function handleReveal() {
+    if (!detail) return;
     setMenuOpen(false);
-    showToast(`${revealLabel} isn't available from Search yet`);
+    try {
+      await revealContent(detail.path);
+    } catch (cause) {
+      showToast(`Couldn't reveal item: ${errorMessage(cause)}`, { tone: "error" });
+    }
   }
 
   function handleExportPdf() {
@@ -641,13 +665,31 @@ export default function SearchPage() {
         : items.find((item) => item.path !== deletedPath)?.path) ?? null;
     setDeleting(true);
     try {
-      await deleteCurrentContent();
+      const result = await deleteCurrentContent();
       setDeleteOpen(false);
       setEditing(false);
       setDraft("");
       setSplit(false);
       setMenuOpen(false);
-      showToast(`${deletedLabel} moved to Recently Deleted`, { tone: "success" });
+      if (result.canUndo) {
+        showToast(`${deletedLabel} moved to Recently Deleted`, {
+          duration: 7000,
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              try {
+                const undone = await undoDelete();
+                await refreshRef.current();
+                showToast(undone.message || "Restored from Recently Deleted", { tone: "success" });
+              } catch (cause) {
+                showToast(`Couldn't undo delete: ${errorMessage(cause)}`, { tone: "error" });
+              }
+            },
+          },
+        });
+      } else {
+        showToast(result.message || `${deletedLabel} deleted`, { tone: "success" });
+      }
       if (nextPath) await openContent(nextPath);
     } catch (cause) {
       setDeleteOpen(false);
@@ -1031,8 +1073,8 @@ export default function SearchPage() {
                           className="more-item"
                           type="button"
                           role="menuitem"
-                          title={`${revealLabel} (not wired on this page yet)`}
-                          onClick={handleRevealUnavailable}
+                          title={revealLabel}
+                          onClick={() => void handleReveal()}
                         >
                           <FolderIcon className="ico" />
                           {revealLabel}

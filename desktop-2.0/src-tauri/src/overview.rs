@@ -1,3 +1,5 @@
+use crate::settings::load_settings_at;
+use crate::state::resolve_state_dir;
 use gitmemo_core::services::overview::{get_overview as read_overview, resolve_sync_dir as core_resolve_sync_dir, OverviewData};
 use gitmemo_core::storage::git;
 use serde::Serialize;
@@ -5,9 +7,16 @@ use std::path::{Path, PathBuf};
 
 #[tauri::command]
 pub async fn get_overview() -> Result<OverviewData, String> {
-    tokio::task::spawn_blocking(|| read_overview().map_err(|e| e.to_string()))
-        .await
-        .map_err(|e| format!("Task join error: {e}"))?
+    tokio::task::spawn_blocking(|| {
+        let mut overview = read_overview().map_err(|e| e.to_string())?;
+        let sync_dir = resolve_sync_dir();
+        let state_dir = resolve_state_dir(&sync_dir);
+        let settings = load_settings_at(&state_dir);
+        overview.storage.clips_quota_gb = settings.clips_quota_gb as f64;
+        Ok(overview)
+    })
+    .await
+    .map_err(|e| format!("Task join error: {e}"))?
 }
 
 pub(crate) fn resolve_sync_dir() -> PathBuf {
