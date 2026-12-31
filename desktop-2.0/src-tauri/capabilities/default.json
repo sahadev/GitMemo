@@ -1,6 +1,11 @@
 {
   "identifier": "default",
   "description": "Default capability for the GitMemo 2.0 main window",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
 }
