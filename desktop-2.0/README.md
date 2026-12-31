@@ -36,4 +36,4 @@ Design tokens live in `src/styles/tokens.css`. Component classes are prefixed wi
 
 ## Stores
 
-Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`).
+Zustand stores live under `src/stores/` (barrel export `src/stores/index.ts`). `useAppStore` holds the app view plus persisted preferences (`theme`, `locale`, `sidebarCollapsed`) via `zustand/middleware` `persist` (localStorage key `gitmemo-2.0-app`). `useDataStore` holds the homepage data — overview statistics, recent activity, clip storage summary and CLI status — with explicit setters and a `refreshOverview` loading/error flow (currently seeded with mock data until the logic layer is wired).
