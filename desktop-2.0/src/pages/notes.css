@@ -444,7 +444,7 @@
 
 .notes-layout .note-detail {
   position: sticky;
-  top: calc(var(--notes-toolbar-h, 56px) + 14px - 30px);
+  top: var(--notes-detail-sticky-top, calc(var(--notes-toolbar-h, 56px) + 14px - 30px));
   height: calc(100vh - 64px - var(--notes-toolbar-h, 56px) - 14px - 18px);
   min-height: 0;
   max-height: calc(100vh - 64px - var(--notes-toolbar-h, 56px) - 14px - 18px);
@@ -462,59 +462,4 @@
    shifts down over the header content at rest. */
 .notes-layout .note-detail .detail-toolbar.sticky {
   top: 0;
-}
-
-
-/* ---------- compact collapsed note-list handle ---------- */
-.notes-page .notes-layout.list-collapsed {
-  grid-template-columns: 42px minmax(0, 1fr);
-  gap: 0 14px;
-}
-
-.notes-page .notes-layout.list-collapsed .pane-collapsed-rail {
-  position: sticky;
-  top: calc(var(--notes-toolbar-h, 56px) + 14px - 30px);
-  align-self: start;
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--paper);
-}
-
-.notes-page .notes-layout.list-collapsed .pane-collapsed-rail button {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 12px 0 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  border-radius: 0;
-  color: var(--forest);
-  background: transparent;
-}
-
-.notes-page .notes-layout.list-collapsed .pane-collapsed-rail button:hover {
-  background: var(--cream);
-  color: var(--forest);
-}
-
-.notes-page .notes-layout.list-collapsed .pane-collapsed-rail button svg {
-  width: 16px;
-  height: 16px;
-}
-
-.notes-page .pane-collapsed-label {
-  writing-mode: vertical-rl;
-  font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  color: var(--muted);
-  line-height: 1;
 }

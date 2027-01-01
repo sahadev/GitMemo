@@ -25,6 +25,9 @@ import {
   IconButton,
   Input,
   MoreIcon,
+  PageTopCollapseButton,
+  PageTopRestore,
+  usePageTopCollapse,
   RefreshIcon,
   SaveIcon,
   SearchIcon,
@@ -1334,6 +1337,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
 /* -------------------------------------------------------------------------- */
 
 export default function ClipsPage() {
+  const pageTop = usePageTopCollapse("gitmemo-clips-page-top-collapsed");
   const {
     items,
     total,
@@ -1863,12 +1867,17 @@ export default function ClipsPage() {
 
   return (
     <section ref={pageRef} className="page active clips-page" aria-busy={loading || loadingMore}>
+      {pageTop.collapsed ? (
+        <PageTopRestore title="Clips" onExpand={pageTop.expand} />
+      ) : (
+        <>
       <div className="page-head">
         <div>
           <h1>Clips</h1>
           <div className="eyebrow">CLIPS · AUTOMATIC RECORD</div>
         </div>
         <div className="page-head-actions">
+          <PageTopCollapseButton title="Clips" onClick={pageTop.collapse} />
           <button
             id="clip-watch-chip"
             type="button"
@@ -2042,6 +2051,8 @@ export default function ClipsPage() {
           triggerLabel="More clip tools"
         />
       </div>
+        </>
+      )}
 
       {selecting ? (
         <div className="clip-batch-bar" role="region" aria-label="Selected clips actions">

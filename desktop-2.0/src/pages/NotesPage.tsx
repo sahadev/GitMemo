@@ -26,6 +26,9 @@ import {
   FolderIcon,
   MoreIcon,
   NoteIcon,
+  PageTopCollapseButton,
+  PageTopRestore,
+  usePageTopCollapse,
   PlusIcon,
   RefreshIcon,
   SaveIcon,
@@ -1482,6 +1485,7 @@ export default function NotesPage() {
     }
   });
   const resizable = useResizablePanel("note-list", 360, 260, 520);
+  const pageTop = usePageTopCollapse("gitmemo-notes-page-top-collapsed");
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [toolbarHeight, setToolbarHeight] = useState(56);
 
@@ -1493,7 +1497,7 @@ export default function NotesPage() {
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [pageTop.collapsed]);
 
   const [composerTitle, setComposerTitle] = useState("");
   const [composerContent, setComposerContent] = useState("");
@@ -2023,14 +2027,26 @@ export default function NotesPage() {
   return (
     <section
       className="page active notes-page"
-      style={{ "--notes-toolbar-h": `${toolbarHeight}px` } as CSSProperties}
+      style={
+        {
+          "--notes-toolbar-h": `${toolbarHeight}px`,
+          "--notes-detail-sticky-top": pageTop.collapsed
+            ? "-16px"
+            : `calc(${toolbarHeight}px + 14px - 30px)`,
+        } as CSSProperties
+      }
     >
+      {pageTop.collapsed ? (
+        <PageTopRestore title="Notes" onExpand={pageTop.expand} />
+      ) : (
+        <>
       <div className="page-head">
         <div>
           <h1>Notes</h1>
           <div className="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
         </div>
         <div className="page-head-actions">
+          <PageTopCollapseButton title="Notes" onClick={pageTop.collapse} />
           <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
             New Note
           </Button>
@@ -2096,6 +2112,8 @@ export default function NotesPage() {
           <span>Refresh</span>
         </button>
       </div>
+        </>
+      )}
 
       <div
         className={`notes-layout${listCollapsed ? " list-collapsed" : ""}`}

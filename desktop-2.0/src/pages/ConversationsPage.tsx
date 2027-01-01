@@ -24,6 +24,9 @@ import {
   FolderIcon,
   Input,
   MoreIcon,
+  PageTopCollapseButton,
+  PageTopRestore,
+  usePageTopCollapse,
   RefreshIcon,
   SaveIcon,
   SearchIcon,
@@ -272,6 +275,7 @@ export default function ConversationsPage() {
   const detailView = useContentDetail();
   const { showToast } = useToast();
   const { meta: overviewMeta } = useOverview();
+  const pageTop = usePageTopCollapse("gitmemo-conversations-page-top-collapsed");
   const { markRead } = useUnread();
   const { copyText, copied } = useTimedCopy<string>({ resetDelay: 1600, errorPrefix: "Copy failed" });
   const platform = usePlatformFlags();
@@ -1364,6 +1368,7 @@ export default function ConversationsPage() {
         <div className="eyebrow">CONVERSATIONS · KEPT AS INDEPENDENT TYPE</div>
       </div>
       <div className="page-head-actions">
+        <PageTopCollapseButton title="Conversations" onClick={pageTop.collapse} />
         <Button
           variant="primary"
           size="sm"
@@ -1689,9 +1694,26 @@ export default function ConversationsPage() {
     );
 
   return (
-    <section className="page active conv-page" aria-label="Conversations">
-      {header}
-      {toolbar}
+    <section
+      className="page active conv-page"
+      aria-label="Conversations"
+      style={
+        {
+          "--notes-toolbar-h": "56px",
+          "--notes-detail-sticky-top": pageTop.collapsed
+            ? "-16px"
+            : "calc(56px + 14px - 30px)",
+        } as CSSProperties
+      }
+    >
+      {pageTop.collapsed ? (
+        <PageTopRestore title="Conversations" onExpand={pageTop.expand} />
+      ) : (
+        <>
+          {header}
+          {toolbar}
+        </>
+      )}
       <div
         className={`notes-layout${listCollapsed ? " list-collapsed" : ""}`}
         style={{ "--note-list-w": `${Math.round(panel.width)}px` } as CSSProperties}
@@ -1713,11 +1735,12 @@ export default function ConversationsPage() {
         <div className="pane-collapsed-rail">
           <button
             type="button"
-            title="Expand list"
-            aria-label="Expand list"
+            title="Expand conversation list"
+            aria-label="Expand conversation list"
             onClick={() => setListCollapsedState(false)}
           >
             <ChevronRightIcon className="ico" />
+            <span className="pane-collapsed-label">Conversations</span>
           </button>
         </div>
         <div

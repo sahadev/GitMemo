@@ -18,6 +18,9 @@ import {
   Input,
   MoreIcon,
   NoteIcon,
+  PageTopCollapseButton,
+  PageTopRestore,
+  usePageTopCollapse,
   RefreshIcon,
   SaveIcon,
   SearchIcon,
@@ -207,6 +210,7 @@ function formatLongDate(value?: string | null, ts?: number): string {
 
 export default function ImportsPage() {
   const imports = useImports();
+  const pageTop = usePageTopCollapse("gitmemo-imports-page-top-collapsed");
   const content = useContentDetail();
   const { settings, loadSettings } = useSettings();
   const { showToast } = useToast();
@@ -929,12 +933,17 @@ export default function ImportsPage() {
 
   return (
     <section className="page active">
+      {pageTop.collapsed ? (
+        <PageTopRestore title="Imports" onExpand={pageTop.expand} />
+      ) : (
+        <>
       <div className="page-head">
         <div>
           <h1>Imports</h1>
           <div className="eyebrow">IMPORTS · KEPT AS INDEPENDENT TYPE</div>
         </div>
         <div className="page-head-actions">
+          <PageTopCollapseButton title="Imports" onClick={pageTop.collapse} />
           <Button
             variant="soft"
             size="sm"
@@ -1024,6 +1033,8 @@ export default function ImportsPage() {
         </div>
         <span className="imports-hint">Import size limit {importLimitLabel}</span>
       </div>
+        </>
+      )}
 
       {importError ? (
         <div className="imports-error-banner" role="alert">

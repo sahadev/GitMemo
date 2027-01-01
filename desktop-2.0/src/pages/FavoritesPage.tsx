@@ -18,6 +18,9 @@ import {
   Input,
   MoreIcon,
   NoteIcon,
+  PageTopCollapseButton,
+  PageTopRestore,
+  usePageTopCollapse,
   RefreshIcon,
   SaveIcon,
   SearchIcon,
@@ -187,6 +190,7 @@ function formatLongDate(value?: string | null, ts?: number): string {
 
 export default function FavoritesPage() {
   const favorites = useFavorites();
+  const pageTop = usePageTopCollapse("gitmemo-favorites-page-top-collapsed");
   const content = useContentDetail();
   const external = useExternalFiles();
   const { meta: overviewMeta } = useOverview();
@@ -1188,12 +1192,17 @@ export default function FavoritesPage() {
 
   return (
     <section className="page active">
+      {pageTop.collapsed ? (
+        <PageTopRestore title="Favorites" onExpand={pageTop.expand} />
+      ) : (
+        <>
       <div className="page-head">
         <div>
           <h1>Favorites</h1>
           <div className="eyebrow">FAVORITES · CROSS-TYPE COLLECTION</div>
         </div>
         <div className="page-head-actions">
+          <PageTopCollapseButton title="Favorites" onClick={pageTop.collapse} />
           <Button
             variant="soft"
             size="sm"
@@ -1242,6 +1251,8 @@ export default function FavoritesPage() {
           />
         </div>
       </div>
+        </>
+      )}
 
       {favorites.status === "error" && favorites.items.length > 0 ? (
         <div className="fav-error-banner" role="alert">

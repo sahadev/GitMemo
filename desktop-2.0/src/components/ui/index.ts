@@ -15,3 +15,4 @@ export { Kbd } from "./Kbd";
 export { cx } from "./cx";
 export * from "./icons";
 export { IconDefs, TrinketIcon, type TrinketIconProps } from "./trinkets";
+export { PageTopCollapseButton, PageTopRestore, usePageTopCollapse } from "./PageTopCollapse";
