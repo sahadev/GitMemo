@@ -2232,11 +2232,12 @@ export default function NotesPage() {
         <div className="pane-collapsed-rail">
           <button
             type="button"
-            title="Expand list"
+            title="Expand note list"
             aria-label="Expand note list"
             onClick={() => setCollapsed(false)}
           >
             <ChevronRightIcon className="ico" />
+            <span className="pane-collapsed-label">Notes</span>
           </button>
         </div>
 
