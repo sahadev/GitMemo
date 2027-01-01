@@ -13,4 +13,5 @@ export { Dialog, type DialogProps, type DialogSize } from "./Dialog";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Kbd } from "./Kbd";
 export { cx } from "./cx";
+export { TrinketClipsIcon, type TrinketClipsIconProps } from "./TrinketClipsIcon";
 export * from "./icons";

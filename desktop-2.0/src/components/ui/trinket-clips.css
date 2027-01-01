@@ -1,0 +1,120 @@
+.trinket-clips {
+  display: block;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trinket-clips:focus-visible {
+  outline: 2px solid var(--coral, #e76f51);
+  outline-offset: 6px;
+}
+
+.trinket-clips__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2.5px 3px rgb(40 26 12 / 18%));
+}
+
+.trinket-clips__paper {
+  transform: translateY(60px);
+}
+
+.trinket-clips__jaw {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+.trinket-clips__flash {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trinket-clips:hover .trinket-clips__paper,
+  .trinket-clips:focus-visible .trinket-clips__paper,
+  .trinket-clips.is-playing .trinket-clips__paper {
+    animation: trinket-clips-paper-in 0.56s cubic-bezier(0.22, 0.82, 0.3, 1) 0.2s both;
+  }
+
+  .trinket-clips:hover .trinket-clips__jaw,
+  .trinket-clips:focus-visible .trinket-clips__jaw,
+  .trinket-clips.is-playing .trinket-clips__jaw {
+    animation: trinket-clips-jaw-snap 1.15s both;
+  }
+
+  .trinket-clips:hover .trinket-clips__flash,
+  .trinket-clips:focus-visible .trinket-clips__flash,
+  .trinket-clips.is-playing .trinket-clips__flash {
+    animation: trinket-clips-flash 1.15s both;
+  }
+
+  .trinket-clips.is-reset :is(.trinket-clips__paper, .trinket-clips__jaw, .trinket-clips__flash) {
+    animation: none !important;
+  }
+}
+
+@keyframes trinket-clips-paper-in {
+  0% {
+    transform: translateY(60px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes trinket-clips-jaw-snap {
+  0% {
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1);
+  }
+  16% {
+    transform: scaleY(0.6);
+    animation-timing-function: linear;
+  }
+  67% {
+    transform: scaleY(0.6);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  77% {
+    transform: scaleY(1.055);
+    animation-timing-function: ease-out;
+  }
+  86% {
+    transform: scaleY(0.975);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes trinket-clips-flash {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Still state for reduced motion: the finished clipped note. */
+@media (prefers-reduced-motion: reduce) {
+  .trinket-clips {
+    cursor: default;
+  }
+  .trinket-clips__paper {
+    transform: none;
+  }
+}
