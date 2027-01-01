@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import { asFeaturedIcon } from "./featuredIcon";
 
 export interface EmptyStateProps {
   icon?: ReactNode;
@@ -13,7 +14,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action, compact = false, className }: EmptyStateProps) {
   return (
     <div className={cx("ui-empty", compact && "ui-empty--compact", className)}>
-      {icon ? <div className="ui-empty__icon">{icon}</div> : null}
+      {icon ? <div className="ui-empty__icon">{asFeaturedIcon(icon)}</div> : null}
       <h3 className="ui-empty__title">{title}</h3>
       {description ? <p className="ui-empty__desc">{description}</p> : null}
       {action ? <div className="ui-empty__action">{action}</div> : null}

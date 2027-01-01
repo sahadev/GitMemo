@@ -3,11 +3,10 @@ import {
   CheckIcon,
   CopyIcon,
   ExternalIcon,
-  FolderIcon,
-  GitHubIcon,
   LockIcon,
   XIcon,
 } from "./components/ui/icons";
+import { TrinketIcon } from "./components/ui/trinkets";
 import { useOnboarding, useRuntime, useTimedCopy, useToast } from "./hooks";
 import logo from "./assets/logo.svg";
 
@@ -55,7 +54,7 @@ function ProviderBadge({ provider }: { provider: OAuthProviderKey }) {
       {provider === "gitee" ? (
         <span className="provider-glyph">G</span>
       ) : (
-        <GitHubIcon className="ico" />
+        <TrinketIcon paint="github" />
       )}
     </span>
   );
@@ -628,7 +627,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => void handleGithubStart()}
                 disabled={startingGithub}
               >
-                <span className="provider-icon"><GitHubIcon className="ico ico-lg" /></span>
+                <span className="provider-icon"><TrinketIcon paint="github" /></span>
                 <span className="provider-copy">
                   <strong>Sign in with GitHub &amp; sync</strong>
                   <span>
@@ -1277,7 +1276,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
 
         {step === "success" && (
           <section className="ob-card success">
-            <div className="success-mark"><CheckIcon /></div>
+            <div className="success-mark"><TrinketIcon paint="check" /></div>
             <div className="ob-step-label">
               {mode === "oauth"
                 ? `CONNECTED · ${oauthSummaryProviderLabel.toUpperCase()} REPOSITORY READY`
@@ -1294,7 +1293,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               {mode === "oauth" ? (
                 <ProviderBadge provider={oauthSummaryProvider} />
               ) : (
-                <span className="provider-icon"><FolderIcon className="ico" /></span>
+                <span className="provider-icon"><TrinketIcon paint="folder" /></span>
               )}
               <div className="repo-copy">
                 {mode === "oauth" ? (

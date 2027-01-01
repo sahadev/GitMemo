@@ -33,6 +33,7 @@ import {
   SplitIcon,
   StarIcon,
   TrashIcon,
+  TrinketIcon,
   XIcon,
   cx,
 } from "../components/ui";
@@ -1139,7 +1140,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
         </div>
       ) : error ? (
         <div className="empty-state" role="alert">
-          <div className="es-icon"><ClipIcon className="ico" /></div>
+          <div className="es-icon"><TrinketIcon paint="clip" /></div>
           <h3>Could not load images</h3>
           <p>{error}</p>
           <Button variant="soft" size="sm" leadingIcon={<RefreshIcon />} onClick={() => void refresh()}>
@@ -1148,7 +1149,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <div className="empty-state">
-          <div className="es-icon"><ClipIcon className="ico" /></div>
+          <div className="es-icon"><TrinketIcon paint="clip" /></div>
           <h3>No images left to clean up</h3>
           <p>Clipboard screenshots you capture will appear here, sorted by size. New captures show up automatically.</p>
         </div>
@@ -2092,7 +2093,7 @@ export default function ClipsPage() {
       ) : showErrorState ? (
         <div className="empty-state paper" role="alert">
           <div className="es-icon">
-            <ClipIcon className="ico" />
+            <TrinketIcon paint="clip" />
           </div>
           <h3>Could not load clips</h3>
           <p>{error || "The clips list could not be loaded from the local library."}</p>
@@ -2103,7 +2104,7 @@ export default function ClipsPage() {
       ) : showEmptyState ? (
         <div className="empty-state paper">
           <div className="es-icon">
-            <ClipIcon className="ico" />
+            <TrinketIcon paint="clip" />
           </div>
           <h3>{emptyTitle}</h3>
           <p>{emptyDescription}</p>

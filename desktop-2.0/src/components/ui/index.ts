@@ -14,3 +14,4 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Kbd } from "./Kbd";
 export { cx } from "./cx";
 export * from "./icons";
+export { IconDefs, TrinketIcon, type TrinketIconProps } from "./trinkets";

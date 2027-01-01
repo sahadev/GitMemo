@@ -1,20 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChatIcon,
-  ClipIcon,
-  ConfigIcon,
-  FilesIcon,
-  HomeIcon,
-  ImportIcon,
-  MoreIcon,
-  NoteIcon,
-  RefreshIcon,
-  SettingsIcon,
-  StarIcon,
-  VaultIcon,
-} from "../ui";
+import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon, TrinketIcon } from "../ui";
 import { useGitSync, useOverview, usePage, useSidebar, useToast, useUnread } from "../../hooks";
 import type { PageId } from "../../stores";
 import logo from "../../assets/logo.svg";
@@ -22,11 +7,11 @@ import logo from "../../assets/logo.svg";
 const integerFormat = new Intl.NumberFormat("en-US");
 
 const MORE_PAGES: Array<{ id: PageId; label: string; icon: ReactNode; countKey?: "imports" | "config" }> = [
-  { id: "imports", label: "Imports", icon: <ImportIcon className="ico" />, countKey: "imports" },
-  { id: "config", label: "Editor config", icon: <ConfigIcon className="ico" /> },
-  { id: "localfiles", label: "Local files", icon: <FilesIcon className="ico" /> },
-  { id: "vault", label: "Vault", icon: <VaultIcon className="ico" /> },
-  { id: "settings", label: "Settings", icon: <SettingsIcon className="ico" /> },
+  { id: "imports", label: "Imports", icon: <TrinketIcon paint="import" />, countKey: "imports" },
+  { id: "config", label: "Editor config", icon: <TrinketIcon paint="config" /> },
+  { id: "localfiles", label: "Local files", icon: <TrinketIcon paint="folder" /> },
+  { id: "vault", label: "Vault", icon: <TrinketIcon paint="vault" /> },
+  { id: "settings", label: "Settings", icon: <TrinketIcon paint="settings" /> },
 ];
 
 export default function Sidebar() {
@@ -105,11 +90,11 @@ export default function Sidebar() {
         <nav>
           <div className="nav-group">
             <div className="nav-label">Library</div>
-            {navButton("overview", "Overview", <HomeIcon className="ico" />)}
-            {navButton("notes", "Notes", <NoteIcon className="ico" />, loading ? undefined : integerFormat.format(notesCount), unreadCounts.notes ?? 0)}
-            {navButton("conversations", "Conversations", <ChatIcon className="ico" />, loading ? undefined : integerFormat.format(conversationsCount), unreadCounts.conversations ?? 0)}
-            {navButton("clips", "Clips", <ClipIcon className="ico" />, loading ? undefined : integerFormat.format(clipsCount))}
-            {navButton("favorites", "Favorites", <StarIcon className="ico" />, loading ? undefined : integerFormat.format(favoritesCount))}
+            {navButton("overview", "Overview", <TrinketIcon paint="home" />)}
+            {navButton("notes", "Notes", <TrinketIcon paint="note" />, loading ? undefined : integerFormat.format(notesCount), unreadCounts.notes ?? 0)}
+            {navButton("conversations", "Conversations", <TrinketIcon paint="chat" />, loading ? undefined : integerFormat.format(conversationsCount), unreadCounts.conversations ?? 0)}
+            {navButton("clips", "Clips", <TrinketIcon paint="clip" />, loading ? undefined : integerFormat.format(clipsCount))}
+            {navButton("favorites", "Favorites", <TrinketIcon paint="star" />, loading ? undefined : integerFormat.format(favoritesCount))}
           </div>
           <div className="nav-group">
             <button
@@ -121,7 +106,7 @@ export default function Sidebar() {
                 else setMoreOpen((open) => !open);
               }}
             >
-              <MoreIcon className="ico" />
+              <TrinketIcon paint="more" />
               <span>More</span>
               <ChevronRightIcon className="ico chev" />
             </button>

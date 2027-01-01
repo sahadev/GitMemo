@@ -1,15 +1,14 @@
-/* Trinket icon integration: painted 96×96 illustrations need a larger
-   optical size than the previous 1.5px line icons. Sizes use !important to
-   win over page-specific legacy line-icon overrides. */
+/* Painted Trinket icons are reserved for featured brand-forward slots:
+   sidebar navigation, overview stat cards, onboarding milestones and empty
+   states. Everyday functional icons keep the original line-icon styling. */
 
 .trinket-art {
   overflow: visible;
-  /* Absolute fallback so an icon never collapses to 0 (Chromium) or blows up
-     to the replaced-element default size (WebKit) when no context rule matches. */
-  width: 20px !important;
-  height: 20px !important;
-  /* Legacy `.ico` rules paint fill/stroke/stroke-width on the svg root via
-     inheritance; reset so only the painting's own attributes apply. */
+  flex: 0 0 auto;
+  /* Intrinsic fallback: never 0 in Chromium or replaced-element size in WebKit. */
+  width: 24px;
+  height: 24px;
+  /* The legacy `.ico` wrapper rules must not tint the painted materials. */
   fill: none !important;
   stroke: none !important;
   stroke-width: 0 !important;
@@ -18,7 +17,7 @@
 }
 
 /* Keycap-style trinkets only occupy ~55% of their 96×96 box; lift them so
-   they read at the same weight as the fully-drawn illustrations. */
+   they match the weight of the fully-drawn illustrations. */
 .icon-root-plus,
 .icon-root-x,
 .icon-root-check,
@@ -36,123 +35,78 @@
   transform-origin: center;
 }
 
-/* Sidebar */
-.nav-item svg,
-.nav-more-toggle svg,
-.side-settings svg {
-  width: 22px !important;
-  height: 22px !important;
-  opacity: 1;
-  transform: none;
-}
+/* Sidebar navigation */
 .nav-item { gap: 9px; }
-.nav-more-toggle .chev { width: 18px !important; height: 18px !important; transform: none !important; }
-.sidebar-toggle { width: 28px; height: 28px; left: 202px; top: 47px; }
-.sidebar-toggle svg { width: 22px !important; height: 22px !important; transform: scale(1.18); }
-.app.sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg) scale(1.18); }
-.sync-btn svg { width: 18px !important; height: 18px !important; }
-.side-version svg { width: 18px !important; height: 18px !important; }
+.nav-item .trinket-art,
+.nav-more-toggle .trinket-art {
+  width: 22px;
+  height: 22px;
+  opacity: 1;
+}
 
-/* Topbar + main controls */
-.icon-btn svg { width: 22px !important; height: 22px !important; }
-.search-trigger svg { width: 20px !important; height: 20px !important; }
-.dt-btn svg { width: 22px !important; height: 22px !important; }
-.toolbar-btn svg { width: 18px !important; height: 18px !important; }
-.toolbar-sort svg { width: 18px !important; height: 18px !important; }
-.note-tool-btn svg { width: 19px !important; height: 19px !important; }
-.card-action svg { width: 17px !important; height: 17px !important; }
-.more-item svg { width: 19px !important; height: 19px !important; }
-.link-btn svg { width: 16px !important; height: 16px !important; }
-.search-input-row svg { width: 24px !important; height: 24px !important; }
-.search-page-input svg { width: 20px !important; height: 20px !important; }
-.note-row-star svg,
-.note-row-star .ico { width: 18px !important; height: 18px !important; }
+/* Overview stat cards */
+.stat-icon {
+  width: 36px;
+  height: 36px;
+  background: transparent !important;
+}
+.stat-icon .trinket-art {
+  width: 30px;
+  height: 30px;
+}
 
-/* Shared UI primitives */
-.ui-icon-btn svg,
-.ui-icon-btn .ico { width: 22px !important; height: 22px !important; }
-.ui-icon-btn--sm svg,
-.ui-icon-btn--sm .ico { width: 19px !important; height: 19px !important; }
-.ui-btn__icon svg,
-.ui-btn__icon .ico,
-.ui-btn .ico { width: 19px !important; height: 19px !important; }
-.ui-btn--sm .ui-btn__icon svg,
-.ui-btn--sm .ico { width: 17px !important; height: 17px !important; }
-.ui-input-affix svg,
-.ui-input-affix .ico { width: 18px !important; height: 18px !important; }
-.ui-select-chevron { width: 18px !important; height: 18px !important; }
-.ui-input-wrap--sm .ui-select-chevron { width: 16px !important; height: 16px !important; }
-.ui-empty__icon svg,
-.ui-empty__icon .ico { width: 34px !important; height: 34px !important; }
-.ui-empty--compact .ui-empty__icon svg,
-.ui-empty--compact .ui-empty__icon .ico { width: 28px !important; height: 28px !important; }
-.empty-state .es-icon svg { width: 34px !important; height: 34px !important; }
-.empty-state.compact .es-icon svg { width: 28px !important; height: 28px !important; }
+/* Onboarding milestones */
+.onboarding .provider-icon,
+.onboarding .provider.primary .provider-icon {
+  background: transparent;
+  color: inherit;
+}
+.onboarding .provider-icon .trinket-art {
+  width: 30px;
+  height: 30px;
+}
+.onboarding .repo-card .provider-icon .trinket-art {
+  width: 26px;
+  height: 26px;
+}
+.onboarding .success-mark {
+  background: transparent;
+}
+.onboarding .success-mark::after {
+  border-color: transparent;
+}
+.onboarding .success-mark .trinket-art {
+  width: 64px;
+  height: 64px;
+}
 
-/* Overview */
-.stat-icon { width: 36px; height: 36px; background: transparent; }
-.stat-icon svg { width: 30px !important; height: 30px !important; }
-.qn-prefix { width: 32px; height: 32px; background: transparent; }
-.qn-prefix svg { width: 26px !important; height: 26px !important; }
-.qn-path svg,
-.qn-path .ico { width: 16px !important; height: 16px !important; }
+/* Empty states */
+.ui-empty__icon {
+  background: transparent;
+  border-color: transparent;
+}
+.ui-empty__icon .trinket-art {
+  width: 34px;
+  height: 34px;
+}
+.ui-empty--compact .ui-empty__icon .trinket-art {
+  width: 28px;
+  height: 28px;
+}
+.empty-state .es-icon {
+  background: transparent;
+  border-color: transparent;
+}
+.empty-state .es-icon .trinket-art {
+  width: 34px;
+  height: 34px;
+}
+.empty-state.compact .es-icon .trinket-art {
+  width: 28px;
+  height: 28px;
+}
 
-/* Panes and page details */
-.pane-collapsed-rail svg { width: 16px !important; height: 16px !important; }
-.note-list-top svg { width: 18px !important; height: 18px !important; }
-.note-composer-foot svg { width: 16px !important; height: 16px !important; }
-.img-menu svg { width: 18px !important; height: 18px !important; }
-.tray-item svg { width: 18px !important; height: 18px !important; }
-.sys-notif .notif-icon svg { width: 20px !important; height: 20px !important; }
-.editor-toolbar .dt-btn svg { width: 19px !important; height: 19px !important; }
-.vault-lock { background: transparent; }
-.vault-lock svg { width: 48px !important; height: 48px !important; }
-.file-badge svg,
-.file-badge .ico { width: 22px !important; height: 22px !important; }
-.config-binary-head svg,
-.config-binary-head .ico { width: 24px !important; height: 24px !important; }
-.fav-modal-state-icon svg,
-.fav-modal-state-icon .ico,
-.localfiles-modal-icon svg,
-.localfiles-modal-icon .ico { width: 32px !important; height: 32px !important; }
-.import-companion svg,
-.import-companion .ico { width: 18px !important; height: 18px !important; }
-.import-chevron svg,
-.import-chevron .ico { width: 20px !important; height: 20px !important; }
-.clips-search-clear svg,
-.conv-input-clear svg,
-.fav-search-clear svg,
-.imports-search-clear svg,
-.config-search-clear svg,
-.sp-clear-btn svg { width: 17px !important; height: 17px !important; }
-.search-page-result .sp-flag-star { width: 18px !important; height: 18px !important; }
-.search-page-result .sp-chevron { width: 20px !important; height: 20px !important; }
-
-/* Overlays */
-.search-input-row > .ui-icon-btn .ico { width: 20px !important; height: 20px !important; }
-.search-result > svg { width: 20px !important; height: 20px !important; }
-.drop-option svg,
-.drop-option .ico { width: 20px !important; height: 20px !important; }
-
-/* Onboarding */
-.onboarding .ico { width: 20px !important; height: 20px !important; }
-.onboarding .ico-lg { width: 24px !important; height: 24px !important; }
-.onboarding .provider-icon { background: transparent; color: inherit; }
-.onboarding .provider.primary .provider-icon { background: transparent; }
-.onboarding .provider-icon svg,
-.onboarding .provider-icon .ico { width: 30px !important; height: 30px !important; }
-.onboarding .provider-icon .ico-lg { width: 34px !important; height: 34px !important; }
-.onboarding .repo-card .provider-icon svg,
-.onboarding .repo-card .provider-icon .ico { width: 26px !important; height: 26px !important; }
-.onboarding .step-check { width: 22px !important; height: 22px !important; transform: none !important; }
-.onboarding .ob-init-step .step-num { background: transparent; }
-.onboarding .success-mark { background: transparent; }
-.onboarding .success-mark::after { border-color: transparent; }
-.onboarding .success-mark .ico,
-.onboarding .success-mark svg { width: 64px !important; height: 64px !important; }
-
-/* Show completed illustrations at rest (check marks, note/edit text lines);
-   hovering/focusing still replays the draw from the hidden state. */
+/* Show completed illustrations at rest; hovering/focusing replays the draw. */
 .icon-check .check-mark,
 .icon-note .note-line,
 .icon-edit .edit-line {

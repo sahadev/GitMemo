@@ -16,6 +16,7 @@ import {
   RefreshIcon,
   SaveIcon,
   StarIcon,
+  TrinketIcon,
 } from "../components/ui";
 import {
   useClipboard,
@@ -656,8 +657,8 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
     <div className="stats-grid five" aria-busy={loading || stats === null}>
       <article className="stat-card">
         <div className="stat-top">
-          <span className="stat-icon" style={{ background: "var(--sand)", color: "var(--forest)" }}>
-            <FilesIcon className="ico" />
+          <span className="stat-icon">
+            <TrinketIcon paint="folder" />
           </span>
           <span className="stat-tag">Total items</span>
         </div>
@@ -675,7 +676,7 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
       <article className="stat-card">
         <div className="stat-top">
           <span className="stat-icon">
-            <NoteIcon className="ico" />
+            <TrinketIcon paint="note" />
           </span>
           <span className="stat-tag">Notes</span>
         </div>
@@ -700,7 +701,7 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
       <article className="stat-card">
         <div className="stat-top">
           <span className="stat-icon cool">
-            <ChatIcon className="ico" />
+            <TrinketIcon paint="chat" />
           </span>
           <span className="stat-tag">Conversations</span>
         </div>
@@ -721,7 +722,7 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
       <article className="stat-card">
         <div className="stat-top">
           <span className="stat-icon coral">
-            <ClipIcon className="ico" />
+            <TrinketIcon paint="clip" />
           </span>
           <span className="stat-tag">Clips</span>
         </div>
@@ -739,7 +740,7 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
       <article className="stat-card">
         <div className="stat-top">
           <span className="stat-icon gold">
-            <StarIcon className="ico" />
+            <TrinketIcon paint="star" />
           </span>
           <span className="stat-tag">Favorites</span>
         </div>
