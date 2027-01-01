@@ -26,5 +26,5 @@ When adding a new data need: add a service function → add an explicit domain s
 
 - All basic UI primitives live under `src/components/ui/` (barrel export `src/components/ui/index.ts`). Reuse them instead of ad-hoc controls.
 - Design tokens live in `src/styles/tokens.css`; component styles use the `ui-` prefix and derive from tokens.
-- Desktop UI is English-only, fixed 1440×900 window, Forest/Cream/Coral palette.
+- Desktop UI must support both English and 简体中文 (all user-facing strings localized and language persisted); layouts must be responsive/adaptive down to an 800×600 minimum window size; Forest/Cream/Coral palette.
 - Tauri windows: only Quick Paste may be a separate native window; all other dialogs/modals are in-main-window overlays.
