@@ -57,7 +57,7 @@
 
   /* ---------- app shell ---------- */
   .app{height:100%;display:grid;grid-template-columns:240px minmax(0,1fr);background:var(--forest);padding:0;gap:0}
-  .sidebar{display:flex;flex-direction:column;min-height:0;padding:60px 12px 14px 20px;color:var(--cream);overflow-y:auto}
+  .sidebar{display:flex;flex-direction:column;min-height:0;padding:36px 12px 14px 20px;color:var(--cream);overflow-y:auto}
   .sidebar::-webkit-scrollbar-thumb{background:rgba(246,241,231,.18)}
   .side-brand{display:flex;align-items:center;gap:12px;padding:4px 6px 24px}
   .side-brand .logo-mark{background:rgba(246,241,231,.1);border:1px solid rgba(246,241,231,.16);box-shadow:none}
@@ -479,7 +479,7 @@
   /* ---------- 2.0 full capability additions ---------- */
   .app{position:relative}
   .app.sidebar-collapsed{grid-template-columns:56px minmax(0,1fr)}
-  .app.sidebar-collapsed .sidebar{padding:60px 8px 14px;align-items:center}
+  .app.sidebar-collapsed .sidebar{padding:36px 8px 14px;align-items:center}
   .app.sidebar-collapsed .side-brand{padding:4px 0 18px;justify-content:center}
   .app.sidebar-collapsed .side-brand-copy,
   .app.sidebar-collapsed .nav-label,
@@ -487,7 +487,7 @@
   .app.sidebar-collapsed .nav-more-items,
   .app.sidebar-collapsed .side-bottom{display:none}
   .app.sidebar-collapsed .nav-item{justify-content:center;padding:0 10px}
-  .sidebar-toggle{position:absolute;left:204px;top:72px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid rgba(246,241,231,.16);background:rgba(246,241,231,.075);color:#C4D2CB;display:grid;place-items:center;box-shadow:none;font-size:11px;font-weight:800;transition:left .18s ease,bottom .18s ease,background .15s,color .15s}
+  .sidebar-toggle{position:absolute;left:204px;top:46px;z-index:22;width:24px;height:24px;border-radius:8px;border:1px solid rgba(246,241,231,.16);background:rgba(246,241,231,.075);color:#C4D2CB;display:grid;place-items:center;box-shadow:none;font-size:11px;font-weight:800;transition:left .18s ease,bottom .18s ease,background .15s,color .15s}
   .sidebar-toggle:hover{background:rgba(246,241,231,.14);color:var(--cream)}
   .app.sidebar-collapsed .sidebar-toggle{left:16px;top:auto;bottom:20px}
   .sidebar-toggle svg{width:13px;height:13px;transition:transform .18s}
