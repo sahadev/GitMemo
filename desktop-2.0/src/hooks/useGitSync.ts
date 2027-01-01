@@ -27,6 +27,7 @@ export function useGitSync() {
   const setBranch = useDataStore((state) => state.setBranch);
   const loadSshPublicKey = useDataStore((state) => state.loadSshPublicKey);
   const checkForUpdates = useDataStore((state) => state.checkForUpdates);
+  const installAppUpdate = useDataStore((state) => state.installAppUpdate);
 
   const refreshGitStatus = useCallback(() => loadGitStatus(), [loadGitStatus]);
   const refreshSshPublicKey = useCallback(() => loadSshPublicKey(), [loadSshPublicKey]);
@@ -83,6 +84,10 @@ export function useGitSync() {
     updateCheckError: runtime.updateCheckError,
     updateCheckLoadedAt: runtime.updateCheckLoadedAt,
     checkForUpdates,
+    updateInstallStatus: runtime.updateInstallStatus,
+    updateInstallProgress: runtime.updateInstallProgress,
+    updateInstallError: runtime.updateInstallError,
+    installAppUpdate,
 
     setRemote,
     setBranch,

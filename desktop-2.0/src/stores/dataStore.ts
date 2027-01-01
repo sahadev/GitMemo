@@ -6,6 +6,7 @@ import {
   openExternalUrl as openExternalUrlService,
   printCurrentWindow as printCurrentWindowService,
   sendDesktopNotification as sendDesktopNotificationService,
+  installAppUpdate as installAppUpdateService,
   checkImportFiles as checkImportFilesService,
   cleanupClips as cleanupClipsService,
   clearCrashLogs as clearCrashLogsService,
@@ -64,6 +65,7 @@ import {
   listenGitSyncStarted,
   listenLibraryChanges,
   listenSetupInitProgress,
+  listenUpdaterProgress,
   listenTraySyncFinished,
   lockVault as lockVaultService,
   markFolderRead as markFolderReadService,
@@ -399,6 +401,9 @@ export interface RuntimeSliceState {
   updateCheckStatus: DataStatus;
   updateCheckError: string | null;
   updateCheckLoadedAt: string | null;
+  updateInstallStatus: "idle" | "installing" | "error";
+  updateInstallProgress: number | null;
+  updateInstallError: string | null;
 }
 
 export interface BootstrapSliceState {
@@ -1018,6 +1023,7 @@ interface DataState {
   saveImageToLocal: (input: ImageActionInput) => Promise<SavedLocalImage>;
   copyImageToClipboard: (input: ImageActionInput) => Promise<void>;
   checkForUpdates: () => Promise<UpdateCheckResult>;
+  installAppUpdate: () => Promise<void>;
   openExternalUrl: (url: string) => Promise<void>;
   printCurrentWindow: () => Promise<void>;
 
@@ -1862,6 +1868,9 @@ export const useDataStore = create<DataState>()((set, get) => {
       updateCheckStatus: "idle",
       updateCheckError: null,
       updateCheckLoadedAt: null,
+      updateInstallStatus: "idle",
+      updateInstallProgress: null,
+      updateInstallError: null,
     },
     bootstrap: { state: null, status: "idle", error: null, loadedAt: null },
     onboarding: initialOnboardingState(),
@@ -1910,6 +1919,17 @@ export const useDataStore = create<DataState>()((set, get) => {
             pendingChanges = [];
             if (!disposed) void reloadForLibraryChanges(batch).catch(() => {});
           }, 180);
+        }),
+      );
+      register(
+        listenUpdaterProgress((progress) => {
+          if (disposed) return;
+          set((state) => ({
+            runtime: {
+              ...state.runtime,
+              updateInstallProgress: progress.percent ?? state.runtime.updateInstallProgress,
+            },
+          }));
         }),
       );
       register(
@@ -3860,6 +3880,31 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     revealContent: async (path) => {
       await revealContentService(path);
+    },
+
+    installAppUpdate: async () => {
+      if (get().runtime.updateInstallStatus === "installing") return;
+      set((state) => ({
+        runtime: {
+          ...state.runtime,
+          updateInstallStatus: "installing",
+          updateInstallProgress: 0,
+          updateInstallError: null,
+        },
+      }));
+      try {
+        await installAppUpdateService();
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          runtime: {
+            ...state.runtime,
+            updateInstallStatus: "error",
+            updateInstallError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
     },
 
     saveImageToLocal: async (input) => {

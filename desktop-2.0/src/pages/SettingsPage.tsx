@@ -627,6 +627,10 @@ export default function SettingsPage() {
     updateCheckLoading,
     updateCheckError,
     checkForUpdates,
+    updateInstallStatus,
+    updateInstallProgress,
+    updateInstallError,
+    installAppUpdate,
   } = useGitSync();
   const {
     cli,
@@ -1336,6 +1340,15 @@ export default function SettingsPage() {
       );
     } catch (cause) {
       showToast(t("Update check failed: {0}", errorMessage(cause)), { tone: "error", duration: 4800 });
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    if (updateInstallStatus === "installing") return;
+    try {
+      await installAppUpdate();
+    } catch (cause) {
+      showToast(t("Could not install update: {0}", errorMessage(cause)), { tone: "error", duration: 5200 });
     }
   };
 
@@ -2478,16 +2491,34 @@ export default function SettingsPage() {
             <div className="update-box">
               <strong>{updateHeading}</strong>
               <p>{updateBody}</p>
+              {updateInstallStatus === "error" && updateInstallError ? (
+                <p className="settings-note" role="alert">
+                  {t("Update install failed: {0}", updateInstallError)}
+                </p>
+              ) : null}
               <div className="row">
                 <Button
                   variant="primary"
                   size="sm"
                   loading={updateCheckLoading}
-                  disabled={updateCheckLoading}
+                  disabled={updateCheckLoading || updateInstallStatus === "installing"}
                   onClick={() => void handleCheckUpdates()}
                 >
                   {t("Check for updates")}
                 </Button>
+                {updateCheck?.available ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={updateInstallStatus === "installing"}
+                    disabled={updateInstallStatus === "installing"}
+                    onClick={() => void handleInstallUpdate()}
+                  >
+                    {updateInstallStatus === "installing"
+                      ? t("Downloading update… {0}%", updateInstallProgress ?? 0)
+                      : t("Download and install update")}
+                  </Button>
+                ) : null}
                 <Button
                   variant="soft"
                   size="sm"

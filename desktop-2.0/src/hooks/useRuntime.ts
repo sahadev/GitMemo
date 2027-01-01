@@ -12,6 +12,7 @@ export function useRuntime() {
   const setBranch = useDataStore((state) => state.setBranch);
   const revealContent = useDataStore((state) => state.revealContent);
   const checkForUpdates = useDataStore((state) => state.checkForUpdates);
+  const installAppUpdate = useDataStore((state) => state.installAppUpdate);
   const openExternalUrl = useDataStore((state) => state.openExternalUrl);
   const printCurrentWindow = useDataStore((state) => state.printCurrentWindow);
   const saveImageToLocal = useDataStore((state) => state.saveImageToLocal);
@@ -39,6 +40,10 @@ export function useRuntime() {
     setBranch,
     revealContent,
     checkForUpdates,
+    updateInstallStatus: runtime.updateInstallStatus,
+    updateInstallProgress: runtime.updateInstallProgress,
+    updateInstallError: runtime.updateInstallError,
+    installAppUpdate,
     openExternalUrl,
     printCurrentWindow,
     saveImageToLocal,

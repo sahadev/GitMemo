@@ -613,6 +613,35 @@ export default function FavoritesPage() {
     }, 80);
   };
 
+  function focusFavoriteCard(delta: number) {
+    const cards = Array.from(
+      document.querySelectorAll<HTMLElement>('.page-keepalive[aria-hidden="false"] .fav-card'),
+    );
+    if (cards.length === 0) return;
+    const current = cards.indexOf(document.activeElement as HTMLElement);
+    const next =
+      current === -1
+        ? delta > 0
+          ? 0
+          : cards.length - 1
+        : Math.min(cards.length - 1, Math.max(0, current + delta));
+    cards[next]?.focus({ preventScroll: true });
+    cards[next]?.scrollIntoView({ block: "nearest" });
+  }
+
+  useKeyboardShortcuts(
+    [
+      { shortcut: "ArrowDown", enabled: !modalOpen && !confirmDeleteOpen, handler: () => focusFavoriteCard(1) },
+      { shortcut: "ArrowUp", enabled: !modalOpen && !confirmDeleteOpen, handler: () => focusFavoriteCard(-1) },
+      {
+        shortcut: "Escape",
+        enabled: modalOpen && !confirmDeleteOpen && !menuOpen,
+        handler: closeDetailModal,
+      },
+    ],
+    { enabled: !modalOpen || !confirmDeleteOpen },
+  );
+
   useKeyboardShortcuts(
     [
       {

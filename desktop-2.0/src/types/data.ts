@@ -779,3 +779,9 @@ export interface ExternalFileChangedEvent {
   exists: boolean;
   lastModifiedAt?: string | null;
 }
+
+export interface UpdaterProgress {
+  downloaded: number;
+  total?: number | null;
+  percent?: number | null;
+}

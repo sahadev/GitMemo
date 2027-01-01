@@ -116,6 +116,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(
@@ -237,6 +238,7 @@ pub fn run() {
             print_current_window,
             app_ready,
             notifications::send_desktop_notification,
+            runtime::install_app_update,
             crash_log::report_frontend_error,
             external_files::classify_external_open_target,
             external_files::set_external_file_starred,

@@ -1,5 +1,5 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ExternalFileChangedEvent, GitSyncEvent, InitStep, LibraryChangeEvent, SyncNowResult } from "../types/data";
+import type { ExternalFileChangedEvent, GitSyncEvent, InitStep, LibraryChangeEvent, SyncNowResult, UpdaterProgress } from "../types/data";
 import { invokeCommand, isTauriRuntime } from "./invoke";
 
 /**
@@ -84,4 +84,12 @@ export async function listenSetupInitProgress(
 ): Promise<UnlistenFn> {
   if (!isTauriRuntime()) return () => {};
   return listen<InitStep>("setup-init-progress", ({ payload }) => handler(payload));
+}
+
+/** In-app updater download progress. */
+export async function listenUpdaterProgress(
+  handler: (progress: UpdaterProgress) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<UpdaterProgress>("updater-progress", ({ payload }) => handler(payload));
 }

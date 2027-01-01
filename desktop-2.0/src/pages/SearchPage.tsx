@@ -772,6 +772,21 @@ export default function SearchPage() {
       allowInEditable: true,
     },
     {
+      shortcut: "Escape",
+      handler: () => {
+        if (deleteOpen) {
+          setDeleteOpen(false);
+          return;
+        }
+        if (menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
+        if (path) closeContent();
+      },
+      enabled: !editing && (Boolean(path) || deleteOpen || menuOpen),
+    },
+    {
       shortcut: shortcuts.refreshSelected,
       handler: handleRefreshShortcut,
       enabled: !editing && !deleteOpen,
@@ -852,9 +867,35 @@ export default function SearchPage() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if (event.key === "Enter") {
                   event.preventDefault();
-                  runSearchNow(input, type);
+                  const pendingKey = `${input.trim()}\u0000${type}`;
+                  if (items.length > 0 && lastRequestRef.current === pendingKey) {
+                    handleSelectResult(items[0]);
+                  } else {
+                    runSearchNow(input, type);
+                  }
+                  return;
+                }
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  if (items.length === 0) return;
+                  event.preventDefault();
+                  const delta = event.key === "ArrowDown" ? 1 : -1;
+                  const current = items.findIndex((item) => item.path === path);
+                  if (current === -1) {
+                    handleSelectResult(items[delta > 0 ? 0 : items.length - 1]);
+                    return;
+                  }
+                  const next = current + delta;
+                  if (next < 0) {
+                    handleSelectResult(items[0]);
+                  } else if (next >= items.length) {
+                    if (hasMore && !loadingMore) void loadMore();
+                    handleSelectResult(items[items.length - 1]);
+                  } else {
+                    handleSelectResult(items[next]);
+                  }
                 }
               }}
               placeholder={t("Search everything… (⌘K opens quick search)")}

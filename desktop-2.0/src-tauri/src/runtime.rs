@@ -669,3 +669,48 @@ pub fn open_external_url(url: String) -> Result<(), String> {
         Err(e) => Err(format!("Failed to open the system browser: {e}")),
     }
 }
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdaterProgress {
+    downloaded: u64,
+    total: Option<u64>,
+    percent: Option<u32>,
+}
+
+/// Download and install the latest signed release via the Tauri updater, then restart.
+#[tauri::command]
+pub async fn install_app_update(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = app.updater().map_err(|error| error.to_string())?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "GitMemo is already up to date".to_string())?;
+    let mut downloaded: u64 = 0;
+    let handle = app.clone();
+    update
+        .download_and_install(
+            move |chunk, total| {
+                downloaded = downloaded.saturating_add(chunk as u64);
+                let percent = total
+                    .filter(|value| *value > 0)
+                    .map(|value| ((downloaded.min(value) * 100) / value) as u32);
+                let _ = handle.emit(
+                    "updater-progress",
+                    UpdaterProgress {
+                        downloaded,
+                        total,
+                        percent,
+                    },
+                );
+            },
+            || {},
+        )
+        .await
+        .map_err(|error| error.to_string())?;
+    app.restart();
+    Ok(())
+}

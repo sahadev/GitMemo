@@ -6,6 +6,7 @@ export {
   listenGitSyncFinished,
   listenGitSyncStarted,
   listenLibraryChanges,
+  listenUpdaterProgress,
   listenSetupInitProgress,
   listenExternalFileChanged,
   listenSystemOpenFile,
@@ -105,7 +106,7 @@ export {
   importMarkdownDocuments,
   type PickImportFilesOptions,
 } from "./import";
-export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl, printCurrentWindow, sendDesktopNotification } from "./runtime";
+export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl, printCurrentWindow, sendDesktopNotification, installAppUpdate } from "./runtime";
 export {
   getBootstrapState, finalizeOnboarding,
   getInitStatus,

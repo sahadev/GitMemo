@@ -41,3 +41,8 @@ export async function printCurrentWindow(): Promise<void> {
 export async function sendDesktopNotification(title: string, body?: string | null): Promise<void> {
   return invokeCommand<void>("send_desktop_notification", { title, body: body ?? null });
 }
+
+/** Download and install the latest signed release, then restart the app. */
+export async function installAppUpdate(): Promise<void> {
+  return invokeCommand<void>("install_app_update", {}, 600000);
+}
