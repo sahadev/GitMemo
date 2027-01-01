@@ -30,6 +30,10 @@ interface AppState extends AppPreferences {
   /** Active library page inside the desktop shell. */
   page: PageId;
   setPage: (page: PageId) => void;
+  /** Deep-link target requested by another surface (Quick Search/Paste, Overview activity). */
+  pendingOpenPath: string | null;
+  setPendingOpenPath: (path: string | null) => void;
+  consumePendingOpenPath: () => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   setLocale: (locale: Locale) => void;
@@ -52,9 +56,12 @@ export const useAppStore = create<AppState>()(
     (set) => ({
       view: START_VIEW,
       page: "overview",
+      pendingOpenPath: null,
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
       setPage: (page) => set({ page }),
+      setPendingOpenPath: (pendingOpenPath) => set({ pendingOpenPath }),
+      consumePendingOpenPath: () => set({ pendingOpenPath: null }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
       setLocale: (locale) => set({ locale }),

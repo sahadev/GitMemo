@@ -16,6 +16,7 @@ import {
   useModalA11y,
   usePage,
   type SearchItem,
+  usePendingOpenPath,
 } from "../../hooks";
 import {
   buildRescueSuggestions,
@@ -47,6 +48,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
   const { items, total, pending, error, retry, restorePrevious } = useOverlaySearch(debounced, "all");
   const { openContent } = useContentDetail();
   const { setPage } = usePage();
+  const { setPendingOpenPath } = usePendingOpenPath();
 
   const close = () => {
     restorePrevious();
@@ -74,6 +76,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
   function selectItem(item: SearchItem) {
     restorePrevious();
     onClose();
+    setPendingOpenPath(item.path);
     setPage(pageForItem(item));
     void openContent(item.path);
   }

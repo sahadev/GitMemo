@@ -39,6 +39,7 @@ import {
   type PageId,
   type SearchItem,
   type SearchTypeFilter,
+  useShortcutSettings,
 } from "../hooks";
 import "./search.css";
 import { replaceMarkdownBody, stripMarkdownFrontmatter } from "../utils/markdown";
@@ -325,6 +326,7 @@ export default function SearchPage() {
   } = useContentDetail();
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
   const { meta: overviewMeta } = useOverview();
   const flags = usePlatformFlags();
   const { copied, copyText, clearCopied } = useTimedCopy<string>({ resetDelay: 1600 });
@@ -710,7 +712,7 @@ export default function SearchPage() {
       allowInEditable: true,
     },
     {
-      shortcut: "CmdOrCtrl+\\",
+      shortcut: shortcuts.toggleSplitPreview,
       handler: () => setSplit((value) => !value),
       enabled: editing,
       allowInEditable: true,
@@ -722,13 +724,13 @@ export default function SearchPage() {
       allowInEditable: true,
     },
     {
-      shortcut: "CmdOrCtrl+R",
+      shortcut: shortcuts.refreshSelected,
       handler: handleRefreshShortcut,
       enabled: !editing && !deleteOpen,
       allowInEditable: true,
     },
     {
-      shortcut: "CmdOrCtrl+Shift+S",
+      shortcut: shortcuts.favoriteSelected,
       handler: () => {
         void handleToggleStar();
       },
@@ -736,13 +738,13 @@ export default function SearchPage() {
       allowInEditable: false,
     },
     {
-      shortcut: "CmdOrCtrl+E",
+      shortcut: shortcuts.editSelected,
       handler: beginEdit,
       enabled: canEdit && !editing && !deleteOpen,
       allowInEditable: false,
     },
     {
-      shortcut: "CmdOrCtrl+Shift+C",
+      shortcut: shortcuts.copySelected,
       handler: () => {
         void handleCopyClip();
       },
@@ -750,13 +752,13 @@ export default function SearchPage() {
       allowInEditable: false,
     },
     {
-      shortcut: "CmdOrCtrl+Delete",
+      shortcut: shortcuts.deleteSelected,
       handler: requestDelete,
       enabled: canDelete && !editing && !deleteOpen,
       allowInEditable: false,
     },
     {
-      shortcut: "CmdOrCtrl+.",
+      shortcut: shortcuts.moreActions,
       handler: () => setMenuOpen((value) => !value),
       enabled: Boolean(detail) && !editing && !deleteOpen,
       allowInEditable: true,

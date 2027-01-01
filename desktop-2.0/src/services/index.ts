@@ -16,6 +16,8 @@ export {
   deleteContent,
   undoDelete,
   searchContent,
+  savePastedAttachment,
+  syncConfigSnapshots,
   saveClipsAsNote,
   captureConversationsNow,
   readClipImage,

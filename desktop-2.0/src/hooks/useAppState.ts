@@ -32,3 +32,12 @@ export function useTheme() {
 }
 
 export type { AppView, PageId, Theme };
+
+
+/** Deep-link path requested by Quick Search/Paste or Overview activity rows. */
+export function usePendingOpenPath() {
+  const pendingOpenPath = useAppStore((state) => state.pendingOpenPath);
+  const setPendingOpenPath = useAppStore((state) => state.setPendingOpenPath);
+  const consumePendingOpenPath = useAppStore((state) => state.consumePendingOpenPath);
+  return { pendingOpenPath, setPendingOpenPath, consumePendingOpenPath };
+}

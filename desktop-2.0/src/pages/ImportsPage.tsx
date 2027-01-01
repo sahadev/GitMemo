@@ -47,6 +47,8 @@ import {
   type ContentItem,
   type ContentSort,
   type ImportResult,
+  useShortcutSettings,
+  usePendingOpenPath,
 } from "../hooks";
 import "./imports.css";
 
@@ -214,6 +216,7 @@ export default function ImportsPage() {
   const content = useContentDetail();
   const { settings, loadSettings } = useSettings();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
   const { copied, copyText } = useTimedCopy<"path" | "content">({ resetDelay: 1500 });
 
   const {
@@ -243,6 +246,7 @@ export default function ImportsPage() {
   const [searchInput, setSearchInput] = useState(query);
   const debouncedSearch = useDebouncedValue(searchInput, 220);
   const lastQueryRef = useRef(query);
+  const { pendingOpenPath: pendingImportPath, consumePendingOpenPath } = usePendingOpenPath();
   const [activePath, setActivePath] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [split, setSplit] = useState(false);
@@ -565,14 +569,14 @@ export default function ImportsPage() {
         allowInEditable: true,
       },
       {
-        shortcut: "CmdOrCtrl+E",
+        shortcut: shortcuts.editSelected,
         handler: () => {
           if (!editing) startEdit();
         },
         enabled: modalOpen && !editing && canEditDetail && !menuOpen && !confirmDeleteOpen,
       },
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         handler: () => {
           void handleRefreshDetail();
         },
@@ -915,6 +919,15 @@ export default function ImportsPage() {
       </>
     );
   };
+
+  useEffect(() => {
+    if (!pendingImportPath) return;
+    if (pendingImportPath.startsWith("imports/") || pendingImportPath.startsWith("notes/imports/")) {
+      setActivePath(pendingImportPath);
+      void content.openContent(pendingImportPath);
+      consumePendingOpenPath();
+    }
+  }, [pendingImportPath, consumePendingOpenPath, content]);
 
   const visibleTotal = Math.max(total, items.length);
   const emptyIsPristine = !starredOnly && !hasQuery;

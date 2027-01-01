@@ -45,6 +45,7 @@ import {
   useTimedCopy,
   useToast,
   type FavoriteEntry,
+  useShortcutSettings,
 } from "../hooks";
 import "./favorites.css";
 
@@ -197,6 +198,7 @@ export default function FavoritesPage() {
   const platform = usePlatformFlags();
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
   const { copied, copyText } = useTimedCopy<"path" | "content">({ resetDelay: 1500 });
 
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
@@ -616,14 +618,14 @@ export default function FavoritesPage() {
         allowInEditable: true,
       },
       {
-        shortcut: "CmdOrCtrl+E",
+        shortcut: shortcuts.editSelected,
         handler: () => {
           if (!editing) startEdit();
         },
         enabled: modalOpen && !editing && canEditDetail && !menuOpen && !confirmDeleteOpen,
       },
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         handler: () => {
           void handleRefreshDetail();
         },

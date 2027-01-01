@@ -11,6 +11,8 @@ import {
   useToast,
   type PageId,
   type SearchItem,
+  useClipboard,
+  usePendingOpenPath,
 } from "../../hooks";
 import {
   chipFor,
@@ -116,8 +118,10 @@ export default function QuickPasteOverlay({
   const activeOptionRef = useRef<HTMLButtonElement | null>(null);
 
   const { setPage } = usePage();
+  const { setPendingOpenPath } = usePendingOpenPath();
   const { openContent } = useContentDetail();
   const { showToast } = useToast();
+  const { copyContentToClipboard } = useClipboard();
   const { syncNow, syncing } = useGitSync();
   const platform = usePlatformFlags();
 
@@ -125,10 +129,8 @@ export default function QuickPasteOverlay({
   const value = valueOf(raw, mode);
   const debouncedValue = useDebouncedValue(mode === "command" ? "" : value, 180);
 
-  let requestQuery: string | null;
-  if (mode === "command") requestQuery = null;
-  else if (mode === "file") requestQuery = "";
-  else requestQuery = debouncedValue;
+  const requestQuery: string | null =
+    mode === "command" ? null : debouncedValue;
 
   const { items, pending, error, retry, restorePrevious } = useOverlaySearch(requestQuery, "all");
 
@@ -153,10 +155,7 @@ export default function QuickPasteOverlay({
       (command) => !lowerValue || `${command.title} ${command.subtitle}`.toLowerCase().includes(lowerValue),
     ).map((command) => ({ key: `command:${command.id}`, kind: "command", command }));
   } else if (mode === "file") {
-    const filtered = lowerValue
-      ? items.filter((item) => `${itemTitle(item)} ${item.path}`.toLowerCase().includes(lowerValue))
-      : items;
-    rows = filtered.slice(0, FILE_RESULT_LIMIT).map((item) => ({
+    rows = items.slice(0, FILE_RESULT_LIMIT).map((item) => ({
       key: `file:${item.path}`,
       kind: "result",
       item,
@@ -179,13 +178,25 @@ export default function QuickPasteOverlay({
     activeOptionRef.current?.scrollIntoView({ block: "nearest" });
   }, [selectedIndex]);
 
-  function openResult(item: SearchItem) {
+  function openResult(item: SearchItem, resultMode: "search" | "file") {
     restorePrevious();
+    if (resultMode === "search") {
+      void copyContentToClipboard(item.path)
+        .then(() => {
+          showToast("Copied to clipboard", { tone: "success" });
+          onClose();
+        })
+        .catch((cause: unknown) => {
+          showToast(`Copy failed: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+        });
+      return;
+    }
     if (onOpenResult) {
       onOpenResult(item);
       return;
     }
     onClose();
+    setPendingOpenPath(item.path);
     setPage(pageForItem(item));
     void openContent(item.path);
   }
@@ -228,7 +239,7 @@ export default function QuickPasteOverlay({
   function executeRow(row: PasteRow | undefined) {
     if (!row) return;
     if (row.kind === "command") runCommand(row.command);
-    else openResult(row.item);
+    else openResult(row.item, row.resultMode);
   }
 
   function applyRescue(rescue: string) {
@@ -396,7 +407,7 @@ export default function QuickPasteOverlay({
     });
   }
 
-  const footAction = mode === "command" ? "run command" : mode === "file" ? "open file" : "open result";
+  const footAction = mode === "command" ? "run command" : mode === "file" ? "open file" : "copy content";
   const shortcutLabel = platform.os === "macos" ? "⌘⇧P" : "Ctrl+Shift+P";
 
   const card = (

@@ -8,7 +8,7 @@ use crate::git_queue;
 use crate::overview::resolve_sync_dir;
 use gitmemo_core::services::content::{
     self, CaptureNowResult, ClipImageData, ClipImageEntry, ContentDetail, ContentListPage, CreateNoteResult,
-    DeleteContentResult, ListContentParams, SaveClipsAsNoteResult, SaveContentResult, SearchPage,
+    DeleteContentResult, ListContentParams, SaveClipsAsNoteResult, SavedAttachment, SaveContentResult, SearchPage,
     SyncImagesResult, UndoDeleteResult,
 };
 use gitmemo_core::services::favorites::{
@@ -52,6 +52,11 @@ pub async fn list_content(
     };
     run_blocking(move || {
         let sync_dir = resolve_sync_dir();
+        if params.folder.starts_with("claude-config")
+            || params.folder.starts_with("cursor-config")
+        {
+            crate::config_sync::sync_folder(&sync_dir, &params.folder);
+        }
         content::list_content_at(&sync_dir, params).map_err(|e| e.to_string())
     })
     .await
@@ -74,6 +79,27 @@ pub async fn save_content(path: String, content: String) -> Result<SaveContentRe
     })
     .await?;
     git_queue::enqueue("content: save");
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn save_pasted_attachment(
+    base64_data: String,
+    mime_type: String,
+    file_name: Option<String>,
+) -> Result<SavedAttachment, String> {
+    let result = run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        content::save_pasted_attachment_at(
+            &sync_dir,
+            &base64_data,
+            &mime_type,
+            file_name.as_deref(),
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await?;
+    git_queue::enqueue("attach: pasted file");
     Ok(result)
 }
 

@@ -60,6 +60,8 @@ import {
   useSelection,
   useSettings,
   useToast,
+  useShortcutSettings,
+  usePendingOpenPath,
 } from "../hooks";
 import type { ClipKindFilter, ContentItem, ContentSort } from "../types/data";
 import "./clips.css";
@@ -303,6 +305,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   const { meta: overviewMeta } = useOverview();
   const { os } = usePlatformFlags();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
 
   const [editing, setEditing] = useState(false);
   const [split, setSplit] = useState(false);
@@ -598,12 +601,12 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   }
 
   useKeyboardShortcuts([
-    { shortcut: "CmdOrCtrl+R", handler: () => { void handleRefresh(); } },
-    { shortcut: "CmdOrCtrl+Shift+S", handler: () => { void handleToggleFavorite(); } },
-    { shortcut: "CmdOrCtrl+E", handler: () => { if (clip && canEdit && !editing) startEdit(); } },
-    { shortcut: "CmdOrCtrl+\\", handler: () => { if (editing) setSplit((value) => !value); }, allowInEditable: true },
-    { shortcut: "CmdOrCtrl+Shift+C", handler: () => { if (clip && !editing) void handleCopy(); } },
-    { shortcut: "CmdOrCtrl+Delete", handler: () => { if (clip && canDelete && !editing) void handleDelete(); } },
+    { shortcut: shortcuts.refreshSelected, handler: () => { void handleRefresh(); } },
+    { shortcut: shortcuts.favoriteSelected, handler: () => { void handleToggleFavorite(); } },
+    { shortcut: shortcuts.editSelected, handler: () => { if (clip && canEdit && !editing) startEdit(); } },
+    { shortcut: shortcuts.toggleSplitPreview, handler: () => { if (editing) setSplit((value) => !value); }, allowInEditable: true },
+    { shortcut: shortcuts.copySelected, handler: () => { if (clip && !editing) void handleCopy(); } },
+    { shortcut: shortcuts.deleteSelected, handler: () => { if (clip && canDelete && !editing) void handleDelete(); } },
     { shortcut: "CmdOrCtrl+S", handler: () => { if (editing) void handleSave(); }, allowInEditable: true },
   ]);
 
@@ -1379,6 +1382,7 @@ export default function ClipsPage() {
   const [searchInput, setSearchInput] = useState(query);
   const [selecting, setSelecting] = useState(false);
   const [cleanerOpen, setCleanerOpen] = useState(false);
+  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
   const [openDetailPath, setOpenDetailPath] = useState<string | null>(null);
   const [pendingCopyPath, setPendingCopyPath] = useState<string | null>(null);
   const [deletingPaths, setDeletingPaths] = useState<Set<string>>(() => new Set());
@@ -1448,6 +1452,14 @@ export default function ClipsPage() {
       }
     })();
   }, [pendingCopyPath, contentDetailStatus, contentDetail, contentDetailPath, showToast, writeSystemClipboard]);
+
+  useEffect(() => {
+    if (!pendingOpenPath) return;
+    if (pendingOpenPath.startsWith("clips/")) {
+      setOpenDetailPath(pendingOpenPath);
+      consumePendingOpenPath();
+    }
+  }, [pendingOpenPath, consumePendingOpenPath]);
 
   const selectedItems = items.filter((item) => selectedIds.has(item.path));
   const selectedImageItems = selectedItems.filter((item) => isImageClip(item));

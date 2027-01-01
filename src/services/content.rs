@@ -130,6 +130,14 @@ pub struct ContentDetail {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SavedAttachment {
+    pub path: String,
+    pub markdown: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SaveContentResult {
     pub path: String,
     pub modified_at: String,
@@ -1576,6 +1584,83 @@ pub fn remove_index_file_if_db_exists(sync_dir: &Path, rel_path: &str) -> Result
     let conn = database::open_or_create(&db_path)?;
     let _ = database::remove_relative_file(&conn, sync_dir, rel_path)?;
     Ok(())
+}
+
+fn attachment_ext_from_mime(mime: &str) -> &'static str {
+    match mime.split(';').next().unwrap_or("").trim() {
+        "image/png" => "png",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/svg+xml" => "svg",
+        "application/pdf" => "pdf",
+        "text/plain" => "txt",
+        "text/markdown" => "md",
+        _ => "bin",
+    }
+}
+
+fn sanitize_attachment_stem(raw: &str) -> String {
+    let cleaned: String = raw
+        .chars()
+        .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' || c == ' ' { c } else { '-' })
+        .collect();
+    let trimmed = cleaned.trim().replace(' ', "-");
+    if trimmed.is_empty() { "pasted-file".to_string() } else { trimmed.chars().take(60).collect() }
+}
+
+pub fn save_pasted_attachment_at(
+    sync_dir: &Path,
+    base64_data: &str,
+    mime_type: &str,
+    file_name: Option<&str>,
+) -> Result<SavedAttachment> {
+    ensure_sync_dir(sync_dir)?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(base64_data.as_bytes())
+        .map_err(|e| anyhow!("Invalid attachment data: {e}"))?;
+    if bytes.is_empty() {
+        bail!("Attachment is empty");
+    }
+    if bytes.len() > MAX_IMAGE_BASE64_BYTES as usize {
+        bail!("Attachment is too large");
+    }
+    let now = chrono::Local::now();
+    let file_name = file_name.filter(|n| !n.trim().is_empty());
+    let ext = file_name
+        .and_then(|n| Path::new(n).extension().map(|e| e.to_string_lossy().to_string()))
+        .filter(|e| !e.is_empty())
+        .unwrap_or_else(|| attachment_ext_from_mime(mime_type).to_string());
+    let stem = file_name
+        .and_then(|n| Path::new(n).file_stem().map(|e| e.to_string_lossy().to_string()))
+        .unwrap_or_else(|| {
+            if mime_type.starts_with("image/") { "pasted-image".to_string() } else { "pasted-file".to_string() }
+        });
+    let stem = sanitize_attachment_stem(&stem);
+    let filename = format!("{}-{}.{}", now.format("%H-%M-%S"), stem, ext);
+    let (rel_path, markdown) = if mime_type.starts_with("image/") {
+        let date_dir = now.format("%Y-%m-%d").to_string();
+        let rel = format!("clips/{date_dir}/{filename}");
+        (rel.clone(), format!("![{stem}](/{rel})"))
+    } else {
+        let base = if mime_type.starts_with("application/pdf") { "imports/docs" } else { "imports/other" };
+        let rel = format!("{base}/{}-{filename}", now.format("%Y%m%d"));
+        (rel.clone(), format!("[{stem}](/{rel})"))
+    };
+    let full = sync_dir.join(&rel_path);
+    if let Some(parent) = full.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(&full, bytes)?;
+    if rel_path.ends_with(".md") {
+        index_file_if_db_exists(sync_dir, &rel_path)?;
+    }
+    let _ = commit_local_change(sync_dir, &format!("attach: {rel_path}"));
+    Ok(SavedAttachment {
+        path: rel_path.clone(),
+        markdown,
+        message: format!("Saved attachment {rel_path}"),
+    })
 }
 
 pub fn save_content_at(sync_dir: &Path, path: &str, content: &str) -> Result<SaveContentResult> {

@@ -13,6 +13,7 @@ export function useEditorConfig() {
   const loadMoreEditorConfig = useDataStore((state) => state.loadMoreEditorConfig);
   const refreshEditorConfig = useDataStore((state) => state.refreshEditorConfig);
   const setEditorConfigFolder = useDataStore((state) => state.setEditorConfigFolder);
+  const syncEditorConfigSnapshots = useDataStore((state) => state.syncEditorConfigSnapshots);
 
   const setFolder = useCallback(
     (folder: EditorConfigFolder) => setEditorConfigFolder(folder),
@@ -45,5 +46,6 @@ export function useEditorConfig() {
     loadMoreEditorConfig,
     refresh,
     refreshEditorConfig,
+    syncEditorConfigSnapshots,
   };
 }

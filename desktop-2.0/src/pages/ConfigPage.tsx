@@ -44,6 +44,7 @@ import {
   type EditorConfigFilter,
   type EditorConfigFolder,
   type IntegrationStatus,
+  useShortcutSettings,
 } from "../hooks";
 import "./config.css";
 
@@ -205,6 +206,7 @@ function integrationPresentation(item: IntegrationStatus): {
 }
 
 export default function ConfigPage() {
+  const shortcuts = useShortcutSettings();
   const editor = useEditorConfig();
   const content = useContentDetail();
   const integrations = useIntegrations();
@@ -333,13 +335,13 @@ export default function ConfigPage() {
   const handleSyncSnapshot = async () => {
     if (syncing) return;
     try {
-      const result = await syncNow();
-      if (result.ok) {
-        showToast(result.message || "Snapshot synced", { tone: "success" });
-        await editor.refresh();
-      } else {
-        showToast(result.message || "Snapshot sync failed", { tone: "error" });
-      }
+      const count = await editor.syncEditorConfigSnapshots();
+      showToast(
+        count > 0
+          ? `Snapshots synced from ${count} editor${count === 1 ? "" : "s"}`
+          : "No local editor config found to sync",
+        { tone: count > 0 ? "success" : "default" },
+      );
     } catch (error) {
       showToast(`Snapshot sync failed: ${errorMessage(error)}`, { tone: "error" });
     }
@@ -500,7 +502,7 @@ export default function ConfigPage() {
   useKeyboardShortcuts(
     [
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         handler: () => {
           void handleRefreshDetail();
         },

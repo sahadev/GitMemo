@@ -68,6 +68,7 @@ import {
   pickImportFiles as pickImportFilesService,
   readClipboardNow as readClipboardNowService,
   readContent as readContentService,
+
   readEditorFile as readEditorFileService,
   readExternalFile as readExternalFileService,
   removeExternalFile as removeExternalFileService,
@@ -84,6 +85,8 @@ import {
   saveSettings as saveSettingsService,
   scanSshKeys as scanSshKeysService,
   searchContent as searchContentService,
+  savePastedAttachment as savePastedAttachmentService,
+  syncConfigSnapshots as syncConfigSnapshotsService,
   setBranch as setBranchService,
   setFavorite as setFavoriteService,
   setRemote as setRemoteService,
@@ -158,6 +161,7 @@ import type {
   SaveClipsAsNoteResult,
   SaveContentResult,
   SearchItem,
+  SavedAttachment,
   SearchTypeFilter,
   SetFavoriteResult,
   Settings,
@@ -174,6 +178,7 @@ import type {
   VaultEntryMeta,
   VaultStatus,
 } from "../types/data";
+import { stripMarkdownFrontmatter } from "../utils/markdown";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGED_ITEMS = 1000;
@@ -845,12 +850,14 @@ interface DataState {
   loadMoreClips: () => Promise<void>;
   refreshClips: () => Promise<void>;
   saveClipsAsNote: (paths: string[]) => Promise<SaveClipsAsNoteResult>;
+  savePastedAttachment: (base64Data: string, mimeType: string, fileName?: string | null) => Promise<SavedAttachment>;
 
   /* Editor config */
   loadEditorConfig: (params?: Partial<EditorConfigFilter>) => Promise<void>;
   loadMoreEditorConfig: () => Promise<void>;
   refreshEditorConfig: () => Promise<void>;
   setEditorConfigFolder: (folder: EditorConfigFolder) => Promise<void>;
+  syncEditorConfigSnapshots: () => Promise<number>;
 
   /* Clip images */
   loadClipImages: () => Promise<void>;
@@ -964,6 +971,7 @@ interface DataState {
   cleanupClips: () => Promise<ClipCleanupResult>;
   writeClipboardText: (text: string, suppressMs?: number) => Promise<void>;
   clearClipboardIfUnchanged: (secret: string) => Promise<boolean>;
+  copyContentToClipboard: (path: string) => Promise<string>;
 
   /* Import actions */
   checkImportPaths: (paths: string[]) => Promise<ImportCheckResult>;
@@ -2043,6 +2051,12 @@ export const useDataStore = create<DataState>()((set, get) => {
       return result;
     },
 
+    savePastedAttachment: async (base64Data, mimeType, fileName) => {
+      const result = await savePastedAttachmentService(base64Data, mimeType, fileName);
+      refreshAfterDelete([result.path]);
+      return result;
+    },
+
     /* ---------------------------- Editor config --------------------------- */
 
     loadEditorConfig: async (params) => {
@@ -2067,6 +2081,12 @@ export const useDataStore = create<DataState>()((set, get) => {
         return;
       }
       await loadEditorConfigPage(filter, false);
+    },
+
+    syncEditorConfigSnapshots: async () => {
+      const count = await syncConfigSnapshotsService();
+      await get().loadEditorConfig();
+      return count;
     },
 
     /* ----------------------------- Clip images ---------------------------- */
@@ -3580,6 +3600,14 @@ export const useDataStore = create<DataState>()((set, get) => {
       } finally {
         endClipboardPending();
       }
+    },
+
+    copyContentToClipboard: async (path) => {
+      const detail = await readContentService(path);
+      const text = stripMarkdownFrontmatter(detail.content).trim() || detail.title || "";
+      if (!text) throw new Error("Nothing to copy");
+      await writeClipboardTextService(text, 1500);
+      return text;
     },
 
     writeClipboardText: async (text, suppressMs) => {

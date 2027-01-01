@@ -28,6 +28,7 @@ import {
   useSettings,
   useToast,
   type PageId,
+  usePendingOpenPath,
 } from "../hooks";
 
 type OverviewState = ReturnType<typeof useOverview>;
@@ -770,6 +771,7 @@ function RecentActivityPanel({
   refresh: () => Promise<void>;
 }) {
   const { setPage } = usePage();
+  const { setPendingOpenPath } = usePendingOpenPath();
   const [hidden, setHidden] = useState(() => readStoredFlag(ACTIVITY_HIDDEN_KEY));
 
   const toggleHidden = () => {
@@ -833,7 +835,10 @@ function RecentActivityPanel({
                       key={item.id}
                       type="button"
                       className="activity-row"
-                      onClick={() => setPage(activityTarget(item.type))}
+                      onClick={() => {
+                        setPendingOpenPath(item.path);
+                        setPage(activityTarget(item.type));
+                      }}
                     >
                       <span className="act-time">{item.timeLabel || "—"}</span>
                       <span className="act-title" title={item.title}>

@@ -19,7 +19,9 @@ pub const EVENT_GLOBAL_SHORTCUT: &str = "global-shortcut";
 pub const QUICK_PASTE_SHORTCUT: &str = "CmdOrCtrl+Shift+P";
 
 const ACTION_GLOBAL_SEARCH: &str = "global_search";
+#[allow(dead_code)]
 const ACTION_APP_SEARCH: &str = "app_search";
+#[allow(dead_code)]
 const ACTION_QUICK_NOTE: &str = "quick_note";
 const ACTION_QUICK_PASTE: &str = "quick_paste";
 
@@ -111,11 +113,12 @@ pub(crate) fn normalize_accelerator(raw: &str) -> Result<Shortcut, String> {
         .map_err(|error| format!("Unsupported shortcut \"{raw}\": {error}"))
 }
 
-fn shortcut_candidates(shortcuts: &KeyboardShortcuts) -> [(&'static str, &str); 4] {
+fn shortcut_candidates(shortcuts: &KeyboardShortcuts) -> [(&'static str, &str); 2] {
+    // Only global search (and the dedicated Quick Paste window shortcut) are
+    // OS-level hotkeys; app search / quick note stay in-app so common system
+    // shortcuts like Cmd+K / Cmd+N are not stolen from other apps.
     [
         (ACTION_GLOBAL_SEARCH, shortcuts.global_search.as_str()),
-        (ACTION_APP_SEARCH, shortcuts.app_search.as_str()),
-        (ACTION_QUICK_NOTE, shortcuts.quick_note.as_str()),
         (ACTION_QUICK_PASTE, QUICK_PASTE_SHORTCUT),
     ]
 }

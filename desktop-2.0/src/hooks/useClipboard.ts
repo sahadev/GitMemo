@@ -20,6 +20,7 @@ export function useClipboard() {
   const cleanupClips = useDataStore((state) => state.cleanupClips);
   const writeClipboardText = useDataStore((state) => state.writeClipboardText);
   const clearClipboardIfUnchanged = useDataStore((state) => state.clearClipboardIfUnchanged);
+  const copyContentToClipboard = useDataStore((state) => state.copyContentToClipboard);
 
   const refresh = useCallback(() => loadClipboardStatus(), [loadClipboardStatus]);
   const status = slice.status;
@@ -51,5 +52,6 @@ export function useClipboard() {
     cleanupClips,
     writeClipboardText,
     clearClipboardIfUnchanged,
+    copyContentToClipboard,
   };
 }

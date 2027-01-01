@@ -3,6 +3,7 @@ mod autostart;
 mod bootstrap;
 mod cli;
 mod clipboard;
+mod config_sync;
 mod content;
 mod editor;
 mod external_files;
@@ -118,6 +119,7 @@ pub fn run() {
             content::list_content,
             content::read_content,
             content::save_content,
+            content::save_pasted_attachment,
             content::create_note,
             content::delete_content,
             content::undo_delete,
@@ -126,6 +128,7 @@ pub fn run() {
             content::search_content,
             content::save_clips_as_note,
             content::capture_conversations_now,
+            config_sync::sync_config_snapshots,
             content::list_clip_images,
             content::read_clip_image,
             thumbnails::read_image_thumbnail,

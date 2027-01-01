@@ -1,16 +1,18 @@
 import { RefreshIcon, SearchIcon } from "../ui";
-import { useGitSync, usePage, useToast } from "../../hooks";
+import { formatShortcutLabel, useGitSync, usePage, usePlatformFlags, useShortcutSettings, useToast } from "../../hooks";
 
 export default function Topbar() {
   const { setPage } = usePage();
   const { syncing, syncNow } = useGitSync();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
+  const { os } = usePlatformFlags();
   return (
     <header className="topbar">
       <button className="search-trigger" type="button" onClick={() => setPage("search")}>
         <SearchIcon className="ico" />
         <span>Search notes, conversations, clips…</span>
-        <kbd>⌘ K</kbd>
+        <kbd>{formatShortcutLabel(shortcuts.appSearch, os)}</kbd>
       </button>
       <div className="top-actions">
         <button

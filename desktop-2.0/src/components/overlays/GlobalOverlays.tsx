@@ -5,7 +5,11 @@ import {
   useKeyboardShortcuts,
   usePage,
   useSettings,
+  useToast,
   type PageId,
+  usePendingOpenPath,
+  useImports,
+  useNativeFileDrop,
 } from "../../hooks";
 import {
   focusMainWindow,
@@ -86,6 +90,9 @@ const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
  */
 export function GlobalOverlays() {
   const { setPage } = usePage();
+  const { setPendingOpenPath } = usePendingOpenPath();
+  const { importPaths, importMarkdownPaths } = useImports();
+  const { showToast } = useToast();
   const { openContent } = useContentDetail();
   const { settings, status: settingsStatus, loadSettings } = useSettings();
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay>(null);
@@ -98,6 +105,32 @@ export function GlobalOverlays() {
   useEffect(() => {
     if (settingsStatus === "idle") void loadSettings();
   }, [settingsStatus, loadSettings]);
+
+  useNativeFileDrop((paths) => {
+    const isMarkdown = (path: string) => /\.(md|markdown|mdx|mdc)$/i.test(path);
+    const markdown = paths.filter(isMarkdown);
+    const other = paths.filter((path) => !isMarkdown(path));
+    setActiveOverlay(null);
+    setDropped(null);
+    void (async () => {
+      try {
+        if (markdown.length > 0) {
+          const result = await importMarkdownPaths(markdown);
+          const message = result.message || `Imported ${markdown.length} Markdown file${markdown.length === 1 ? "" : "s"}`;
+          showToast(message, { tone: "success" });
+          if (other.length === 0) setPage("notes");
+        }
+        if (other.length > 0) {
+          const result = await importPaths(other);
+          const message = result.message || `Imported ${other.length} file${other.length === 1 ? "" : "s"}`;
+          showToast(message, { tone: "success" });
+          setPage("imports");
+        }
+      } catch (cause) {
+        showToast(`Import failed: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+      }
+    })();
+  });
 
   useEffect(
     () => () => {
@@ -223,6 +256,7 @@ export function GlobalOverlays() {
     void listenQuickPasteOpen((payload) => {
       const page = isPageId(payload.page) ? payload.page : pageForItem({ path: payload.path });
       setActiveOverlay(null);
+      setPendingOpenPath(payload.path);
       setPage(page);
       void openContent(payload.path);
       void focusMainWindow().catch(() => {});

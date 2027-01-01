@@ -39,6 +39,7 @@ import {
   useToast,
   type EditorDirEntry,
   type ExternalFileItem,
+  useShortcutSettings,
 } from "../hooks";
 import "./localfiles.css";
 
@@ -202,6 +203,7 @@ function fileErrorCopy(
 }
 
 export default function LocalFilesPage() {
+  const shortcuts = useShortcutSettings();
   const external = useExternalFiles();
   const editor = useEditorWorkspace();
   const { importPaths, importMarkdownPaths, importing } = useImports();
@@ -864,14 +866,14 @@ export default function LocalFilesPage() {
         allowInEditable: true,
       },
       {
-        shortcut: "CmdOrCtrl+E",
+        shortcut: shortcuts.editSelected,
         handler: () => {
           startExternalEdit();
         },
         enabled: extModalOpen && !extEditing && extCanEdit && !extMoreOpen,
       },
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         handler: () => {
           handleReloadExternal();
         },
@@ -892,14 +894,14 @@ export default function LocalFilesPage() {
         allowInEditable: true,
       },
       {
-        shortcut: "CmdOrCtrl+E",
+        shortcut: shortcuts.editSelected,
         handler: () => {
           startEditorEdit();
         },
         enabled: editorModalOpen && !edEditing && editorCanEdit && !edMoreOpen && !deleteTarget,
       },
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         handler: () => {
           handleReloadEditorFile();
         },

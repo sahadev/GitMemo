@@ -56,6 +56,7 @@ import {
   type ContentDetail,
   type ContentItem,
   type ConversationsFilter,
+  useShortcutSettings,
 } from "../hooks";
 import "./conversations.css";
 
@@ -274,6 +275,7 @@ export default function ConversationsPage() {
   const conv = useConversations();
   const detailView = useContentDetail();
   const { showToast } = useToast();
+  const shortcuts = useShortcutSettings();
   const { meta: overviewMeta } = useOverview();
   const pageTop = usePageTopCollapse("gitmemo-conversations-page-top-collapsed");
   const { markRead } = useUnread();
@@ -472,20 +474,20 @@ export default function ConversationsPage() {
         },
       },
       {
-        shortcut: "CmdOrCtrl+\\",
+        shortcut: shortcuts.toggleSplitPreview,
         enabled: editing && !saving,
         allowInEditable: true,
         handler: () => toggleSplitPreview(),
       },
       {
-        shortcut: "CmdOrCtrl+R",
+        shortcut: shortcuts.refreshSelected,
         enabled: Boolean(detail) && !editing,
         handler: () => {
           void handleRefreshDetail();
         },
       },
       {
-        shortcut: "CmdOrCtrl+Shift+S",
+        shortcut: shortcuts.favoriteSelected,
         enabled: Boolean(detail),
         allowInEditable: editing,
         handler: () => {
@@ -493,17 +495,17 @@ export default function ConversationsPage() {
         },
       },
       {
-        shortcut: "CmdOrCtrl+E",
+        shortcut: shortcuts.editSelected,
         enabled: Boolean(detail) && canEdit && !editing,
         handler: () => startEdit(),
       },
       {
-        shortcut: "CmdOrCtrl+Delete",
+        shortcut: shortcuts.deleteSelected,
         enabled: Boolean(detail) && canDelete && !editing,
         handler: () => openDeleteDialog(),
       },
       {
-        shortcut: "CmdOrCtrl+.",
+        shortcut: shortcuts.moreActions,
         enabled: Boolean(detail) && !editing,
         handler: () => setMoreOpen((open) => !open),
       },

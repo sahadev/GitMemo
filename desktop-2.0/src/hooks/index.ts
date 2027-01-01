@@ -40,7 +40,7 @@ export { usePlatform, usePlatformFlags, getPlatformFlags, type Platform, type Pl
 export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
-export { useAppView, usePage, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
+export { useAppView, usePage, usePendingOpenPath, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
 export { useLibraryChanges } from "./useLibraryChanges";
 export { useNotes } from "./useNotes";
 export { usePlans } from "./usePlans";
@@ -152,3 +152,6 @@ export type {
   VaultStatus,
 } from "../types/data";
 export { PageActiveProvider, usePageActive } from "./usePageActive";
+export { useShortcutSettings, formatShortcutLabel, DEFAULT_SHORTCUTS } from "./useShortcutSettings";
+export { useAttachmentUploader } from "./useAttachmentUploader";
+export { useNativeFileDrop } from "./useNativeFileDrop";

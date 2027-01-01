@@ -7,6 +7,7 @@ import type {
   CreateNoteInput,
   CreateNoteResult,
   DeleteContentResult,
+  SavedAttachment,
   ListContentParams,
   SaveClipsAsNoteResult,
   SaveContentResult,
@@ -119,4 +120,24 @@ export async function syncClipImage(imagePath: string): Promise<SyncImagesResult
 /** Commit all pending clip images to Git. */
 export async function syncPendingClipImages(): Promise<SyncImagesResult> {
   return invokeCommand<SyncImagesResult>("sync_pending_clip_images");
+}
+
+
+/** Sync local Claude/Cursor config files into the library snapshot folders. */
+export async function syncConfigSnapshots(): Promise<number> {
+  return invokeCommand<number>("sync_config_snapshots");
+}
+
+
+/** Save a pasted binary attachment into clips/ or imports/ and return its Markdown reference. */
+export async function savePastedAttachment(
+  base64Data: string,
+  mimeType: string,
+  fileName?: string | null,
+): Promise<SavedAttachment> {
+  return invokeCommand<SavedAttachment>("save_pasted_attachment", {
+    base64Data,
+    mimeType,
+    fileName: fileName ?? null,
+  });
 }

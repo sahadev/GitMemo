@@ -58,6 +58,10 @@ import {
   type NotesFilter,
   type NotesKindFilter,
   usePageActive,
+  useShortcutSettings,
+  shortcutMatches,
+  useAttachmentUploader,
+  usePendingOpenPath,
 } from "../hooks";
 import "./notes.css";
 
@@ -421,6 +425,31 @@ function NoteSurface({
   onClose,
 }: NoteSurfaceProps) {
   const pageActive = usePageActive();
+  const shortcuts = useShortcutSettings();
+  const uploadAttachment = useAttachmentUploader();
+  const handleEditorPaste = async (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(event.clipboardData.items)
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+    const pasted = files.length > 0 ? files : Array.from(event.clipboardData.files);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    try {
+      const parts: string[] = [];
+      for (const file of pasted) {
+        const saved = await uploadAttachment(file);
+        parts.push(saved.markdown);
+      }
+      const insertion = parts.join("\n");
+      const area = event.currentTarget;
+      const start = area.selectionStart ?? draft.length;
+      const end = area.selectionEnd ?? draft.length;
+      handleDraftChange(`${draft.slice(0, start)}${insertion}${draft.slice(end)}`);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
   const { showToast } = useToast();
   const kindInfo = kindMeta(detail.kind);
   const updatedLabel = formatUpdated(detail.modifiedTs, detail.date);
@@ -958,52 +987,45 @@ function NoteSurface({
         cancelActionRef.current();
         return;
       }
-      if (modifier && !event.altKey && event.key === "\\" && editingRef.current) {
+      if (shortcutMatches(event, shortcuts.toggleSplitPreview) && editingRef.current) {
         event.preventDefault();
         toggleSplitRef.current();
         return;
       }
-      if (modifier && event.shiftKey && !event.altKey && key === "s" && (editingRef.current || !targetEditable)) {
+      if (shortcutMatches(event, shortcuts.favoriteSelected) && (editingRef.current || !targetEditable)) {
         event.preventDefault();
         starActionRef.current();
         return;
       }
-      if (modifier && !event.altKey && key === "f" && (editingRef.current || !targetEditable)) {
+      if (shortcutMatches(event, shortcuts.findInDocument) && (editingRef.current || !targetEditable)) {
         event.preventDefault();
         openFindRef.current();
         return;
       }
       if (targetEditable) return;
-      if (modifier && !event.altKey && !event.shiftKey && key === "e" && canEdit && !editingRef.current) {
+      if (shortcutMatches(event, shortcuts.editSelected) && canEdit && !editingRef.current) {
         event.preventDefault();
         startEditRef.current();
         return;
       }
-      if (modifier && !event.altKey && !event.shiftKey && key === "." && !editingRef.current) {
+      if (shortcutMatches(event, shortcuts.moreActions) && !editingRef.current) {
         event.preventDefault();
         setMoreOpen((open) => !open);
         return;
       }
-      if (modifier && !event.altKey && !event.shiftKey && key === "r" && !editingRef.current) {
+      if (shortcutMatches(event, shortcuts.refreshSelected) && !editingRef.current) {
         event.preventDefault();
         refreshActionRef.current();
         return;
       }
-      if (
-        modifier &&
-        !event.altKey &&
-        !event.shiftKey &&
-        (key === "delete" || key === "backspace") &&
-        !editingRef.current &&
-        canDelete
-      ) {
+      if (shortcutMatches(event, shortcuts.deleteSelected) && !editingRef.current && canDelete) {
         event.preventDefault();
         deleteActionRef.current();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [shortcutsEnabled, pageActive, canEdit, canDelete]);
+  }, [shortcutsEnabled, pageActive, canEdit, canDelete, shortcuts]);
 
   const subtitle = editing
     ? `Editing · ${kindInfo.label}`
@@ -1359,6 +1381,7 @@ function NoteSurface({
     value: draft,
     onChange: (event: ChangeEvent<HTMLTextAreaElement>) => handleDraftChange(event.target.value),
     onKeyDown: handleEditorKeyDown,
+    onPaste: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void handleEditorPaste(event),
     spellCheck: false,
     "aria-label": "Note content",
   };
@@ -1478,6 +1501,7 @@ export default function NotesPage() {
     [markRead],
   );
 
+  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [listCollapsed, setListCollapsed] = useState<boolean>(() => {
     try {
@@ -1504,6 +1528,28 @@ export default function NotesPage() {
   const [composerTitle, setComposerTitle] = useState("");
   const [composerContent, setComposerContent] = useState("");
   const [creating, setCreating] = useState(false);
+  const uploadAttachment = useAttachmentUploader();
+  const handleComposerPaste = async (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(event.clipboardData.items)
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+    const pasted = files.length > 0 ? files : Array.from(event.clipboardData.files);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    try {
+      const parts: string[] = [];
+      for (const file of pasted) {
+        const saved = await uploadAttachment(file);
+        parts.push(saved.markdown);
+      }
+      const insertion = parts.join("\n");
+      setComposerContent((prev) => (prev.trim() ? `${prev}\n\n${insertion}` : insertion));
+      showToast(parts.length === 1 ? "Attachment saved" : `${parts.length} attachments saved`, { tone: "success" });
+    } catch (cause) {
+      showToast(`Could not save attachment: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+    }
+  };
   const composerRef = useRef<HTMLDivElement>(null);
   const composerTitleRef = useRef<HTMLInputElement>(null);
   const composerContentRef = useRef<HTMLTextAreaElement>(null);
@@ -1537,6 +1583,19 @@ export default function NotesPage() {
   useEffect(() => {
     if (activeDetail?.unread) markReadOnce(activeDetail.path);
   }, [activeDetail, markReadOnce]);
+
+  useEffect(() => {
+    if (!pendingOpenPath) return;
+    if (
+      pendingOpenPath.startsWith("notes/") ||
+      pendingOpenPath.startsWith("plans/") ||
+      pendingOpenPath.startsWith("imports/")
+    ) {
+      setSelectedPath(pendingOpenPath);
+      void openContent(pendingOpenPath);
+      consumePendingOpenPath();
+    }
+  }, [pendingOpenPath, consumePendingOpenPath, openContent]);
 
   const filtersActive = kind !== "all" || starredOnly || unreadOnly || Boolean(query.trim());
   const initialLoading = (notesStatus === "idle" || notesLoading) && items.length === 0;
@@ -2153,6 +2212,7 @@ export default function NotesPage() {
               value={composerContent}
               onChange={(event) => setComposerContent(event.target.value)}
               onKeyDown={handleComposerKeyDown}
+              onPaste={(event) => void handleComposerPaste(event)}
               placeholder="Write a quick note…"
               aria-label="Quick note content"
               rows={2}

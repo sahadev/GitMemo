@@ -737,3 +737,9 @@ export interface GitSyncEvent {
   ok: boolean;
   message: string;
 }
+
+export interface SavedAttachment {
+  path: string;
+  markdown: string;
+  message: string;
+}
