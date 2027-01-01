@@ -218,6 +218,14 @@ pub struct ClipImageEntry {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ClipImageData {
+    pub base64: String,
+    pub mime: String,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SyncImagesResult {
     pub ok: bool,
     pub message: String,
@@ -2210,6 +2218,28 @@ pub fn normalize_clip_image_path(input: &str) -> Result<String> {
         bail!("Invalid clip image path");
     }
     Ok(rel_path)
+}
+
+pub fn read_clip_image_data_at(sync_dir: &Path, image_path: &str) -> Result<ClipImageData> {
+    ensure_sync_dir(sync_dir)?;
+    let rel_path = normalize_clip_image_path(image_path)?;
+    let full_path = sync_dir.join(&rel_path);
+    validate_inside_base(sync_dir, &full_path)?;
+    let meta = full_path
+        .metadata()
+        .with_context(|| format!("Image not found at {}", rel_path))?;
+    if !meta.is_file() {
+        bail!("Image not found");
+    }
+    if meta.len() > MAX_IMAGE_BASE64_BYTES {
+        bail!("Image is too large to preview");
+    }
+    let bytes = std::fs::read(&full_path)?;
+    Ok(ClipImageData {
+        base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
+        mime: image_mime_for_path(&full_path).to_string(),
+        size_bytes: meta.len(),
+    })
 }
 
 pub fn list_clip_images_at(sync_dir: &Path) -> Result<Vec<ClipImageEntry>> {

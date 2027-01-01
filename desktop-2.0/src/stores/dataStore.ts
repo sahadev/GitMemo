@@ -41,6 +41,7 @@ import {
   finalizeOnboarding as finalizeOnboardingService,
   initVault as initVaultService,
   listClipImages as listClipImagesService,
+  readClipImage as readClipImageService,
   listContent as listContentService,
   listEditorDirectory as listEditorDirectoryService,
   listExternalFiles as listExternalFilesService,
@@ -188,6 +189,16 @@ export interface ClipImagesSliceState {
   status: DataStatus;
   error: string | null;
   loadedAt: string | null;
+}
+
+export interface ClipPreviewEntry {
+  status: "loading" | "ready" | "error";
+  dataUrl?: string;
+  error?: string;
+}
+
+export interface ClipPreviewsSliceState {
+  entries: Record<string, ClipPreviewEntry>;
 }
 
 export interface ContentDetailSliceState {
@@ -763,6 +774,7 @@ interface DataState {
   clips: PagedSliceState<ContentItem, ClipsFilter>;
   editorConfig: PagedSliceState<ContentItem, EditorConfigFilter>;
   clipImages: ClipImagesSliceState;
+  clipPreviews: ClipPreviewsSliceState;
   contentDetail: ContentDetailSliceState;
   favorites: FavoritesSliceState;
   search: SearchSliceState;
@@ -836,6 +848,7 @@ interface DataState {
 
   /* Clip images */
   loadClipImages: () => Promise<void>;
+  loadClipPreview: (imagePath: string) => Promise<void>;
   deleteClipImage: (imagePath: string) => Promise<DeleteContentResult>;
   undoDeleteImage: () => Promise<UndoDeleteResult>;
   syncClipImage: (imagePath: string) => Promise<SyncImagesResult>;
@@ -1604,6 +1617,7 @@ export const useDataStore = create<DataState>()((set, get) => {
     clips: initialPagedState(DEFAULT_CLIPS_FILTER),
     editorConfig: initialPagedState(DEFAULT_EDITOR_CONFIG_FILTER),
     clipImages: { items: [], pendingCount: 0, status: "idle", error: null, loadedAt: null },
+    clipPreviews: { entries: {} },
     contentDetail: initialContentDetailState(),
     favorites: { items: [], status: "idle", error: null, loadedAt: null },
     search: initialSearchState(),
@@ -1880,6 +1894,46 @@ export const useDataStore = create<DataState>()((set, get) => {
         if (seqCounters.clipImages !== seq) return;
         set((state) => ({
           clipImages: { ...state.clipImages, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    loadClipPreview: async (imagePath) => {
+      if (!imagePath) return;
+      const existing = get().clipPreviews.entries[imagePath];
+      if (existing) return;
+      set((state) => ({
+        clipPreviews: {
+          entries: {
+            ...state.clipPreviews.entries,
+            [imagePath]: { status: "loading" },
+          },
+        },
+      }));
+      try {
+        const data = await readClipImageService(imagePath);
+        set((state) => ({
+          clipPreviews: {
+            entries: {
+              ...state.clipPreviews.entries,
+              [imagePath]: {
+                status: "ready",
+                dataUrl: `data:${data.mime};base64,${data.base64}`,
+              },
+            },
+          },
+        }));
+      } catch (cause) {
+        set((state) => ({
+          clipPreviews: {
+            entries: {
+              ...state.clipPreviews.entries,
+              [imagePath]: {
+                status: "error",
+                error: errorMessage(cause),
+              },
+            },
+          },
         }));
       }
     },

@@ -179,6 +179,12 @@ export interface ContentListPage {
   hasMore: boolean;
 }
 
+export interface ClipImageData {
+  base64: string;
+  mime: string;
+  sizeBytes: number;
+}
+
 export interface ContentDetail {
   path: string;
   title: string;

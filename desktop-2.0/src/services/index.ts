@@ -12,6 +12,7 @@ export {
   searchContent,
   saveClipsAsNote,
   captureConversationsNow,
+  readClipImage,
   listClipImages,
   deleteClipImage,
   undoDeleteImage,

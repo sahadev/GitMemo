@@ -572,3 +572,64 @@
   width: 18px;
   height: 18px;
 }
+
+
+/* ---------- real screenshot thumbnails ---------- */
+.clips-page .clip-image > .clip-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cleaner-thumb .clip-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clips-page .clip-image .clips-shot-name {
+  margin-top: auto;
+}
+
+/* ---------- header overflow menu ---------- */
+.clips-head-more {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  flex: 0 0 auto;
+  transition: border-color .15s, color .15s;
+}
+
+.clips-head-more:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.clips-head-more .ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- image clip detail modal: image owns the full content area ---------- */
+#item-overlay .modal-card.is-detail .modal-body > .clips-detail-image {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+#item-overlay .modal-card.is-detail .modal-body > .clips-detail-image + .modal-transcript.clips-detail-caption {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 26%;
+  overflow: auto;
+  margin-top: 12px;
+}

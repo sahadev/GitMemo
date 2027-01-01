@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import ClipThumbnail from "../components/content/ClipThumbnail";
 import ContentModal from "../components/content/ContentModal";
 import Markdown from "../components/content/Markdown";
 import {
@@ -32,6 +33,7 @@ import {
   SaveIcon,
   SearchIcon,
   Select,
+  SettingsIcon,
   Spinner,
   SplitIcon,
   StarIcon,
@@ -876,12 +878,11 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                     </div>
                   )}
                   {displayBody ? (
-                    <Markdown className="modal-transcript clips-detail-plain" content={displayBody} />
-                  ) : (
-                    <div className="modal-transcript clips-detail-empty-caption">
-                      <p>No caption or notes were saved with this screenshot.</p>
-                    </div>
-                  )}
+                    <Markdown
+                      className="modal-transcript clips-detail-plain clips-detail-caption"
+                      content={displayBody}
+                    />
+                  ) : null}
                 </>
               ) : (
                 <Markdown
@@ -1169,13 +1170,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
           {items.map((item, itemIndex) => (
             <button key={item.path} type="button" className="cleaner-row" onClick={() => openPreview(itemIndex)}>
               <span className="cleaner-thumb">
-                <span className="shot-mock">
-                  <span className="shot-bar" />
-                  <span className="shot-line w85" />
-                  <span className="shot-line w70" />
-                  <span className="shot-line w55" />
-                  <span className="shot-chip" />
-                </span>
+                <ClipThumbnail imagePath={item.path} />
               </span>
               <span className="cleaner-row-copy">
                 <strong>{item.name}</strong>
@@ -1361,11 +1356,9 @@ export default function ClipsPage() {
   const {
     pendingCount,
     status: clipImagesStatus,
-    loadedAt: clipImagesLoadedAt,
     loadClipImages,
     refresh: refreshClipImages,
     syncClipImage,
-    syncPendingClipImages,
   } = useClipImages();
   const {
     detail: contentDetail,
@@ -1400,7 +1393,6 @@ export default function ClipsPage() {
   const [pendingCopyPath, setPendingCopyPath] = useState<string | null>(null);
   const [deletingPaths, setDeletingPaths] = useState<Set<string>>(() => new Set());
   const [syncingPaths, setSyncingPaths] = useState<Set<string>>(() => new Set());
-  const [syncingPending, setSyncingPending] = useState(false);
   const [batchBusy, setBatchBusy] = useState<"note" | "sync" | "delete" | null>(null);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
   const [cleanupConfirmOpen, setCleanupConfirmOpen] = useState(false);
@@ -1494,14 +1486,6 @@ export default function ClipsPage() {
   const cleanupSummary = cleanup
     ? `Last cleanup: removed ${formatInt(cleanup.removedCount)} file${cleanup.removedCount === 1 ? "" : "s"} · freed ${formatBytes(cleanup.freedBytes)}${cleanup.ranAt ? ` · ${formatClipTime(cleanup.ranAt)}` : ""}`
     : null;
-  const pendingLabel =
-    clipImagesStatus === "error"
-      ? "Sync unavailable"
-      : clipImagesLoadedAt == null
-        ? "Sync status —"
-        : pendingCount > 0
-          ? `${pendingCount} pending sync`
-          : "All screenshots synced";
   const allCount = storage ? storage.textClips + storage.images : null;
   const textCount = storage ? storage.textClips : null;
   const imageCount = storage ? storage.images : null;
@@ -1757,25 +1741,6 @@ export default function ClipsPage() {
     }
   }
 
-  async function handleSyncPending() {
-    if (syncingPending || pendingCount <= 0) return;
-    setSyncingPending(true);
-    try {
-      const result = await syncPendingClipImages();
-      showToast(
-        result.committed
-          ? "Pending screenshots synced · committed to Git"
-          : result.message === "No changes" || !result.message
-            ? "All screenshots are already synced"
-            : result.message,
-      );
-    } catch (cause) {
-      showToast(`Could not sync pending screenshots: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
-    } finally {
-      setSyncingPending(false);
-    }
-  }
-
   async function handleSaveSelectionAsNote() {
     if (batchBusy) return;
     const paths = selectedItems.map((item) => item.path);
@@ -1891,18 +1856,56 @@ export default function ClipsPage() {
             {watching ? <i aria-hidden="true" /> : null}
             {watching ? "Clipboard capture" : "Capture paused"}
           </button>
-          <Button variant="soft" size="sm" leadingIcon={<TrashIcon />} onClick={handleOpenCleaner}>
-            Image Cleanup
-          </Button>
           <Button
-            variant="soft"
+            variant="primary"
             size="sm"
-            leadingIcon={<RefreshIcon />}
-            loading={refreshAction.loading}
-            onClick={handleRefresh}
+            leadingIcon={<ClipIcon />}
+            loading={readingClipboard}
+            disabled={clipboardBusy || readingClipboard}
+            onClick={() => void handleReadClipboardNow()}
+            title="Save the current clipboard content as a clip"
           >
-            Refresh
+            Read clipboard now
           </Button>
+          <ClipMoreMenu
+            items={[
+              {
+                key: "refresh",
+                label: refreshAction.loading ? "Refreshing…" : "Refresh clips",
+                icon: <RefreshIcon className="ico" />,
+                onSelect: handleRefresh,
+                disabled: refreshAction.loading,
+              },
+              {
+                key: "cleanup",
+                label: "Image Cleanup",
+                icon: <TrashIcon className="ico" />,
+                onSelect: handleOpenCleaner,
+              },
+              {
+                key: "cleanup-now",
+                label: cleaningUp ? "Cleaning up…" : "Clean up now",
+                icon: <ClockIcon className="ico" />,
+                onSelect: () => setCleanupConfirmOpen(true),
+                disabled: cleaningUp || clipboardBusy,
+              },
+              {
+                key: "rules",
+                label: "Cleanup rules",
+                icon: <SettingsIcon className="ico" />,
+                onSelect: () => setPage("settings"),
+              },
+              {
+                key: "select",
+                label: selecting ? "Done selecting" : "Select clips",
+                icon: <CheckIcon className="ico" />,
+                onSelect: toggleSelectionMode,
+              },
+            ]}
+            triggerClassName="clips-head-more"
+            triggerTitle="More clip actions"
+            triggerLabel="More clip tools"
+          />
         </div>
       </div>
 
@@ -1926,19 +1929,6 @@ export default function ClipsPage() {
             {cleanupSummary ? <div className="clips-ret-last">{cleanupSummary}</div> : null}
           </div>
         </div>
-        <Button
-          variant="soft"
-          size="sm"
-          loading={cleaningUp}
-          disabled={clipboardBusy && !cleaningUp}
-          onClick={() => setCleanupConfirmOpen(true)}
-          title="Run clip cleanup now using the retention and quota rules from Settings"
-        >
-          Clean up now
-        </Button>
-        <Button variant="soft" size="sm" onClick={() => setPage("settings")}>
-          Adjust rules
-        </Button>
       </div>
 
       <div className="filter-row clips-toolbar" id="clip-filters">
@@ -1977,6 +1967,7 @@ export default function ClipsPage() {
             }
           />
         </span>
+        <span className="filter-spacer" />
         <span className="clips-sort">
           <Select
             selectSize="sm"
@@ -1986,70 +1977,6 @@ export default function ClipsPage() {
             options={SORT_OPTIONS}
           />
         </span>
-        <span className="filter-spacer" />
-        <div
-          className="clips-toolbar-meta"
-          title="Clips storage usage from Overview and screenshots waiting to be committed"
-        >
-          <span>{storageLabel}</span>
-          <span className="clips-dot" aria-hidden="true">·</span>
-          <span>{pendingLabel}</span>
-        </div>
-      </div>
-
-      <div className="clips-toolbar clips-toolbar-actions-row">
-        <button
-          type="button"
-          className="toolbar-btn"
-          onClick={() => void handleSyncPending()}
-          disabled={pendingCount <= 0 || syncingPending || clipImagesStatus === "loading"}
-          title={pendingCount <= 0 ? "No screenshots waiting to sync" : "Commit pending screenshots to Git"}
-        >
-          {syncingPending ? <Spinner /> : <RefreshIcon className="ico" />}
-          Sync pending ({pendingCount})
-        </button>
-        <button
-          type="button"
-          className={cx("toolbar-btn", selecting && "primary")}
-          onClick={toggleSelectionMode}
-          aria-pressed={selecting}
-        >
-          <CheckIcon className="ico" />
-          {selecting ? "Done" : "Select"}
-        </button>
-        <Button
-          variant="primary"
-          size="sm"
-          leadingIcon={<ClipIcon />}
-          loading={readingClipboard}
-          disabled={clipboardBusy || readingClipboard}
-          onClick={() => void handleReadClipboardNow()}
-          title="Save the current clipboard content as a clip"
-        >
-          Read clipboard now
-        </Button>
-        <ClipMoreMenu
-          items={[
-            { key: "cleanup", label: "Image Cleanup", icon: <TrashIcon />, onSelect: handleOpenCleaner },
-            {
-              key: "save-now",
-              label: "Save current clipboard",
-              icon: <SaveIcon />,
-              onSelect: () => { void handleReadClipboardNow(); },
-              disabled: clipboardBusy,
-            },
-            {
-              key: "watch",
-              label: watching ? "Stop watching" : "Start watching",
-              icon: <ClockIcon />,
-              onSelect: () => { void handleToggleWatch(); },
-              disabled: clipboardBusy,
-            },
-          ]}
-          triggerClassName="toolbar-btn"
-          triggerTitle="More clip actions"
-          triggerLabel="More clip tools"
-        />
       </div>
         </>
       )}
@@ -2198,14 +2125,7 @@ export default function ClipsPage() {
 
                   {image ? (
                     <div className="clip-image">
-                      <div className="shot-mock">
-                        <div className="shot-bar" />
-                        <div className="shot-line w85" />
-                        <div className="shot-line w70" />
-                        <div className="shot-line w55" />
-                        <div className="shot-chip" />
-                        <div className="clips-shot-name">{fileName}</div>
-                      </div>
+                      <ClipThumbnail imagePath={item.imagePath} fileName={fileName} />
                       <div className="clip-overlay-top">
                         <span className="clip-kind">SCREENSHOT</span>
                         <span className="clips-overlay-chips">

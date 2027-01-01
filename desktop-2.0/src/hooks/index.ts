@@ -48,6 +48,7 @@ export { useImports } from "./useImports";
 export { useConversations } from "./useConversations";
 export { useClips } from "./useClips";
 export { useClipImages } from "./useClipImages";
+export { useClipImagePreview } from "./useClipPreviews";
 export { useContentDetail } from "./useContentDetail";
 export { useFavorites } from "./useFavorites";
 export { useSearch } from "./useSearch";

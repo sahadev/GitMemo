@@ -1,5 +1,6 @@
 import type {
   CaptureNowResult,
+  ClipImageData,
   ClipImageEntry,
   ContentDetail,
   ContentListPage,
@@ -78,6 +79,11 @@ export async function saveClipsAsNote(paths: string[]): Promise<SaveClipsAsNoteR
 /** Trigger an immediate conversation capture pass (new/updated/skipped counts). */
 export async function captureConversationsNow(): Promise<CaptureNowResult> {
   return invokeCommand<CaptureNowResult>("capture_conversations_now");
+}
+
+/** Read one clip image (base64 data + MIME) for thumbnail/card previews. */
+export async function readClipImage(imagePath: string): Promise<ClipImageData> {
+  return invokeCommand<ClipImageData>("read_clip_image", { imagePath });
 }
 
 /** List screenshot/image files under `clips/`. */
