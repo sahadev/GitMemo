@@ -1491,6 +1491,18 @@ export default function NotesPage() {
     }
   });
   const resizable = useResizablePanel("note-list", 360, 260, 520);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarHeight, setToolbarHeight] = useState(56);
+
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const update = () => setToolbarHeight(Math.round(el.getBoundingClientRect().height));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const [composerTitle, setComposerTitle] = useState("");
   const [composerContent, setComposerContent] = useState("");
@@ -2018,7 +2030,10 @@ export default function NotesPage() {
   const listEmpty = items.length === 0 ? renderListEmpty() : null;
 
   return (
-    <section className="page active notes-page">
+    <section
+      className="page active notes-page"
+      style={{ "--notes-toolbar-h": `${toolbarHeight}px` } as CSSProperties}
+    >
       <div className="page-head">
         <div>
           <h1>Notes</h1>
@@ -2031,7 +2046,7 @@ export default function NotesPage() {
         </div>
       </div>
 
-      <div className="notes-toolbar" role="region" aria-label="Note filters">
+      <div className="notes-toolbar" role="region" aria-label="Note filters" ref={toolbarRef}>
         {KIND_FILTERS.map((filter) => (
           <button
             key={filter.value}
@@ -2250,11 +2265,6 @@ export default function NotesPage() {
         />
 
         <div className="note-detail">{renderDetailPane()}</div>
-      </div>
-
-      <div className="notes-layout-hint">
-        <span>Click/drag the divider to resize · ←/→ 16px · Shift+←/→ 64px · Home/End · Double-click resets</span>
-        <span>Collapse the list with the button in the list header</span>
       </div>
 
       {modalOpen && activeDetail ? (

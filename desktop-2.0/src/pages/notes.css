@@ -434,3 +434,26 @@
   font-size: 10px;
   line-height: 1.5;
 }
+
+/* ---------- sticky detail pane with independent scrolling ---------- */
+.notes-page {
+  /* Cancel the shared pages bottom padding so the sticky pane can stay
+     pinned all the way to the end of the page scroll range. */
+  margin-bottom: -64px;
+}
+
+.notes-layout .note-detail {
+  position: sticky;
+  top: calc(var(--notes-toolbar-h, 56px) + 14px - 30px);
+  height: calc(100vh - 64px - var(--notes-toolbar-h, 56px) - 14px - 18px);
+  min-height: 0;
+  max-height: calc(100vh - 64px - var(--notes-toolbar-h, 56px) - 14px - 18px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.note-detail > .ui-empty,
+.note-detail-state {
+  min-height: 100%;
+}
