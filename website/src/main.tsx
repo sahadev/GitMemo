@@ -1,20 +1,23 @@
 import { StrictMode } from 'react'
-import { Suspense } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
 import { I18nProvider } from './i18n'
 import { ThemeProvider } from './theme'
 import RootPage from './RootPage'
 
-hydrateRoot(
-  document.getElementById('root')!,
+const container = document.getElementById('root')!
+const tree = (
   <StrictMode>
     <ThemeProvider>
       <I18nProvider>
-        <Suspense fallback={null}>
-          <RootPage />
-        </Suspense>
+        <RootPage />
       </I18nProvider>
     </ThemeProvider>
-  </StrictMode>,
+  </StrictMode>
 )
+
+if (container.hasChildNodes()) {
+  hydrateRoot(container, tree)
+} else {
+  createRoot(container).render(tree)
+}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import logo from "./assets/logo.svg";
 import AppShell from "./components/shell/AppShell";
 import Onboarding from "./Onboarding";
 import { useAppBootstrap, useAppView, useLibraryChanges, useTheme } from "./hooks";
@@ -15,7 +16,7 @@ function BootScreen({
     <div className="boot-screen">
       <div className="window-drag-strip" data-tauri-drag-region />
       <div className="ob-brand boot-brand">
-        <div className="logo-mark" aria-hidden="true">G</div>
+        <div className="logo-mark" aria-hidden="true"><img src={logo} alt="" /></div>
         <div className="ob-brand-copy">
           <div className="wordmark">GitMemo<span>.</span></div>
           <small>Personal memory library</small>

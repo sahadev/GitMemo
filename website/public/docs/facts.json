@@ -1,7 +1,7 @@
 {
   "name": "GitMemo",
   "description": "Personal memory library for the AI era: remembers clipboard text, screenshots, AI conversations, plans, notes, and editor configuration as local plain files for people and AI tools.",
-  "version": "v1.0.174",
+  "version": "v1.0.175",
   "website": "https://gitmemo.kakacut.cn",
   "repository": "https://github.com/sahadev/GitMemo",
   "install": {
@@ -20,16 +20,36 @@
       "Windows x64"
     ],
     "windowsInstaller": {
-      "filename": "gitmemo-windows-v1.0.174-x64-setup.exe",
+      "filename": "gitmemo-windows-v1.0.175-x64-setup.exe",
       "stableUrl": "https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe",
       "signed": false,
       "note": "Current Windows installers are unsigned and may show a SmartScreen warning."
     }
   },
+  "desktop2": {
+    "version": "2.0.0",
+    "stack": "Tauri 2, React 19, shared gitmemo_core",
+    "platforms": [
+      "macOS Apple Silicon"
+    ],
+    "status": "code complete; packaging and signing in progress",
+    "views": 11,
+    "onboarding": [
+      "GitHub Device Flow",
+      "Gitee OAuth",
+      "manual Git remote with SSH key scan/generate and reachability test",
+      "local-only init",
+      "editor integrations (Claude Code, Cursor, Codex, OpenCode)"
+    ],
+    "sharedCore": "gitmemo_core — same core as CLI and MCP; commit-based ChangeEvent notifications; no filesystem watcher",
+    "buildFromSource": "git clone https://github.com/sahadev/GitMemo.git && cd GitMemo/desktop-2.0 && pnpm install && pnpm tauri build",
+    "compatibility": "Existing ~/.gitmemo Markdown libraries remain compatible; 1.5+ state directories migrate; same CLI and MCP.",
+    "android2": "Independent view-layer prototype sharing the same core; not a production release yet. Existing Android client is 1.x."
+  },
   "android": {
     "abi": "arm64-v8a",
-    "filename": "gitmemo-android-v1.0.174-arm64-v8a-release.apk",
-    "url": "https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.174-arm64-v8a-release.apk",
+    "filename": "gitmemo-android-v1.0.175-arm64-v8a-release.apk",
+    "url": "https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.175-arm64-v8a-release.apk",
     "sync": "HTTPS remote URL plus access token"
   },
   "data": {

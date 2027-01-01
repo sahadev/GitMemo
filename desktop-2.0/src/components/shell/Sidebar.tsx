@@ -16,6 +16,7 @@ import {
 } from "../ui";
 import { useGitSync, useOverview, usePage, useSidebar, useToast, useUnread } from "../../hooks";
 import type { PageId } from "../../stores";
+import logo from "../../assets/logo.svg";
 
 const integerFormat = new Intl.NumberFormat("en-US");
 
@@ -94,7 +95,7 @@ export default function Sidebar() {
       </button>
       <aside className="sidebar">
         <div className="side-brand">
-          <div className="logo-mark small" aria-hidden="true">G</div>
+          <div className="logo-mark small" aria-hidden="true"><img src={logo} alt="" /></div>
           <div className="side-brand-copy">
             <div className="wordmark">GitMemo<span>.</span></div>
             <small>Memory library</small>

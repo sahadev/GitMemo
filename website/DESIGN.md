@@ -1,282 +1,305 @@
 ---
-version: 1.0
-name: GitMemo Website Design System
+version: 2.0
+name: GitMemo 2.0 Website Design System
 description: |
-  GitMemo's website is a developer-product site for a personal memory library
-  for the AI era: automatic local recording, plain personal files, and
-  retrieval for people and AI tools. It should feel precise, practical, and
-  credible: terminal-native typography, warm monochrome surfaces, real product
-  screenshots, and scenario-led storytelling. The site must not feel like a
-  generic SaaS landing page with stacked decorative cards. It should first show
-  how everyday information is captured and reused, then explain the underlying
-  capabilities.
+  The GitMemo 2.0 website is a calm, commercial product site for a local-first
+  memory library. It shares the approved desktop visual language — Forest /
+  Cream / Coral, warm paper surfaces, rounded cards, tracked uppercase eyebrow
+  labels, restrained linework, and one unified sans-serif voice. Real 2.0
+  desktop screenshots are the product proof. Sections are open full-width
+  bands; cards are reserved for repeated items, stats, and screenshots.
 ---
 
-# GitMemo Website DESIGN.md
+# GitMemo 2.0 Website DESIGN.md
 
 ## 1. Visual Theme & Atmosphere
 
-GitMemo's website combines three qualities:
+GitMemo 2.0 is **calmer** than 1.0. The website drops the old monospace /
+terminal / blue-dark developer look and inherits the approved GitMemo 2.0
+desktop visual language: a deep Forest canvas, warm Cream paper, Coral
+accents, sage and gold support tones, and soft warm shadows.
 
-- **Developer-native**: monospace typography, terminal references, Git paths, command snippets, and product UI examples.
-- **Local-first and trustworthy**: warm surfaces, restrained color, minimal decoration, and clear data-ownership language.
-- **Scenario-led**: show what users do every day before listing features.
+The site should feel like a considered editorial product page:
 
-The site should read like a refined product manual with enough visual polish to feel commercial, but not like a generic marketing template.
+- **Calm, not sterile** — cream and paper surfaces, warm ink, hairline borders.
+- **Title-first** — strong headings, tracked uppercase eyebrows, short ledes.
+- **Product proof over illustration** — real GitMemo 2.0 desktop screenshots
+  in rounded app-window frames; no blobs, orbs, or abstract hero art.
+- **Open bands, contained repeats** — full-width sections with generous
+  whitespace; rounded cards for repeated feature/stat/screenshot items.
+- **One sans-serif voice** — no JetBrains Mono, no serif brand voice. A system
+  monospace stack is used only inside code, commands, paths, and keycaps.
 
-Primary visual references from the DESIGN.md collection:
-
-- OpenCode: warm terminal aesthetic, monospace identity, flat surfaces.
-- Linear: precise product craft, restrained accent usage, screenshot-led proof.
-- Mintlify: documentation clarity and readable technical prose.
-- Warp: terminal/product storytelling, but GitMemo should stay flatter and less atmospheric.
+Primary references: `design-proposals/gitmemo-2.0-desktop/index.html`,
+`desktop-2.0/src/styles/tokens.css`, `desktop-2.0/src/styles/theme-dark.css`.
 
 ## 2. Core Design Principles
 
 1. **Real product over illustration**
-   Use real GitMemo screenshots or restrained product-like mockups. Avoid abstract blobs, stock imagery, and generic gradient scenes.
+   Use real 2.0 screenshots (`website/public/screenshots/2.0-*.png`) inside
+   polished rounded app frames. Never fake a UI with abstract shapes when a
+   real screenshot exists.
 
-2. **Sections are not cards**
-   Page sections should be full-width bands or open layouts. Do not wrap entire feature rows, scenario rows, or page sections in decorative card containers with heavy borders/shadows.
+2. **Sections are bands, not cards**
+   Page sections are full-width color bands (forest, cream, paper). Do not
+   wrap an entire feature row, scenario row, or section in a decorative card.
 
 3. **Cards are for repeated items**
-   Cards are acceptable for compact repeated items such as capability tiles, download tiles, comparison rows, or individual UI mock panels. Do not nest cards inside cards.
+   Rounded cards are appropriate for object cards, stats bands, compact
+   feature tiles, comparison tables, download cards, and framed screenshots.
+   Do not nest cards inside cards.
 
-4. **Monospace is the brand voice**
-   The website uses JetBrains Mono everywhere. Hierarchy comes from size, weight, spacing, and color, not from changing typefaces.
+4. **Unified sans-serif typography**
+   One sans stack everywhere. Hierarchy comes from size, weight, spacing, and
+   color. Monospace is functional only (commands, paths, inline code).
 
-5. **One accent, sparingly**
-   `#007aff` is the main accent. Use it for CTAs, active states, section labels, links, and a few meaningful highlights. Do not turn the page into a blue theme.
+5. **Forest / Cream / Coral, with restraint**
+   Forest is the anchor surface; cream/paper carry reading; coral marks
+   emphasis, CTAs, and active accents. Sage, gold, and soft blue/violet chips
+   are semantic support tones only.
 
-6. **Warm, not sterile**
-   Use warm near-black, warm off-white, and warm borders. Avoid pure black/white unless displaying screenshots, terminal windows, or PDF-like documents.
+6. **Honest product claims**
+   Label 2.0 status accurately: desktop 2.0 code complete, packaging/signing in
+   progress; CLI/MCP on 1.x; Android 2.0 is a prototype view layer. Never
+   present unimplemented features or invented download URLs as shipped.
 
 ## 3. Color Palette & Roles
 
-### Dark Theme
+### Light theme (default — Cream)
 
-- **Canvas / surface**: `#201d1d`
-  Primary website background.
-- **Surface 2**: `#302c2c`
-  Raised surfaces, terminal headers, nav hover, subtle panels.
-- **Text**: `#fdfcfc`
-  Primary text on dark surfaces.
-- **Text secondary**: `#9a9898`
-  Body copy, captions, muted metadata.
-- **Border**: `rgba(15, 0, 0, 0.12)` in tokens, plus light translucent borders on dark cards.
-  Section dividers and UI outlines.
-- **Accent blue**: `#007aff`
-  Primary CTA, links, active nav, icon highlights.
-- **Accent hover**: `#0056b3`
-  CTA hover.
-- **Success green**: `#30d158`
-  Saved/synced states.
+| Token | Value | Role |
+| --- | --- | --- |
+| `--forest` | `#123C3A` | Deep brand surface, dark section base |
+| `--forest-deep` | `#0E3230` | Hero/footer gradient start |
+| `--forest-2` | `#1D4E4B` | Hover / secondary forest |
+| `--ink` | `#17221F` | Primary text on light surfaces |
+| `--muted` | `#52635D` | Body copy on cream/paper (AA) |
+| `--faint` | `#5F6E68` | Metadata, paths (kept ≥ 4.5:1) |
+| `--cream` | `#F6F1E7` | Default page background |
+| `--paper` | `#FFFDF8` | Cards, panels, paper sections |
+| `--sand` | `#EFE8DA` | Inline code, subtle fills |
+| `--coral` | `#E76F51` | Decorative accent, dots, markers |
+| `--coral-deep` | `#C9553B` | Accent hover |
+| `--coral-ink` | `#B34A33` | Eyebrows and accented text on light (AA) |
+| `--coral-tint` | `#F8E5DE` | Coral chip backgrounds |
+| `--cta-bg` / `--cta-ink` | `#BF5038` / `#FFFDF8` | Primary CTA (AA 4.67:1) |
+| `--sage` / `--sage-deep` | `#DCE5D8` / `#BFD1BC` | Sage chips, quiet highlights |
+| `--gold` / `--gold-tint` | `#C9973F` / `#F1E7CF` | Plans, favorites, stars |
+| `--green` / `--green-tint` | `#2F7A58` / `#E2EFE5` | Success states |
+| `--line` / `--line-strong` | `#E4DDD0` / `#D2C7B4` | Hairline borders, dividers |
+| `--on-forest` | `#F6F1E7` | Text on forest (AA 10.76:1) |
+| `--on-forest-muted` | `#B9C9C2` | Body copy on forest (AA 7.04:1) |
+| `--on-forest-faint` | `#9FBAB1` | Meta on forest (AA 5.85:1) |
+| `--on-forest-accent` | `#E9B5A6` | Hero headline accent on forest |
 
-### Light Theme
+Tone chips: clip `#E7EEF2/#2F5E73`, conversation `#E9E4F2/#5A4B7C`,
+import `#F0E5D8/#7A5235`, config `#E4E9E7/#405B56`, plan ink `#7E5B1C`.
 
-- **Canvas / surface**: `#f7f4f2`
-  Warm parchment background.
-- **Surface 2**: `#eeebe8`
-  Secondary panels and hover surfaces.
-- **Text**: `#201d1d`
-  Primary text.
-- **Text secondary**: `#7a7574`
-  Body copy and captions.
-- **Border**: `rgba(15, 0, 0, 0.10)`
-  Hairline separators and low-contrast outlines.
-- **Accent blue**: `#007aff`
-  Same semantic role as dark theme.
-- **Success green**: `#248a3d`
-  Saved/synced states.
+### Dark theme
 
-### Color Usage Rules
+Dark uses the desktop `theme-dark.css` palette, applied by `[data-theme="dark"]`:
 
-- Do not introduce a multi-color palette for marketing decoration.
-- Supporting colors are semantic only: green success, yellow warning/PDF, red danger, violet AI/Markdown.
-- Color blocks should be low alpha: 6-16% backgrounds, 20-35% borders.
-- Avoid dominant purple, beige-only, or blue-only visual themes.
+- Backgrounds: `--cream: #101917`, `--paper: #172320`, `--sand: #21312E`,
+  forest `#0E2A28` / `#0E3230`.
+- Text: `--ink: #F1ECE1`, `--muted: #A8B8B0`, `--faint: #91A39B`.
+- Coral: `--coral: #E9856B`, `--coral-ink: #F09B82`,
+  `--cta-bg: #E9856B` with `--cta-ink: #101917` (AA 6.84:1).
+- Support tones use the dark overrides from `desktop-2.0/src/styles/theme-dark.css`.
+- Screenshot window chrome stays warm paper in both themes; the framed app
+  reads like a lit window on dark paper.
+
+Default is **cream** in both SSR and first paint. Theme preference is stored in
+`localStorage` (`gitmemo-theme`) through `useSyncExternalStore` so hydration
+never mismatches the prerendered HTML.
 
 ## 4. Typography Rules
 
 ### Font Family
 
-Use JetBrains Mono across the website:
-
 ```css
-"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace
+--sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+  "Inter", "Helvetica Neue", "PingFang SC", "Segoe UI", Arial, sans-serif;
+--mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 ```
 
-No secondary display font. No serif accent font.
+No JetBrains Mono. No serif display face. No Google Fonts request is required.
 
 ### Type Scale
 
 | Role | Size | Weight | Line Height | Usage |
 | --- | --- | --- | --- | --- |
-| Hero H1 | 48-60px desktop, 36-40px mobile | 800 | 1.1-1.2 | Primary headline only |
-| Section H2 | 30-40px | 700 | 1.2 | Section headings |
-| Scenario H3 | 26-32px | 700 | 1.2 | Scenario titles |
-| Card title | 15-18px | 600-700 | 1.35 | Capability/download tiles |
-| Body | 15-18px | 400-500 | 1.65-1.8 | Marketing copy |
-| Caption | 11-13px | 500-600 | 1.4-1.6 | Labels, metadata |
-| Code | 12-14px | 400-600 | 1.5-1.7 | Terminal snippets and paths |
+| Hero H1 | 62px desktop / 52 tablet / 44 / 38 mobile | 650 | 1.04 | Hero headline only, tight tracking `-0.038em` |
+| Section H2 | 44px / 34 / 30 mobile | 650 | 1.08 | Section headings |
+| Tour/Scenario H3 | 30px / 25 mobile | 650 | 1.16 | Editorial row titles |
+| Card title | 13.5–24px | 650–700 | 1.25–1.35 | Object, download, and feature cards |
+| Body | 14.5–16.5px | 400–550 | 1.68–1.78 | Marketing copy |
+| Eyebrow | 11px | 800 | 1.4 | Uppercase, tracking `2.2px` |
+| Caption / meta | 10.5–12px | 600–700 | 1.4–1.6 | Screenshot captions, paths, labels |
+| Inline code | 0.86em | 400–600 | inherit | Backtick code chips, commands, paths |
 
 ### Typography Rules
 
-- Letter spacing should be `0` except uppercase micro labels, where `0.04em` is allowed.
-- Do not scale font size with viewport width.
-- Do not use hero-scale type inside cards or compact panels.
-- Chinese copy needs more line-height than English: prefer `1.75-1.9` for paragraphs.
+- Headlines use negative tracking (`-0.02em` to `-0.038em`) and weight 650.
+- Eyebrows are always uppercase, tracked, and coral-ink on light (or
+  `--on-forest-accent` on forest).
+- Do not use hero-scale type inside cards.
+- Chinese paragraphs keep generous line-height (1.7–1.8).
+- Only code, commands, paths, keycaps, and inline identifiers use `--mono`.
 
 ## 5. Layout Principles
 
-### Page Structure
+### Page Structure (homepage)
 
-Recommended home order:
+1. Sticky nav — brand, section anchors, language + theme, primary CTA
+2. Hero (forest band) — eyebrow, headline, lede, CTAs, trust chips, real
+   2.0 Overview screenshot in app frame
+3. What it remembers (cream) — 6 object cards + real-library stat band
+4. Product tour (paper) — alternating editorial screenshot bands + 2-up
+   onboarding gallery + "More in the box" tile grid
+5. **2.0 vs 1.0** (cream) — dedicated comparison board, "what stays the same"
+   chips, honest release-status panel
+6. Architecture (forest) — shared `gitmemo_core` card, connector, three
+   consumers (Desktop / CLI / MCP), data loop + on-disk paths
+7. A day with GitMemo (cream) — 3 editorial time-stamped rows with thumbs
+8. Downloads (paper) — Desktop 2.0 / CLI 1.x / Source cards, official CLI
+   install command, docs/llms links, 1.x note
+9. Footer (forest) — brand, product/resources links, WeChat QR, legal meta
 
-1. Hero
-2. Scenarios
-3. Core capabilities
-4. Architecture
-5. Downloads
-6. How it works
-7. Comparison
-8. Desktop app
-9. Mobile app
-10. Quick start
-11. Footer
+Anchor IDs: `#whats-new`, `#features`, `#compare`, `#architecture`, `#day`,
+`#downloads`.
 
 ### Section Rhythm
 
-- Standard section padding: `py-24 px-6`.
-- Use `border-t border-border` as section separators.
-- Max content width:
-  - Text-focused sections: `max-w-5xl`
-  - Product screenshot/scenario sections: `max-w-6xl`
-  - Narrow prose blocks: `max-w-2xl` or `max-w-3xl`
-- Use open grids and whitespace, not outer wrapper cards.
+- `.wrap` max-width `1220px`, side padding `28px` (`20px` mobile).
+- Section padding `96px 0` desktop, `72px` tablet, `60px` mobile.
+- Alternate `--cream`, `--paper`, and forest bands; use `1px --line`
+  borders between adjacent paper sections instead of shadows.
+- `.section-head` max-width `760px`; centered modifier for comparison,
+  downloads, and section intros that should balance.
+- Do not put an outer card around a whole section or feature row.
 
-### Scenario Layout
+### Comparison Section Guidance (2.0 vs 1.0)
 
-Scenarios are the website's primary storytelling surface.
+The comparison is a required, high-visibility section — not fine print:
 
-- Each scenario row is a direct grid: visual + copy.
-- Alternate image/text order on desktop.
-- On mobile, stack visual and text naturally.
-- Do not wrap the whole row in a card, border, or shadow.
-- Product visual panels may have their own internal border if they represent an app window, terminal, or document.
-- Text side should use:
-  - a small semantic/kicker label
-  - a clear outcome title
-  - one short paragraph
-  - two checkmarked outcomes or capability notes
+- Use one rounded board (`.compare-board`) with a 3-column grid:
+  **Area | 1.0 desktop | 2.0 desktop**.
+- The 2.0 column gets a subtle sage-tinted background
+  (`--compare-new-bg`) and a left divider; 1.0 stays muted.
+- Keep each cell to 1–3 sentences, with inline code chips for concrete
+  identifiers (`gitmemo_core`, `ChangeEvent`, `~/.gitmemo`, `files-changed`).
+- Cover: architecture/data flow, interface, onboarding & auth, desktop
+  capabilities, data compatibility, mobile. Avoid overclaiming: 1.0 already
+  had Quick Paste/tray/shortcuts/proxy and OAuth setup — 2.0 rebuilds them on
+  the shared-core shell and adds the new design system, real init steps,
+  SSH scan/generate + reachability test, single-instance, and the change-event
+  data loop.
+- Below the board add "What stays the same" chips and a forest release-status
+  panel stating honestly: desktop 2.0 code-complete (packaging/signing in
+  progress), CLI/MCP on 1.x, Android 2.0 a view-layer prototype, existing
+  libraries compatible.
+- On ≤860px, the board collapses into stacked row cards with visible
+  `1.0` / `2.0` tags.
 
-### Capability Grid
+### Screenshot Frames
 
-- Use compact repeated cards for core capabilities.
-- Cards may use `.glass-card`, but keep them flat and consistent.
-- Card radius: 4px default, 8px maximum.
-- Avoid large decorative icon blocks unless every card uses the same pattern.
+- Use `AppFrame` (`.app-frame`): warm paper chrome, 34px bar with three dots,
+  title + meta, 18px radius, soft warm shadow.
+- Hero frame uses the deep shadow on forest; section frames use `--shadow-md`.
+- Screenshots: `2.0-overview`, `2.0-notes`, `2.0-clips`, `2.0-search`,
+  `2.0-onboarding`, `2.0-settings`, `2.0-editor-integrations`.
+- The Notes and Settings captures contain toast overlays at the bottom; crop
+  them via `.crop--notes` / `.crop--settings` (aspect-ratio clip, never
+  distort).
+- Always provide localized alt text; set intrinsic `width`/`height`.
 
 ## 6. Component Styling
 
 ### Buttons
 
-Primary CTA:
+- Primary CTA: `--cta-bg` background, `--cta-ink` text, 12px radius,
+  `13px 20px` padding, 13.5px/700 weight, soft coral shadow.
+- On forest: primary coral button + outline-light button
+  (`rgba(246,241,231,.26)` border).
+- Soft secondary: paper background, `--line-strong` border, ink text.
+- Small variant `.btn--sm`: 9px 14px padding, 10px radius.
+- Use lucide icons (plus the local `GitHubIcon`). Buttons must not resize on
+  hover; active nudges 1px.
 
-- Background: `#007aff`
-- Text: white
-- Radius: 8px maximum
-- Padding: `12px 24px`
-- Icon + text preferred for download/action buttons.
+### Cards
 
-Secondary CTA:
+- Radius: 20–24px for panels/cards, 16–18px for compact tiles, 12–14px for
+  chips/buttons/inputs, 99px for pills.
+- Card surface: `--paper` on `--cream` (or `--cream` on `--paper`) with a
+  `1px --line` border and `--shadow-sm`. Hover lifts 2px and warms the border.
+- No nested cards. No heavy shadows around large layout blocks.
 
-- Transparent or surface background.
-- Border: `1px solid var(--color-border)`
-- Text: primary text.
-- Hover: accent border and accent text.
+### Chips, Pills, Metadata
 
-Rules:
-
-- Do not use pill CTAs as the default style.
-- Use lucide icons where available.
-- Buttons must not resize when content changes.
+- Hero trust chips: translucent cream border/fill on forest, 11.5px/600,
+  coral dot prefix.
+- Tone chips use the semantic palette above, 99px radius, 10.5px/700.
+- Paths/metadata use `--mono` at 10–11px and `--faint`.
 
 ### Navigation
 
-- Sticky top nav, semi-opaque surface with backdrop blur.
-- Links: small text, muted by default, stronger on hover.
-- Mobile nav should prioritize icons for downloads and README.
-- Keep nav compact; avoid marketing-heavy nav labels.
+- Sticky 68px bar (62px mobile), translucent cream/paper with backdrop blur
+  and a 1px line border.
+- Links: 13px/600 muted; hover paper pill + ink.
+- Right cluster: theme toggle, EN/中文 segmented control, primary "Download
+  2.0" button. Below 1080px the links collapse into a menu button and paper
+  dropdown panel.
 
-### Terminal Blocks
+### Code & Install Command
 
-- Background: `#201d1d`
-- Header: `#302c2c`
-- Border: stronger warm gray.
-- Radius: 4px.
-- Use monospaced text and realistic command output.
+- Install command sits in a forest `#0E3230` code block with cream text,
+  system mono, 14px radius; wraps on mobile instead of overflowing.
+- Inline code chips: sand background, line border, 6px radius.
 
-### Product Screenshots
+## 7. Content & Copy Rules
 
-- Prefer real screenshots from `website/src/assets`.
-- Frame screenshots only enough to separate them from the background.
-- Do not blur or heavily crop when the user needs to inspect product behavior.
-- Use shadows sparingly; no heavy shadow around entire sections.
+- Lead with concrete nouns: `clips/`, `notes/manual/`, `~/.gitmemo`, MCP,
+  Device Flow, ChangeEvent.
+- Keep sentences short and outcome-oriented; avoid generic SaaS superlatives.
+- Every claim must be true today or clearly labeled as in progress/prototype.
+- English and Chinese dictionaries live in `src/i18n/index.tsx`; both must
+  carry the same keys (nav, hero, objects, tour, compare, architecture, day,
+  downloads, footer, readme).
+- Never invent download URLs. Desktop 2.0 points to GitHub Releases; CLI
+  install uses the official shell installer; 1.x links remain via docs.
 
-### Badges and Pills
+## 8. Accessibility & Motion
 
-- Use for status or metadata only.
-- Recommended styles:
-  - saved/synced: green low-alpha background
-  - source/type: neutral surface with border
-  - accent labels: blue low-alpha background
-- Avoid long paragraph text inside pill-shaped containers.
+- Minimum AA contrast for text: cream on forest, ink on cream, `--cta-ink`
+  on `--cta-bg`, `--coral-ink` on cream/paper.
+- Focus-visible: 2px coral-ink outline with 3px offset.
+- Touch targets ≥ 40px on mobile (nav buttons 36px + spacing; menu links 44px).
+- Motion: only a subtle 0.55s hero rise, hover transitions, and smooth scroll.
+  All animation/transition is disabled under `prefers-reduced-motion`.
+- Do not hide content behind scroll-triggered reveal states.
 
-## 7. Do's and Don'ts
+## 9. Responsive Behavior
 
-### Do
+- Breakpoints: 1080px (nav collapse, hero stacks, objects 2-col), 860px
+  (tour rows stack, comparison rows become cards, architecture consumers
+  stack, downloads stack), 640px (single column, 20px gutters, type scale
+  steps down).
+- No horizontal overflow at 1440, 1024, or 390 widths. Wide code/tables scroll
+  inside their own containers.
+- Order: on mobile, copy precedes its screenshot unless context requires
+  otherwise; comparison cells stack 2.0 above 1.0 labels.
 
-- Lead with scenarios: screenshots, copied text, Codex terminal output, Markdown, AI archive, AI reuse.
-- Use concrete nouns: `clips/`, `notes/manual/`, `PDF`, `MCP`, `Git`.
-- Use real product surfaces and real UI language.
-- Keep copy concise and outcome-oriented.
-- Use borders and spacing before shadows.
-- Keep the page readable in both light and dark themes.
+## 10. Agent Prompt Guide
 
-### Don't
-
-- Do not wrap every section or scenario row in a decorative card.
-- Do not use nested cards.
-- Do not add heavy shadows around large layout blocks.
-- Do not use generic gradient blobs, bokeh, or decorative orbs.
-- Do not use abstract SVG illustrations when a product screenshot or UI mock can explain the scene.
-- Do not make the page mostly blue, purple, beige, or slate.
-- Do not add in-app explanatory text that says how to use the UI unless it is part of documentation, not marketing UI.
-- Do not present unimplemented features as if they are current product behavior.
-
-## 8. Responsive Behavior
-
-- Breakpoints:
-  - Mobile: single-column, visual above copy unless copy context is essential.
-  - Tablet: single-column or balanced two-column only when both columns remain readable.
-  - Desktop: two-column layout for scenarios and architecture.
-- Text must never overlap product images.
-- Avoid fixed heights for text-heavy sections.
-- For mock windows, use stable min-height and responsive internal grids.
-- Touch targets on mobile: at least 44px high for interactive elements.
-
-## 9. Agent Prompt Guide
-
-When modifying the website, follow these rules:
-
-1. Keep the GitMemo site warm, terminal-native, and product-led.
-2. Use JetBrains Mono only.
-3. Put scenario storytelling before feature lists.
-4. Use real screenshots or restrained product-like UI mocks.
-5. Do not add an outer card around scenario rows.
-6. Do not add decorative orbs, heavy gradients, or generic SaaS hero art.
-7. Use `#007aff` sparingly for actionable emphasis.
-8. Keep cards flat: border, subtle surface shift, small radius.
-9. Keep copy concrete: what was captured, where it goes, how it is reused.
-10. Validate with `npm run build --prefix website` after structural changes.
+1. Work inside `website/**`; keep the 2.0 Forest/Cream/Coral tokens.
+2. Use the unified sans stack; never reintroduce JetBrains Mono or a serif
+   brand voice.
+3. Use real `2.0-*` screenshots in `AppFrame`; crop Notes/Settings toasts.
+4. Sections are bands; cards are for repeated items/stats/screenshots.
+5. Preserve the dedicated **2.0 vs 1.0** section and its honest release status.
+6. Keep SSR safe: no `window`/`localStorage` during render; use the external
+   store pattern in `theme.tsx` / `i18n/index.tsx`.
+7. Keep EN/ZH key parity and `/readme/` prerender working.
+8. Never fabricate download URLs; link Releases/source/docs.
+9. Validate with `npm run build` and `npm run lint` in `website/`, then check
+   1440×900 and 390×844 screenshots in both themes and languages.

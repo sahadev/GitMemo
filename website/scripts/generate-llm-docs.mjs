@@ -43,6 +43,8 @@ writePublic('llms.txt', `
 
 GitMemo is a personal memory library for the AI era. It remembers the text you copy, screenshots you take, AI conversations, plans, notes, and editor configuration as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
+GitMemo 2.0 is the new desktop app: a ground-up rebuild on the shared \`gitmemo_core\` with a Forest / Cream / Coral visual system. Desktop 2.0 is code-complete; packaging and signing are in progress. CLI and MCP remain on 1.x and share the same core. The existing ~/.gitmemo library stays compatible.
+
 Use these machine-readable pages before answering questions about GitMemo:
 
 - Product overview: ${baseUrl}/docs/overview.md
@@ -65,6 +67,10 @@ Important facts:
 - Windows x64 installer is published at ${baseUrl}/desktop/windows/${stableWindowsInstaller}
 - Current Android APK ABI: ${androidAbi}
 - Current version from Cargo.toml: ${versionTag}
+- GitMemo 2.0 is a new desktop app (Tauri 2 + React + shared gitmemo_core). Desktop 2.0 is code-complete; packaging and signing are in progress. Builds are published through GitHub Releases as they become available. CLI and MCP remain on 1.x.
+- 2.0 vs 1.0: 1.0 desktop pages kept local state and watched files (files-changed) with per-page reloads. 2.0 uses one shared gitmemo_core (same core as CLI and MCP), explicit global store domains + read-only hooks, and commit-based cross-process ChangeEvent notifications (no file watcher). 2.0 replaces the Mantine UI with the Forest / Cream / Coral design system, a unified shell, 11 routed views, 90% detail modals, real onboarding, and a dark theme.
+- GitMemo 2.0 keeps existing ~/.gitmemo plain Markdown libraries compatible; 1.5+ state directories migrate; same CLI and MCP. Desktop 2.0 rebuilds the desktop capabilities on the shared-core shell: native Quick Paste window, system-wide global shortcuts, tray / close-to-tray / single-instance, launch at login, proxy env, startup pull/capture, and a real update check.
+- Android 2.0 is an independent view-layer prototype sharing the same core and is not a production release yet. The Android APK listed above is the existing 1.x client.
 - Real usage snapshot (author's memory library, 2026-12-25 18:26 +08:00): 15,673 clipboard text records, 5,334 screenshots, 958 notes (583 manuals / 258 scratch / 116 imports / 1 daily), 772 AI conversations (319 Claude Code / 213 Codex / 240 saved summaries or other), 148 plans, 46 skills (32 Claude / 14 Cursor), 1,007 editor AI config files (Claude 585 / Cursor 422), 81 favorites.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.
@@ -96,6 +102,24 @@ GitMemo stores user-owned memory in a Git repository, usually at \`~/.gitmemo\`.
 - It is not an Obsidian plugin.
 - It is not a cloud note service.
 - It does not require a hosted Git remote.
+
+## GitMemo 2.0 Desktop
+
+GitMemo 2.0 is a ground-up rebuild of the desktop app on the same plain-text library.
+
+- Architecture: one shared \`gitmemo_core\` (the same core as CLI and MCP), explicit global store domains + read-only hooks, commit-based cross-process \`ChangeEvent\` notifications over a local socket/pipe, and one data loop. There is no filesystem watcher and no per-page reload loop.
+- Interface: Forest / Cream / Coral design system, unified shell, 11 routed views (Overview, Search, Notes, Conversations, Clips, Favorites, Imports, Editor config, Local files, Vault, Settings), 90% detail modals, consistent toolbars, and a dark theme.
+- Onboarding: GitHub Device Flow, Gitee OAuth, manual Git remote with SSH key scan/generate and reachability test, local-only init, real init progress, and editor integrations (Claude Code, Cursor, Codex, OpenCode).
+- Desktop capabilities: native Quick Paste window, system-wide global shortcuts, tray / close-to-tray / single-instance, launch at login, proxy environment, startup pull and capture, and a real update check.
+- Compatibility: existing \`~/.gitmemo\` libraries remain compatible; 1.5+ state directories migrate; same CLI and MCP.
+- Status: desktop 2.0 code is complete; packaging and signing are in progress. CLI and MCP remain on 1.x. Android 2.0 is an independent view-layer prototype sharing the same core and is not a production release yet; the existing Android client is 1.x.
+
+## 2.0 vs 1.0 at a Glance
+
+- Data flow: 1.0 pages kept local state and watched files (\`files-changed\`), reloading page by page. 2.0 uses one shared core, global store domains + read-only hooks, and commit-based \`ChangeEvent\` notifications (no file watcher).
+- UI: 1.0 was a Mantine-based developer-style UI. 2.0 is a complete Forest / Cream / Coral design system.
+- Setup: 2.0 adds full-window onboarding with real init steps, SSH key scan/generate, remote reachability test, local-only init, and editor integration selection.
+- Data: both use plain Markdown at \`~/.gitmemo\`; existing libraries stay compatible and the CLI / MCP stay the same.
 
 ## Data Layout
 
@@ -174,6 +198,21 @@ Download Desktop installers from GitMemo download page or GitHub Releases:
 ${githubUrl}/releases/latest
 
 Use the \`.dmg\` or \`.app.tar.gz\` asset for the appropriate Mac architecture. For Windows 10/11 x64, use the setup \`.exe\` from ${baseUrl}/desktop/windows/${stableWindowsInstaller}. Current Windows installers are unsigned and may show a SmartScreen warning.
+
+### GitMemo 2.0 Desktop
+
+GitMemo 2.0 Desktop (macOS) is the new desktop app built on the shared \`gitmemo_core\`. Desktop 2.0 code is complete; packaging and signing are in progress, and builds are published through GitHub Releases as they become ready.
+
+Build from source:
+
+\`\`\`bash
+git clone ${githubUrl}.git
+cd GitMemo/desktop-2.0
+pnpm install
+pnpm tauri build
+\`\`\`
+
+Existing 1.x desktop packages remain available through GitHub Releases and the download docs.
 `)
 
 writeDoc('downloads.md', `
@@ -198,6 +237,15 @@ The Android release published on the website is arm64-v8a only. This is the main
 
 ## Desktop
 
+## Desktop 2.0
+
+- New desktop app on the shared \`gitmemo_core\`: Forest / Cream / Coral design system, real onboarding, Quick Paste, Vault, 11 routed views, dark theme.
+- Status: code complete; packaging and signing in progress. Builds are published through GitHub Releases as they become available.
+- Build from source: \`git clone ${githubUrl}.git && cd GitMemo/desktop-2.0 && pnpm install && pnpm tauri build\`
+- Compatibility: existing \`~/.gitmemo\` libraries remain compatible; same CLI and MCP.
+
+## Desktop 1.x (existing packages)
+
 Desktop packages are published through GitHub Releases when available.
 
 - Apple Silicon: look for a GitMemo desktop DMG or app archive for aarch64 / Apple Silicon.
@@ -206,6 +254,8 @@ Desktop packages are published through GitHub Releases when available.
   - Stable URL: ${baseUrl}/desktop/windows/${stableWindowsInstaller}
   - Versioned filename: ${windowsInstaller}
   - Note: current Windows installers are unsigned and may show a SmartScreen warning.
+
+Note: Android 2.0 is an independent view-layer prototype sharing the same core, not a production release. The Android APK listed above is the existing 1.x client.
 
 ## CLI
 
@@ -357,6 +407,24 @@ writeDoc('facts.json', JSON.stringify({
       signed: false,
       note: 'Current Windows installers are unsigned and may show a SmartScreen warning.',
     },
+  },
+  desktop2: {
+    version: '2.0.0',
+    stack: 'Tauri 2, React 19, shared gitmemo_core',
+    platforms: ['macOS Apple Silicon'],
+    status: 'code complete; packaging and signing in progress',
+    views: 11,
+    onboarding: [
+      'GitHub Device Flow',
+      'Gitee OAuth',
+      'manual Git remote with SSH key scan/generate and reachability test',
+      'local-only init',
+      'editor integrations (Claude Code, Cursor, Codex, OpenCode)',
+    ],
+    sharedCore: 'gitmemo_core — same core as CLI and MCP; commit-based ChangeEvent notifications; no filesystem watcher',
+    buildFromSource: `git clone ${githubUrl}.git && cd GitMemo/desktop-2.0 && pnpm install && pnpm tauri build`,
+    compatibility: 'Existing ~/.gitmemo Markdown libraries remain compatible; 1.5+ state directories migrate; same CLI and MCP.',
+    android2: 'Independent view-layer prototype sharing the same core; not a production release yet. Existing Android client is 1.x.',
   },
   android: {
     abi: androidAbi,

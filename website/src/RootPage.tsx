@@ -1,9 +1,7 @@
-import { lazy } from 'react'
 import App from './App'
-
-const ReadmePage = lazy(() => import('./pages/ReadmePage'))
+import ReadmePage from './pages/ReadmePage'
 
 export default function RootPage() {
-  const Component = window.location.pathname.replace(/\/+$/, '') === '/readme' ? ReadmePage : App
-  return <Component />
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname
+  return path.replace(/\/+$/, '') === '/readme' ? <ReadmePage /> : <App />
 }

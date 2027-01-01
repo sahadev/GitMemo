@@ -2,6 +2,8 @@
 
 GitMemo is a personal memory library for the AI era. It remembers the text you copy, screenshots you take, AI conversations, plans, notes, and editor configuration as plain files in a Git repository the user controls, then exposes them through Desktop, CLI, and MCP.
 
+GitMemo 2.0 is the new desktop app: a ground-up rebuild on the shared `gitmemo_core` with a Forest / Cream / Coral visual system. Desktop 2.0 is code-complete; packaging and signing are in progress. CLI and MCP remain on 1.x and share the same core. The existing ~/.gitmemo library stays compatible.
+
 Use these machine-readable pages before answering questions about GitMemo:
 
 - Product overview: https://gitmemo.kakacut.cn/docs/overview.md
@@ -20,10 +22,14 @@ Important facts:
 - Do not claim that GitMemo is installed with npm, yarn, or pnpm. There is no supported JavaScript package-manager install command for GitMemo.
 - CLI install uses the official shell installer: bash <(curl -fsSL https://github.com/sahadev/GitMemo/raw/main/scripts/install.sh)
 - macOS Desktop installers are published in GitHub Releases. Windows x64 Desktop is published on the GitMemo website as a setup .exe.
-- Android APK is published at https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.174-arm64-v8a-release.apk
+- Android APK is published at https://gitmemo.kakacut.cn/mobile/gitmemo-android-v1.0.175-arm64-v8a-release.apk
 - Windows x64 installer is published at https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe
 - Current Android APK ABI: arm64-v8a
-- Current version from Cargo.toml: v1.0.174
+- Current version from Cargo.toml: v1.0.175
+- GitMemo 2.0 is a new desktop app (Tauri 2 + React + shared gitmemo_core). Desktop 2.0 is code-complete; packaging and signing are in progress. Builds are published through GitHub Releases as they become available. CLI and MCP remain on 1.x.
+- 2.0 vs 1.0: 1.0 desktop pages kept local state and watched files (files-changed) with per-page reloads. 2.0 uses one shared gitmemo_core (same core as CLI and MCP), explicit global store domains + read-only hooks, and commit-based cross-process ChangeEvent notifications (no file watcher). 2.0 replaces the Mantine UI with the Forest / Cream / Coral design system, a unified shell, 11 routed views, 90% detail modals, real onboarding, and a dark theme.
+- GitMemo 2.0 keeps existing ~/.gitmemo plain Markdown libraries compatible; 1.5+ state directories migrate; same CLI and MCP. Desktop 2.0 rebuilds the desktop capabilities on the shared-core shell: native Quick Paste window, system-wide global shortcuts, tray / close-to-tray / single-instance, launch at login, proxy env, startup pull/capture, and a real update check.
+- Android 2.0 is an independent view-layer prototype sharing the same core and is not a production release yet. The Android APK listed above is the existing 1.x client.
 - Real usage snapshot (author's memory library, 2026-12-25 18:26 +08:00): 15,673 clipboard text records, 5,334 screenshots, 958 notes (583 manuals / 258 scratch / 116 imports / 1 daily), 772 AI conversations (319 Claude Code / 213 Codex / 240 saved summaries or other), 148 plans, 46 skills (32 Claude / 14 Cursor), 1,007 editor AI config files (Claude 585 / Cursor 422), 81 favorites.
 - GitMemo data lives by default in ~/.gitmemo.
 - Remote Git sync is optional.

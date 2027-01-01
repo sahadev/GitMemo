@@ -59,3 +59,18 @@ Download Desktop installers from GitMemo download page or GitHub Releases:
 https://github.com/sahadev/GitMemo/releases/latest
 
 Use the `.dmg` or `.app.tar.gz` asset for the appropriate Mac architecture. For Windows 10/11 x64, use the setup `.exe` from https://gitmemo.kakacut.cn/desktop/windows/gitmemo-windows-x64-setup.exe. Current Windows installers are unsigned and may show a SmartScreen warning.
+
+### GitMemo 2.0 Desktop
+
+GitMemo 2.0 Desktop (macOS) is the new desktop app built on the shared `gitmemo_core`. Desktop 2.0 code is complete; packaging and signing are in progress, and builds are published through GitHub Releases as they become ready.
+
+Build from source:
+
+```bash
+git clone https://github.com/sahadev/GitMemo.git
+cd GitMemo/desktop-2.0
+pnpm install
+pnpm tauri build
+```
+
+Existing 1.x desktop packages remain available through GitHub Releases and the download docs.

@@ -9,7 +9,7 @@ interface ReadmeMarkdownProps {
 
 export default function ReadmeMarkdown({ content, resolveImage, resolveLink }: ReadmeMarkdownProps) {
   return (
-    <article className="readme-markdown rounded-lg border border-border bg-surface/70 p-5 text-text-secondary shadow-[0_16px_40px_rgba(0,0,0,0.08)] sm:p-8">
+    <article className="readme-markdown readme-card">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

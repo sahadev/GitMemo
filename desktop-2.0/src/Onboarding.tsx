@@ -9,6 +9,7 @@ import {
   XIcon,
 } from "./components/ui/icons";
 import { useOnboarding, useRuntime, useTimedCopy, useToast } from "./hooks";
+import logo from "./assets/logo.svg";
 
 type Step = "step1" | "github" | "gitee" | "manual" | "editor" | "init" | "success";
 type SetupMode = "local" | "manual" | "oauth";
@@ -561,7 +562,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
 
       <div className="ob-left">
         <div className="ob-brand">
-          <div className="logo-mark" aria-hidden="true">G</div>
+          <div className="logo-mark" aria-hidden="true"><img src={logo} alt="" /></div>
           <div className="ob-brand-copy">
             <div className="wordmark">GitMemo<span>.</span></div>
             <small>Personal memory library</small>
