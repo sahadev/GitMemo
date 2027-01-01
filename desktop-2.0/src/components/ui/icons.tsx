@@ -25,6 +25,8 @@ function TrinketIcon({ paintKey, className, ...props }: IconProps & { paintKey: 
   return (
     <svg
       viewBox="0 0 96 96"
+      width={20}
+      height={20}
       fill="none"
       aria-hidden="true"
       focusable="false"

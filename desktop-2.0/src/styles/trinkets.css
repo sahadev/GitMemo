@@ -4,6 +4,10 @@
 
 .trinket-art {
   overflow: visible;
+  /* Absolute fallback so an icon never collapses to 0 (Chromium) or blows up
+     to the replaced-element default size (WebKit) when no context rule matches. */
+  width: 20px !important;
+  height: 20px !important;
   /* Legacy `.ico` rules paint fill/stroke/stroke-width on the svg root via
      inheritance; reset so only the painting's own attributes apply. */
   fill: none !important;
@@ -65,13 +69,22 @@
 .note-row-star .ico { width: 18px !important; height: 18px !important; }
 
 /* Shared UI primitives */
+.ui-icon-btn svg,
 .ui-icon-btn .ico { width: 22px !important; height: 22px !important; }
+.ui-icon-btn--sm svg,
 .ui-icon-btn--sm .ico { width: 19px !important; height: 19px !important; }
+.ui-btn__icon svg,
 .ui-btn__icon .ico,
 .ui-btn .ico { width: 19px !important; height: 19px !important; }
+.ui-btn--sm .ui-btn__icon svg,
 .ui-btn--sm .ico { width: 17px !important; height: 17px !important; }
+.ui-input-affix svg,
 .ui-input-affix .ico { width: 18px !important; height: 18px !important; }
+.ui-select-chevron { width: 18px !important; height: 18px !important; }
+.ui-input-wrap--sm .ui-select-chevron { width: 16px !important; height: 16px !important; }
+.ui-empty__icon svg,
 .ui-empty__icon .ico { width: 34px !important; height: 34px !important; }
+.ui-empty--compact .ui-empty__icon svg,
 .ui-empty--compact .ui-empty__icon .ico { width: 28px !important; height: 28px !important; }
 .empty-state .es-icon svg { width: 34px !important; height: 34px !important; }
 .empty-state.compact .es-icon svg { width: 28px !important; height: 28px !important; }
@@ -81,6 +94,7 @@
 .stat-icon svg { width: 30px !important; height: 30px !important; }
 .qn-prefix { width: 32px; height: 32px; background: transparent; }
 .qn-prefix svg { width: 26px !important; height: 26px !important; }
+.qn-path svg,
 .qn-path .ico { width: 16px !important; height: 16px !important; }
 
 /* Panes and page details */
@@ -93,16 +107,31 @@
 .editor-toolbar .dt-btn svg { width: 19px !important; height: 19px !important; }
 .vault-lock { background: transparent; }
 .vault-lock svg { width: 48px !important; height: 48px !important; }
+.file-badge svg,
 .file-badge .ico { width: 22px !important; height: 22px !important; }
+.config-binary-head svg,
 .config-binary-head .ico { width: 24px !important; height: 24px !important; }
+.fav-modal-state-icon svg,
 .fav-modal-state-icon .ico,
+.localfiles-modal-icon svg,
 .localfiles-modal-icon .ico { width: 32px !important; height: 32px !important; }
+.import-companion svg,
 .import-companion .ico { width: 18px !important; height: 18px !important; }
+.import-chevron svg,
 .import-chevron .ico { width: 20px !important; height: 20px !important; }
+.clips-search-clear svg,
+.conv-input-clear svg,
+.fav-search-clear svg,
+.imports-search-clear svg,
+.config-search-clear svg,
+.sp-clear-btn svg { width: 17px !important; height: 17px !important; }
+.search-page-result .sp-flag-star { width: 18px !important; height: 18px !important; }
+.search-page-result .sp-chevron { width: 20px !important; height: 20px !important; }
 
 /* Overlays */
 .search-input-row > .ui-icon-btn .ico { width: 20px !important; height: 20px !important; }
 .search-result > svg { width: 20px !important; height: 20px !important; }
+.drop-option svg,
 .drop-option .ico { width: 20px !important; height: 20px !important; }
 
 /* Onboarding */
@@ -110,8 +139,10 @@
 .onboarding .ico-lg { width: 24px !important; height: 24px !important; }
 .onboarding .provider-icon { background: transparent; color: inherit; }
 .onboarding .provider.primary .provider-icon { background: transparent; }
+.onboarding .provider-icon svg,
 .onboarding .provider-icon .ico { width: 30px !important; height: 30px !important; }
 .onboarding .provider-icon .ico-lg { width: 34px !important; height: 34px !important; }
+.onboarding .repo-card .provider-icon svg,
 .onboarding .repo-card .provider-icon .ico { width: 26px !important; height: 26px !important; }
 .onboarding .step-check { width: 22px !important; height: 22px !important; transform: none !important; }
 .onboarding .ob-init-step .step-num { background: transparent; }
