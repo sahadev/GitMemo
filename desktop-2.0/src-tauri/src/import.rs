@@ -4,6 +4,7 @@
 //! metadata record. Markdown files are imported into `notes/imports/` with the
 //! legacy frontmatter/title dedupe behavior.
 
+use crate::git_queue;
 use crate::overview::resolve_sync_dir;
 use crate::settings::load_settings_at;
 use crate::state::{resolve_state_dir, run_blocking};
@@ -773,22 +774,26 @@ pub async fn check_import_files(paths: Vec<String>) -> Result<ImportCheckResult,
 
 #[tauri::command]
 pub async fn import_files(paths: Vec<String>) -> Result<ImportResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         let state_dir = resolve_state_dir(&sync_dir);
         import_files_at(&sync_dir, &state_dir, &paths)
     })
-    .await
+    .await?;
+    git_queue::enqueue("imports: files");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn import_markdown_documents(paths: Vec<String>) -> Result<ImportResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         let state_dir = resolve_state_dir(&sync_dir);
         import_markdown_documents_at(&sync_dir, &state_dir, &paths)
     })
-    .await
+    .await?;
+    git_queue::enqueue("imports: markdown");
+    Ok(result)
 }
 
 #[cfg(test)]

@@ -57,6 +57,7 @@ import {
   type ContentSort,
   type NotesFilter,
   type NotesKindFilter,
+  usePageActive,
 } from "../hooks";
 import "./notes.css";
 
@@ -419,6 +420,7 @@ function NoteSurface({
   onExpand,
   onClose,
 }: NoteSurfaceProps) {
+  const pageActive = usePageActive();
   const { showToast } = useToast();
   const kindInfo = kindMeta(detail.kind);
   const updatedLabel = formatUpdated(detail.modifiedTs, detail.date);
@@ -939,7 +941,7 @@ function NoteSurface({
   }, [editing, split]);
 
   useEffect(() => {
-    if (!shortcutsEnabled) return;
+    if (!shortcutsEnabled || !pageActive) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return;
       const modifier = event.metaKey || event.ctrlKey;
@@ -1001,7 +1003,7 @@ function NoteSurface({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [shortcutsEnabled, canEdit, canDelete]);
+  }, [shortcutsEnabled, pageActive, canEdit, canDelete]);
 
   const subtitle = editing
     ? `Editing · ${kindInfo.label}`

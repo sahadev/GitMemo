@@ -29,6 +29,7 @@ url = "2"
 arboard = "3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 sha2 = "0.10"
+base64 = "0.22"
 ureq = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]

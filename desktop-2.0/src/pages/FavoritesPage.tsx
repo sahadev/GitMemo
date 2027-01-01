@@ -1152,7 +1152,7 @@ export default function FavoritesPage() {
                 <code className="fav-modal-path">{detail.path}</code>
               </div>
             ) : (
-              <Markdown className="modal-transcript" content={detail.content} />
+              <Markdown className="modal-transcript" content={detail.content} filePath={detail.path} />
             )}
           </>
         ) : (

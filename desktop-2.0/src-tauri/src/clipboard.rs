@@ -5,6 +5,7 @@
 //! the arboard watcher thread, PNG encoding, settings persistence and Tauri
 //! change events.
 
+use crate::git_queue;
 use crate::overview::resolve_sync_dir;
 use crate::settings::{load_settings_at, set_clipboard_autostart_at, SensitiveClipboardAction};
 use crate::state::{
@@ -19,12 +20,14 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter};
 
-const POLL_INTERVAL_MS: u64 = 500;
+const POLL_INTERVAL_MS: u64 = 300;
 const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 25_000_000;
 const CLEANUP_STATE_FILE: &str = "cleanup-state.json";
 
+static SUPPRESS_CAPTURE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
 static WATCHING: AtomicBool = AtomicBool::new(false);
 static WATCH_RUN_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -119,6 +122,7 @@ pub async fn read_clipboard_now(app: AppHandle) -> Result<ClipSaveOutcome, Strin
         if outcome.saved {
             if let Some(path) = &outcome.path {
                 emit_library_change(&app, vec![path.clone()]);
+                git_queue::enqueue("clip: clipboard text");
             }
         }
         Ok(outcome)
@@ -138,6 +142,7 @@ pub async fn save_clipboard_text(
         if outcome.saved {
             if let Some(path) = &outcome.path {
                 emit_library_change(&app, vec![path.clone()]);
+                git_queue::enqueue("clip: clipboard text");
             }
         }
         Ok(outcome)
@@ -193,6 +198,7 @@ pub async fn cleanup_clips(app: AppHandle) -> Result<ClipCleanupResult, String> 
         let (result, removed_paths) = cleanup_clips_at(&sync_dir, &state_dir, &now)?;
         if !removed_paths.is_empty() {
             emit_library_change(&app, removed_paths);
+            git_queue::enqueue("clip: cleanup");
         }
         Ok(result)
     })
@@ -265,6 +271,88 @@ pub(crate) fn auto_start_if_enabled(app: &AppHandle) {
     }
 }
 
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn write_with_arboard(text: &str) -> Result<(), String> {
+    let mut clipboard = arboard::Clipboard::new()
+        .map_err(|e| format!("Clipboard unavailable: {e}"))?;
+    clipboard
+        .set_text(text.to_string())
+        .map_err(|e| format!("Clipboard write failed: {e}"))
+}
+
+/// Write text to the system clipboard while suppressing clipboard capture for a
+/// short window so copying a clip/secret never re-enters history.
+#[tauri::command]
+pub async fn clear_clipboard_if_unchanged(secret: String) -> Result<bool, String> {
+    run_blocking(move || {
+        let current = read_system_clipboard_text()?;
+        if current != secret {
+            return Ok(false);
+        }
+        SUPPRESS_CAPTURE_UNTIL_MS.store(now_ms().saturating_add(1500), Ordering::SeqCst);
+        #[cfg(target_os = "macos")]
+        {
+            use std::sync::{Arc, Mutex};
+            let slot: Arc<Mutex<Result<(), String>>> = Arc::new(Mutex::new(Ok(())));
+            let slot_main = Arc::clone(&slot);
+            dispatch2::run_on_main(move |_mtm| {
+                let outcome = write_with_arboard("");
+                if let Ok(mut guard) = slot_main.lock() {
+                    *guard = outcome;
+                }
+            });
+            let result = slot
+                .lock()
+                .map_err(|_| "Clipboard lock poisoned".to_string())?
+                .clone();
+            result?;
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            write_with_arboard("")?;
+        }
+        Ok(true)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn write_clipboard_text(text: String, suppress_ms: Option<u64>) -> Result<(), String> {
+    run_blocking(move || {
+        let window = suppress_ms.unwrap_or(1500);
+        SUPPRESS_CAPTURE_UNTIL_MS.store(now_ms().saturating_add(window), Ordering::SeqCst);
+        #[cfg(target_os = "macos")]
+        {
+            use std::sync::{Arc, Mutex};
+            let slot: Arc<Mutex<Result<(), String>>> = Arc::new(Mutex::new(Ok(())));
+            let slot_main = Arc::clone(&slot);
+            let text_for_main = text.clone();
+            dispatch2::run_on_main(move |_mtm| {
+                let outcome = write_with_arboard(&text_for_main);
+                if let Ok(mut guard) = slot_main.lock() {
+                    *guard = outcome;
+                }
+            });
+            let result = slot
+                .lock()
+                .map_err(|_| "Clipboard lock poisoned".to_string())?
+                .clone();
+            result
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            write_with_arboard(&text)
+        }
+    })
+    .await
+}
+
 fn read_with_arboard() -> Result<String, String> {
     let mut clipboard = arboard::Clipboard::new()
         .map_err(|e| format!("Clipboard unavailable: {e}"))?;
@@ -332,6 +420,19 @@ fn collect_pending_clips(
     last_text_hash: &mut String,
     last_image_hash: &mut String,
 ) -> Vec<PendingClip> {
+    if now_ms() < SUPPRESS_CAPTURE_UNTIL_MS.load(Ordering::SeqCst) {
+        if let Ok(text) = clipboard.get_text() {
+            if !text.is_empty() {
+                *last_text_hash = content_hash(&text);
+            }
+        }
+        if let Ok(img) = clipboard.get_image() {
+            if img.width > 0 && img.height > 0 {
+                *last_image_hash = image_hash(&img);
+            }
+        }
+        return Vec::new();
+    }
     let mut pending = Vec::new();
     let img_result = clipboard.get_image();
     let has_raster_image = matches!(&img_result, Ok(img) if img.width > 0 && img.height > 0);
@@ -451,14 +552,9 @@ fn save_clip_image_at(
     content::index_file_if_db_exists(sync_dir, &md_rel).map_err(|e| e.to_string())?;
 
     if commit_images && sync_dir.join(".git").exists() {
-        let refs = [png_rel.as_str(), md_rel.as_str()];
-        git::commit_only_with_options_allowing(
-            sync_dir,
-            "clip: screenshot",
-            git::CommitOptions { notify: false },
-            &refs,
-        )
-        .map_err(|e| e.to_string())?;
+        // Commit + push in a background thread so the clipboard poll loop never
+        // blocks on git; register pending first so a failure stays retryable.
+        git_queue::schedule_screenshot_sync(sync_dir.to_path_buf(), png_rel.clone(), md_rel.clone())?;
     } else {
         pending_images::add(sync_dir, &[png_rel.as_str(), md_rel.as_str()])
             .map_err(|e| format!("Failed to mark screenshot as pending: {e}"))?;
@@ -477,6 +573,7 @@ fn flush_pending_clips(pending: Vec<PendingClip>, app: &AppHandle) {
                     Ok(outcome) if outcome.saved => {
                         if let Some(path) = outcome.path {
                             emit_library_change(app, vec![path]);
+                            git_queue::enqueue("clip: clipboard text");
                         }
                     }
                     Ok(_) => {}

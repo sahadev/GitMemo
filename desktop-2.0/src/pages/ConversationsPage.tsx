@@ -1217,7 +1217,7 @@ export default function ConversationsPage() {
       </div>
       <div className="detail-rule" />
       {stripFrontmatter(detail.content).trim() ? (
-        <Markdown className="modal-transcript" content={stripFrontmatter(detail.content)} />
+        <Markdown className="modal-transcript" content={stripFrontmatter(detail.content)} filePath={detail.path} />
       ) : (
         <div className="conv-empty-body">No transcript content is stored in this conversation file yet.</div>
       )}

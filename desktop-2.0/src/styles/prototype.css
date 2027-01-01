@@ -1185,3 +1185,16 @@
   .page-top-restore-title{font-family:var(--serif);font-weight:650;font-size:16px;letter-spacing:-.02em;line-height:1}
   .page-top-restore-cue{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:11.5px;font-weight:650;color:var(--muted);white-space:nowrap}
   .page-top-restore-cue .ico{width:14px;height:14px}
+
+
+  /* ---------- render error isolation ---------- */
+  .ui-error-boundary--compact{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:320px;padding:40px 24px;text-align:center;color:var(--muted)}
+  .ui-error-boundary--compact h3{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--ink)}
+  .ui-error-boundary--compact p{max-width:520px;font-size:12px;line-height:1.6;word-break:break-word}
+  .ui-error-boundary--full{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--cream);padding:24px}
+  .ui-error-boundary__card{width:min(560px,100%);padding:28px;border-radius:20px;border:1px solid var(--line);background:var(--paper);box-shadow:0 24px 60px rgba(18,60,58,.12);display:flex;flex-direction:column;gap:10px}
+  .ui-error-boundary__eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:var(--coral-deep)}
+  .ui-error-boundary__card h2{font-family:var(--serif);font-size:28px;font-weight:650;letter-spacing:-.03em;color:var(--ink)}
+  .ui-error-boundary__card p{font-size:12.5px;line-height:1.65;color:var(--muted)}
+  .ui-error-boundary__card pre{max-height:180px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--cream);border:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--coral-deep);white-space:pre-wrap;word-break:break-word}
+  .ui-error-boundary__card .ui-btn{align-self:flex-start;margin-top:4px}

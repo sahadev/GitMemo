@@ -910,7 +910,7 @@ export default function ImportsPage() {
             <code className="imports-modal-path">{detail.path}</code>
           </div>
         ) : (
-          <Markdown className="modal-transcript" content={detail.content} />
+          <Markdown className="modal-transcript" content={detail.content} filePath={detail.path} />
         )}
       </>
     );

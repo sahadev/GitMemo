@@ -35,3 +35,15 @@ export async function cleanupClips(): Promise<ClipCleanupResult> {
 export async function getCleanupState(): Promise<ClipCleanupResult | null> {
   return invokeCommand<ClipCleanupResult | null>("get_cleanup_state");
 }
+
+
+/** Write text to the system clipboard while suppressing capture for a short window. */
+export async function writeClipboardText(text: string, suppressMs = 1500): Promise<void> {
+  return invokeCommand<void>("write_clipboard_text", { text, suppressMs });
+}
+
+
+/** Clear the clipboard only if it still contains the given secret. */
+export async function clearClipboardIfUnchanged(secret: string): Promise<boolean> {
+  return invokeCommand<boolean>("clear_clipboard_if_unchanged", { secret });
+}

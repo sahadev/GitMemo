@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDataStore } from "../stores";
 import { useToast } from "./useToast";
 
 async function writeClipboardText(text: string): Promise<void> {
@@ -38,6 +39,7 @@ export function useTimedCopy<T extends string | boolean = boolean>({
   errorPrefix = "Copy failed",
 }: UseTimedCopyOptions = {}) {
   const { showToast } = useToast();
+  const writeViaStore = useDataStore((state) => state.writeClipboardText);
   const [copied, setCopied] = useState<T | null>(null);
   const timersRef = useRef(new Map<T, number>());
 
@@ -66,7 +68,11 @@ export function useTimedCopy<T extends string | boolean = boolean>({
   const copyText = useCallback(
     async (text: string, marker: T = true as T): Promise<boolean> => {
       try {
-        await writeClipboardText(text);
+        try {
+          await writeViaStore(text, 1500);
+        } catch {
+          await writeClipboardText(text);
+        }
         markCopied(marker);
         if (successMessage) showToast(successMessage, { tone: "success" });
         return true;
@@ -75,7 +81,7 @@ export function useTimedCopy<T extends string | boolean = boolean>({
         return false;
       }
     },
-    [errorPrefix, markCopied, showToast, successMessage],
+    [errorPrefix, markCopied, showToast, successMessage, writeViaStore],
   );
 
   const clearCopied = useCallback(() => setCopied(null), []);

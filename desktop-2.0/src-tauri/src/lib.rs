@@ -6,7 +6,9 @@ mod clipboard;
 mod content;
 mod editor;
 mod external_files;
+mod git_queue;
 mod git_sync;
+mod thumbnails;
 mod import;
 mod integrations;
 mod oauth;
@@ -63,6 +65,7 @@ pub fn run() {
                     app.manage(ChangeSubscriptionState(Mutex::new(None)));
                 }
             }
+            git_queue::init(app.handle().clone());
             settings::apply_proxy_env();
             clipboard::auto_start_if_enabled(app.handle());
             if let Err(error) = quick_paste::create_window(app.handle()) {
@@ -125,6 +128,7 @@ pub fn run() {
             content::capture_conversations_now,
             content::list_clip_images,
             content::read_clip_image,
+            thumbnails::read_image_thumbnail,
             content::delete_clip_image,
             content::undo_delete_image,
             content::pending_clip_image_count,
@@ -179,6 +183,8 @@ pub fn run() {
             clipboard::get_clipboard_status,
             clipboard::start_clipboard_watch,
             clipboard::stop_clipboard_watch,
+            clipboard::write_clipboard_text,
+            clipboard::clear_clipboard_if_unchanged,
             clipboard::read_clipboard_now,
             clipboard::save_clipboard_text,
             clipboard::cleanup_clips,

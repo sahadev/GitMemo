@@ -1,7 +1,13 @@
 export { invokeCommand, isTauriRuntime } from "./invoke";
 export { fetchOverview, MOCK_OVERVIEW_DATA } from "./overview";
 export { commitLibraryChanges } from "./git";
-export { listenClipboardStatusChanged, listenLibraryChanges, listenTraySyncFinished } from "./events";
+export {
+  listenClipboardStatusChanged,
+  listenGitSyncFinished,
+  listenGitSyncStarted,
+  listenLibraryChanges,
+  listenTraySyncFinished,
+} from "./events";
 export {
   listContent,
   readContent,
@@ -13,6 +19,7 @@ export {
   saveClipsAsNote,
   captureConversationsNow,
   readClipImage,
+  readImageThumbnail,
   listClipImages,
   deleteClipImage,
   undoDeleteImage,
@@ -69,6 +76,8 @@ export {
   getClipboardStatus,
   startClipboardWatch,
   stopClipboardWatch,
+  writeClipboardText,
+  clearClipboardIfUnchanged,
   readClipboardNow,
   saveClipboardText,
   cleanupClips,

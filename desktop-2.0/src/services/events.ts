@@ -1,5 +1,5 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { LibraryChangeEvent, SyncNowResult } from "../types/data";
+import type { GitSyncEvent, LibraryChangeEvent, SyncNowResult } from "../types/data";
 import { isTauriRuntime } from "./invoke";
 
 /**
@@ -35,4 +35,19 @@ export async function listenTraySyncFinished(
   return listen<SyncNowResult>("tray-sync-finished", ({ payload }) => {
     handler(payload);
   });
+}
+
+
+/** Background git queue started a commit/push cycle. */
+export async function listenGitSyncStarted(handler: () => void): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen("git-sync-start", () => handler());
+}
+
+/** Background git queue finished a commit/push cycle. */
+export async function listenGitSyncFinished(
+  handler: (event: GitSyncEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<GitSyncEvent>("git-sync-end", ({ payload }) => handler(payload));
 }

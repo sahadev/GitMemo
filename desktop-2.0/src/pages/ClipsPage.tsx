@@ -184,32 +184,6 @@ function frontmatterNumber(frontmatter: string, key: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to the legacy path below.
-  }
-  try {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "true");
-    area.style.position = "fixed";
-    area.style.top = "-1000px";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(area);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 function clampZoom(value: number): number {
   const rounded = Math.round(value * 100) / 100;
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, rounded));
@@ -325,6 +299,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   } = useContentDetail();
   const { refresh: refreshClips, deleteContent, undoDelete } = useClips();
   const { syncClipImage } = useClipImages();
+  const { writeClipboardText } = useClipboard();
   const { meta: overviewMeta } = useOverview();
   const { os } = usePlatformFlags();
   const { showToast } = useToast();
@@ -461,8 +436,12 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     if (!clip) return;
     const body = normalizeClipBody(splitClipFrontmatter(clip.content).body).trim();
     const text = body || clip.imagePath || clip.path;
-    const ok = await writeClipboard(text);
-    showToast(ok ? "Clip content copied" : "Could not copy clip content", ok ? undefined : { tone: "error" });
+    try {
+      await writeClipboardText(text);
+      showToast("Clip content copied");
+    } catch {
+      showToast("Could not copy clip content", { tone: "error" });
+    }
   }
 
   async function handleCopyFullPath() {
@@ -472,12 +451,12 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     const fullPath = syncDir
       ? `${syncDir.replace(/[\\/]+$/, "")}${separator}${clip.path.replace(/^[\\/]+/, "")}`
       : clip.path;
-    const ok = await writeClipboard(fullPath);
-    if (!ok) {
+    try {
+      await writeClipboardText(fullPath);
+      showToast(syncDir ? `Full path copied · ${fullPath}` : `Path copied · ${fullPath}`);
+    } catch {
       showToast("Could not copy path", { tone: "error" });
-      return;
     }
-    showToast(syncDir ? `Full path copied · ${fullPath}` : `Path copied · ${fullPath}`);
   }
 
   async function handleReveal() {
@@ -882,6 +861,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                     <Markdown
                       className="modal-transcript clips-detail-plain clips-detail-caption"
                       content={displayBody}
+                      filePath={clip.path}
                     />
                   ) : null}
                 </>
@@ -889,6 +869,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                 <Markdown
                   className="modal-transcript clips-detail-plain"
                   content={displayBody || clip.title || "Empty clip"}
+                  filePath={clip.path}
                 />
               )}
             </>
@@ -1367,13 +1348,7 @@ export default function ClipsPage() {
     undoDelete,
     setFavorite,
   } = useClips();
-  const {
-    pendingCount,
-    status: clipImagesStatus,
-    loadClipImages,
-    refresh: refreshClipImages,
-    syncClipImage,
-  } = useClipImages();
+  const { syncClipImage } = useClipImages();
   const {
     detail: contentDetail,
     path: contentDetailPath,
@@ -1395,6 +1370,7 @@ export default function ClipsPage() {
     toggleClipboardWatch,
     readClipboardNow,
     cleanupClips,
+    writeClipboardText: writeSystemClipboard,
   } = useClipboard();
   const { settings, loadSettings } = useSettings();
   const { setPage } = usePage();
@@ -1424,17 +1400,16 @@ export default function ClipsPage() {
   } = useSelection<string>();
 
   const refreshAction = useAsyncAction(async () => {
-    await Promise.all([refreshClips(), refreshClipImages(), refreshOverview(), loadClipboardStatus(), loadCleanupState()]);
+    await Promise.all([refreshClips(), refreshOverview(), loadClipboardStatus(), loadCleanupState()]);
   });
 
   useEffect(() => {
     void loadClips();
-    void loadClipImages();
     void loadOverview();
     void loadClipboardStatus();
     void loadCleanupState();
     void loadSettings();
-  }, [loadClips, loadClipImages, loadOverview, loadClipboardStatus, loadCleanupState, loadSettings]);
+  }, [loadClips, loadOverview, loadClipboardStatus, loadCleanupState, loadSettings]);
 
   const debouncedSearch = useDebouncedValue(searchInput, 250);
   useEffect(() => {
@@ -1465,10 +1440,14 @@ export default function ClipsPage() {
     const text = body || contentDetail.imagePath || contentDetail.path;
     setPendingCopyPath(null);
     void (async () => {
-      const ok = await writeClipboard(text);
-      showToast(ok ? "Clip content copied" : "Could not copy clip content", ok ? undefined : { tone: "error" });
+      try {
+        await writeSystemClipboard(text);
+        showToast("Clip content copied");
+      } catch {
+        showToast("Could not copy clip content", { tone: "error" });
+      }
     })();
-  }, [pendingCopyPath, contentDetailStatus, contentDetail, contentDetailPath, showToast]);
+  }, [pendingCopyPath, contentDetailStatus, contentDetail, contentDetailPath, showToast, writeSystemClipboard]);
 
   const selectedItems = items.filter((item) => selectedIds.has(item.path));
   const selectedImageItems = selectedItems.filter((item) => isImageClip(item));

@@ -25,6 +25,8 @@ import {
   getCleanupState as getCleanupStateService,
   getCliStatus as getCliStatusService,
   getClipboardStatus as getClipboardStatusService,
+  writeClipboardText as writeClipboardTextService,
+  clearClipboardIfUnchanged as clearClipboardIfUnchangedService,
   getCrashLogs as getCrashLogsService,
   getEditorRoots as getEditorRootsService,
   getGitStatus as getGitStatusService,
@@ -42,12 +44,15 @@ import {
   initVault as initVaultService,
   listClipImages as listClipImagesService,
   readClipImage as readClipImageService,
+  readImageThumbnail as readImageThumbnailService,
   listContent as listContentService,
   listEditorDirectory as listEditorDirectoryService,
   listExternalFiles as listExternalFilesService,
   listFavorites as listFavoritesService,
   listVaultEntries as listVaultEntriesService,
   listenClipboardStatusChanged,
+  listenGitSyncFinished,
+  listenGitSyncStarted,
   listenLibraryChanges,
   listenTraySyncFinished,
   lockVault as lockVaultService,
@@ -171,6 +176,7 @@ import type {
 } from "../types/data";
 
 export const DEFAULT_PAGE_SIZE = 20;
+export const MAX_PAGED_ITEMS = 1000;
 
 export interface PagedSliceState<TItem, TFilter> {
   filter: TFilter;
@@ -956,6 +962,8 @@ interface DataState {
   readClipboardNow: () => Promise<ClipSaveOutcome>;
   saveClipboardText: (content: string) => Promise<ClipSaveOutcome>;
   cleanupClips: () => Promise<ClipCleanupResult>;
+  writeClipboardText: (text: string, suppressMs?: number) => Promise<void>;
+  clearClipboardIfUnchanged: (secret: string) => Promise<boolean>;
 
   /* Import actions */
   checkImportPaths: (paths: string[]) => Promise<ImportCheckResult>;
@@ -1017,6 +1025,10 @@ export const useDataStore = create<DataState>()((set, get) => {
     const slice = read();
     if (append) {
       if (slice.loadingMore || slice.status === "loading" || !slice.hasMore) return;
+      if (slice.items.length >= MAX_PAGED_ITEMS) {
+        write({ hasMore: false });
+        return;
+      }
     }
     const seq = ++seqCounters[seqKey];
     const offset = append ? slice.items.length : 0;
@@ -1028,10 +1040,14 @@ export const useDataStore = create<DataState>()((set, get) => {
     try {
       const page = await fetchPage(filter, offset, DEFAULT_PAGE_SIZE);
       if (seqCounters[seqKey] !== seq) return;
+      const nextItems = (append ? [...read().items, ...page.items] : page.items).slice(
+        0,
+        MAX_PAGED_ITEMS,
+      );
       write({
-        items: append ? [...read().items, ...page.items] : page.items,
+        items: nextItems,
         total: page.total,
-        hasMore: page.hasMore,
+        hasMore: page.hasMore && nextItems.length < MAX_PAGED_ITEMS,
         status: "ready",
         loadingMore: false,
         error: null,
@@ -1428,72 +1444,121 @@ export const useDataStore = create<DataState>()((set, get) => {
     await Promise.all(tasks);
   };
 
-  const reloadForLibraryChange = async (event: LibraryChangeEvent): Promise<void> => {
+  const mergeClipsFirstPage = async (): Promise<void> => {
+    const filter = get().clips.filter;
+    const seq = ++seqCounters.clips;
+    try {
+      const page = await fetchContentPage("clips", filter, 0, DEFAULT_PAGE_SIZE);
+      if (seqCounters.clips !== seq) return;
+      set((state) => {
+        const prev = state.clips;
+        if (prev.status === "idle") return {};
+        const freshPaths = new Set(page.items.map((item) => item.path));
+        const merged = [
+          ...page.items,
+          ...prev.items.filter((item) => !freshPaths.has(item.path)),
+        ].slice(0, MAX_PAGED_ITEMS);
+        return {
+          clips: {
+            ...prev,
+            items: merged,
+            total: Math.max(page.total, merged.length),
+            hasMore: page.total > merged.length && merged.length < MAX_PAGED_ITEMS,
+            status: "ready",
+            loadingMore: false,
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        };
+      });
+    } catch {
+      // Keep the current in-memory list when a background refresh fails.
+    }
+  };
+
+  const reloadForLibraryChanges = async (events: LibraryChangeEvent[]): Promise<void> => {
+    if (events.length === 0) return;
     const state = get();
     const keys = new Set<PagedSeqKey>();
     let reloadFavorites = false;
     let reloadClipImages = false;
     let reloadClipboardStatus = false;
     let reloadGitStatus = false;
+    let reloadUnread = false;
+    let refreshClips = false;
 
-    switch (event.scope) {
-      case "notes":
-        keys.add("notes");
-        break;
-      case "plans":
-        keys.add("plans");
-        if (state.notes.filter.kind === "all" || state.notes.filter.kind === "plan") {
+    for (const event of events) {
+      switch (event.scope) {
+        case "notes":
           keys.add("notes");
+          reloadUnread = true;
+          break;
+        case "plans":
+          keys.add("plans");
+          if (state.notes.filter.kind === "all" || state.notes.filter.kind === "plan") {
+            keys.add("notes");
+          }
+          reloadUnread = true;
+          break;
+        case "imports":
+          keys.add("imports");
+          if (state.notes.filter.kind === "all" || state.notes.filter.kind === "import") {
+            keys.add("notes");
+          }
+          break;
+        case "conversations":
+          keys.add("conversations");
+          reloadUnread = true;
+          break;
+        case "clips":
+          refreshClips = true;
+          reloadClipImages = true;
+          reloadClipboardStatus = true;
+          reloadUnread = true;
+          break;
+        case "favorites":
+          reloadFavorites = true;
+          if (state.notes.filter.starredOnly) keys.add("notes");
+          if (state.plans.filter.starredOnly) keys.add("plans");
+          if (state.imports.filter.starredOnly) keys.add("imports");
+          if (state.conversations.filter.starredOnly) keys.add("conversations");
+          if (state.clips.filter.starredOnly) refreshClips = true;
+          if (state.editorConfig.filter.starredOnly) keys.add("editorConfig");
+          break;
+        case "config": {
+          const prefix = `${state.editorConfig.filter.folder}/`;
+          if (
+            event.changedPaths.length === 0 ||
+            event.changedPaths.some((path) => path.startsWith(prefix))
+          ) {
+            keys.add("editorConfig");
+          }
+          break;
         }
-        break;
-      case "imports":
-        keys.add("imports");
-        if (state.notes.filter.kind === "all" || state.notes.filter.kind === "import") {
+        case "library":
           keys.add("notes");
-        }
-        break;
-      case "conversations":
-        keys.add("conversations");
-        break;
-      case "clips":
-        keys.add("clips");
-        reloadClipImages = true;
-        reloadClipboardStatus = true;
-        break;
-      case "favorites":
-        reloadFavorites = true;
-        if (state.notes.filter.starredOnly) keys.add("notes");
-        if (state.plans.filter.starredOnly) keys.add("plans");
-        if (state.imports.filter.starredOnly) keys.add("imports");
-        if (state.conversations.filter.starredOnly) keys.add("conversations");
-        if (state.clips.filter.starredOnly) keys.add("clips");
-        if (state.editorConfig.filter.starredOnly) keys.add("editorConfig");
-        break;
-      case "config": {
-        const prefix = `${state.editorConfig.filter.folder}/`;
-        if (
-          event.changedPaths.length === 0 ||
-          event.changedPaths.some((path) => path.startsWith(prefix))
-        ) {
+          keys.add("plans");
+          keys.add("imports");
+          keys.add("conversations");
           keys.add("editorConfig");
-        }
-        break;
+          refreshClips = true;
+          reloadClipImages = true;
+          reloadFavorites = true;
+          reloadClipboardStatus = true;
+          reloadGitStatus = true;
+          reloadUnread = true;
+          break;
       }
-      case "library":
-        keys.add("notes");
-        keys.add("plans");
-        keys.add("imports");
-        keys.add("conversations");
-        keys.add("clips");
-        keys.add("editorConfig");
-        reloadClipImages = true;
-        reloadFavorites = true;
-        reloadClipboardStatus = true;
-        reloadGitStatus = true;
-        break;
     }
 
     const tasks: Promise<void>[] = [];
+    const autoRefreshClips = state.settings.data?.clipboardAutoRefresh !== false;
+    if (refreshClips && autoRefreshClips && isActive(get().clips.status)) {
+      tasks.push(mergeClipsFirstPage());
+    }
+    if (refreshClips && !autoRefreshClips) {
+      keys.delete("clips");
+    }
     for (const key of keys) {
       if (isActive(getPagedStatus(key))) tasks.push(reloadPagedByKey(key));
     }
@@ -1512,7 +1577,9 @@ export const useDataStore = create<DataState>()((set, get) => {
     if (reloadGitStatus && isActive(get().gitStatus.status)) {
       tasks.push(get().loadGitStatus());
     }
-    // The overview aggregates every content scope; reload it for any loaded event.
+    if (reloadUnread && isActive(get().unread.status)) {
+      tasks.push(get().loadUnread());
+    }
     if (get().overviewStatus !== "idle") tasks.push(get().loadOverview());
     await Promise.all(tasks);
   };
@@ -1782,6 +1849,8 @@ export const useDataStore = create<DataState>()((set, get) => {
     startLibraryChangeBridge: () => {
       let disposed = false;
       const unlisteners: Array<() => void> = [];
+      let pendingChanges: LibraryChangeEvent[] = [];
+      let changeTimer: ReturnType<typeof setTimeout> | null = null;
       const register = (promise: Promise<() => void>) => {
         void promise.then((stop) => {
           if (disposed) stop();
@@ -1791,7 +1860,43 @@ export const useDataStore = create<DataState>()((set, get) => {
       register(
         listenLibraryChanges((event) => {
           if (disposed) return;
-          void reloadForLibraryChange(event).catch(() => {});
+          pendingChanges.push(event);
+          if (changeTimer) clearTimeout(changeTimer);
+          changeTimer = setTimeout(() => {
+            changeTimer = null;
+            const batch = pendingChanges;
+            pendingChanges = [];
+            if (!disposed) void reloadForLibraryChanges(batch).catch(() => {});
+          }, 180);
+        }),
+      );
+      register(
+        listenGitSyncStarted(() => {
+          if (disposed) return;
+          set((state) => ({
+            sync: { ...state.sync, state: "syncing", message: "Syncing…" },
+          }));
+        }),
+      );
+      register(
+        listenGitSyncFinished((event) => {
+          if (disposed) return;
+          set((state) => ({
+            sync: {
+              state: event.ok ? "success" : "failed",
+              message: event.message || null,
+              lastResult: {
+                ok: event.ok,
+                message: event.message,
+                committed: event.ok,
+                pushed: event.ok,
+              },
+            },
+          }));
+          const state = get();
+          if (isActive(state.gitStatus.status)) void state.loadGitStatus();
+          if (state.overviewStatus !== "idle") void state.loadOverview();
+          if (isActive(state.syncLogs.status)) void state.loadSyncLogs();
         }),
       );
       register(
@@ -1832,6 +1937,8 @@ export const useDataStore = create<DataState>()((set, get) => {
       );
       return () => {
         disposed = true;
+        if (changeTimer) clearTimeout(changeTimer);
+        pendingChanges = [];
         while (unlisteners.length > 0) {
           const stop = unlisteners.pop();
           try {
@@ -2002,31 +2109,47 @@ export const useDataStore = create<DataState>()((set, get) => {
           },
         },
       }));
+      const putEntry = (entry: ClipPreviewEntry) => {
+        set((state) => {
+          const entries: Record<string, ClipPreviewEntry> = {
+            ...state.clipPreviews.entries,
+            [imagePath]: entry,
+          };
+          // Bounded cache: 160 entries / 32MB of data URLs (FIFO).
+          const maxEntries = 160;
+          const maxChars = 32 * 1024 * 1024;
+          let entriesCount = 0;
+          let chars = 0;
+          for (const value of Object.values(entries)) {
+            entriesCount += 1;
+            chars += value.dataUrl?.length ?? 0;
+          }
+          if (entriesCount > maxEntries || chars > maxChars) {
+            for (const key of Object.keys(entries)) {
+              if (key === imagePath) continue;
+              if (entriesCount <= maxEntries && chars <= maxChars) break;
+              const value = entries[key];
+              chars -= value?.dataUrl?.length ?? 0;
+              entriesCount -= 1;
+              delete entries[key];
+            }
+          }
+          return { clipPreviews: { entries } };
+        });
+      };
       try {
-        const data = await readClipImageService(imagePath);
-        set((state) => ({
-          clipPreviews: {
-            entries: {
-              ...state.clipPreviews.entries,
-              [imagePath]: {
-                status: "ready",
-                dataUrl: `data:${data.mime};base64,${data.base64}`,
-              },
-            },
-          },
-        }));
+        let dataUrl: string;
+        try {
+          const thumb = await readImageThumbnailService(imagePath, 480);
+          if (!thumb) throw new Error("Empty thumbnail");
+          dataUrl = `data:image/png;base64,${thumb}`;
+        } catch {
+          const data = await readClipImageService(imagePath);
+          dataUrl = `data:${data.mime};base64,${data.base64}`;
+        }
+        putEntry({ status: "ready", dataUrl });
       } catch (cause) {
-        set((state) => ({
-          clipPreviews: {
-            entries: {
-              ...state.clipPreviews.entries,
-              [imagePath]: {
-                status: "error",
-                error: errorMessage(cause),
-              },
-            },
-          },
-        }));
+        putEntry({ status: "error", error: errorMessage(cause) });
       }
     },
 
@@ -3457,6 +3580,14 @@ export const useDataStore = create<DataState>()((set, get) => {
       } finally {
         endClipboardPending();
       }
+    },
+
+    writeClipboardText: async (text, suppressMs) => {
+      await writeClipboardTextService(text, suppressMs);
+    },
+
+    clearClipboardIfUnchanged: async (secret) => {
+      return clearClipboardIfUnchangedService(secret);
     },
 
     cleanupClips: async () => {

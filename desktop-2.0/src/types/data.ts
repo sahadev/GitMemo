@@ -732,3 +732,8 @@ export interface OAuthLoginOptions {
   createRepo?: boolean;
   lang?: string;
 }
+
+export interface GitSyncEvent {
+  ok: boolean;
+  message: string;
+}

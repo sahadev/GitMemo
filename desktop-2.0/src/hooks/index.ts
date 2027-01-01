@@ -151,3 +151,4 @@ export type {
   VaultEntryMeta,
   VaultStatus,
 } from "../types/data";
+export { PageActiveProvider, usePageActive } from "./usePageActive";

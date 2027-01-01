@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import type { PageId } from "../stores";
-import { usePage } from "../hooks";
+import ErrorBoundary from "../components/ErrorBoundary";
+import { PageActiveProvider, usePage } from "../hooks";
 import ConfigPage from "./ConfigPage";
 import ConversationsPage from "./ConversationsPage";
 import ClipsPage from "./ClipsPage";
@@ -27,8 +28,53 @@ const PAGES: Record<PageId, ComponentType> = {
   settings: SettingsPage,
 };
 
+const PAGE_LABELS: Record<PageId, string> = {
+  overview: "Overview",
+  search: "Search",
+  notes: "Notes",
+  conversations: "Conversations",
+  clips: "Clips",
+  favorites: "Favorites",
+  imports: "Imports",
+  config: "Editor config",
+  localfiles: "Local files",
+  vault: "Vault",
+  settings: "Settings",
+};
+
+const MAX_MOUNTED_PAGES = 4;
+
 export default function PageRouter() {
   const { page } = usePage();
-  const Component = PAGES[page] ?? OverviewPage;
-  return <Component />;
+  const [mounted, setMounted] = useState<PageId[]>([page]);
+
+  useEffect(() => {
+    setMounted((previous) => {
+      if (previous[previous.length - 1] === page) return previous;
+      const next = [...previous.filter((entry) => entry !== page), page];
+      return next.slice(-MAX_MOUNTED_PAGES);
+    });
+  }, [page]);
+
+  return (
+    <>
+      {mounted.map((pageId) => {
+        const Component = PAGES[pageId] ?? OverviewPage;
+        const active = pageId === page;
+        return (
+          <PageActiveProvider key={pageId} active={active}>
+            <div
+              className="page-keepalive"
+              style={{ display: active ? undefined : "none" }}
+              aria-hidden={!active}
+            >
+              <ErrorBoundary compact scope={PAGE_LABELS[pageId] ?? "Page"} resetKey={pageId}>
+                <Component />
+              </ErrorBoundary>
+            </div>
+          </PageActiveProvider>
+        );
+      })}
+    </>
+  );
 }

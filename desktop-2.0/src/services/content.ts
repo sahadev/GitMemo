@@ -29,12 +29,12 @@ export async function listContent(params: ListContentParams): Promise<ContentLis
     sort: params.sort ?? null,
     offset: params.offset ?? 0,
     limit: params.limit ?? 20,
-  });
+  }, 30000);
 }
 
 /** Read a single content document (Markdown body or binary/image metadata). */
 export async function readContent(path: string): Promise<ContentDetail> {
-  return invokeCommand<ContentDetail>("read_content", { path });
+  return invokeCommand<ContentDetail>("read_content", { path }, 30000);
 }
 
 /** Save an editable Markdown document. Read-only paths are rejected by the backend. */
@@ -68,7 +68,7 @@ export async function searchContent(params: SearchContentParams): Promise<Search
     type: params.type ?? "all",
     offset: params.offset ?? 0,
     limit: params.limit ?? 20,
-  });
+  }, 30000);
 }
 
 /** Merge selected text clips into a new scratch note. */
@@ -81,14 +81,19 @@ export async function captureConversationsNow(): Promise<CaptureNowResult> {
   return invokeCommand<CaptureNowResult>("capture_conversations_now");
 }
 
+/** Read a cached 480px thumbnail (base64 PNG) for list/card previews. */
+export async function readImageThumbnail(filePath: string, maxEdge = 480): Promise<string> {
+  return invokeCommand<string>("read_image_thumbnail", { filePath, maxEdge }, 30000);
+}
+
 /** Read one clip image (base64 data + MIME) for thumbnail/card previews. */
 export async function readClipImage(imagePath: string): Promise<ClipImageData> {
-  return invokeCommand<ClipImageData>("read_clip_image", { imagePath });
+  return invokeCommand<ClipImageData>("read_clip_image", { imagePath }, 30000);
 }
 
 /** List screenshot/image files under `clips/`. */
 export async function listClipImages(): Promise<ClipImageEntry[]> {
-  return invokeCommand<ClipImageEntry[]>("list_clip_images");
+  return invokeCommand<ClipImageEntry[]>("list_clip_images", undefined, 30000);
 }
 
 /** Delete one clip image (and its paired Markdown companion when applicable). */

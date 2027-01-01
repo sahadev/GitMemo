@@ -4,6 +4,7 @@
 //! these commands only resolve the configured library, offload blocking work
 //! with `spawn_blocking`, and map errors to strings.
 
+use crate::git_queue;
 use crate::overview::resolve_sync_dir;
 use gitmemo_core::services::content::{
     self, CaptureNowResult, ClipImageData, ClipImageEntry, ContentDetail, ContentListPage, CreateNoteResult,
@@ -67,11 +68,13 @@ pub async fn read_content(path: String) -> Result<ContentDetail, String> {
 
 #[tauri::command]
 pub async fn save_content(path: String, content: String) -> Result<SaveContentResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::save_content_at(&sync_dir, &path, &content).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: save");
+    Ok(result)
 }
 
 #[tauri::command]
@@ -80,39 +83,47 @@ pub async fn create_note(
     content: String,
     kind: String,
 ) -> Result<CreateNoteResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::create_note_at(&sync_dir, title.as_deref(), &content, &kind)
             .map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: create note");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn delete_content(path: String) -> Result<DeleteContentResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::delete_content_at(&sync_dir, &path).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: delete");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn undo_delete() -> Result<UndoDeleteResult, String> {
-    run_blocking(|| {
+    let result = run_blocking(|| {
         let sync_dir = resolve_sync_dir();
         content::undo_delete_at(&sync_dir).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: undo delete");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn set_favorite(path: String, favorite: bool) -> Result<SetFavoriteResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         favorites::set_favorite_at(&sync_dir, &path, favorite)
     })
-    .await
+    .await?;
+    git_queue::enqueue("favorites: update");
+    Ok(result)
 }
 
 #[tauri::command]
@@ -147,20 +158,24 @@ pub async fn search_content(
 
 #[tauri::command]
 pub async fn save_clips_as_note(paths: Vec<String>) -> Result<SaveClipsAsNoteResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::save_clips_as_note_at(&sync_dir, &paths).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: save clips as note");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn capture_conversations_now() -> Result<CaptureNowResult, String> {
-    run_blocking(|| {
+    let result = run_blocking(|| {
         let sync_dir = resolve_sync_dir();
         content::capture_conversations_now_at(&sync_dir).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("conversations: capture");
+    Ok(result)
 }
 
 #[tauri::command]
@@ -183,20 +198,24 @@ pub async fn list_clip_images() -> Result<Vec<ClipImageEntry>, String> {
 
 #[tauri::command]
 pub async fn delete_clip_image(image_path: String) -> Result<DeleteContentResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::delete_clip_image_at(&sync_dir, &image_path).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: delete clip image");
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn undo_delete_image() -> Result<UndoDeleteResult, String> {
-    run_blocking(|| {
+    let result = run_blocking(|| {
         let sync_dir = resolve_sync_dir();
         content::undo_delete_image_at(&sync_dir).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    git_queue::enqueue("content: undo delete image");
+    Ok(result)
 }
 
 #[tauri::command]
@@ -210,20 +229,28 @@ pub async fn pending_clip_image_count() -> Result<usize, String> {
 
 #[tauri::command]
 pub async fn sync_clip_image(image_path: String) -> Result<SyncImagesResult, String> {
-    run_blocking(move || {
+    let result = run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         content::sync_clip_image_at(&sync_dir, &image_path).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    if result.committed {
+        git_queue::enqueue("content: sync screenshot");
+    }
+    Ok(result)
 }
 
 #[tauri::command]
 pub async fn sync_pending_clip_images() -> Result<SyncImagesResult, String> {
-    run_blocking(|| {
+    let result = run_blocking(|| {
         let sync_dir = resolve_sync_dir();
         content::sync_pending_clip_images_at(&sync_dir).map_err(|e| e.to_string())
     })
-    .await
+    .await?;
+    if result.committed {
+        git_queue::enqueue("content: sync pending screenshots");
+    }
+    Ok(result)
 }
 
 #[cfg(test)]

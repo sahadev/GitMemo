@@ -11,9 +11,24 @@ export function isTauriRuntime(): boolean {
  * Low-level Tauri IPC wrapper. Only service modules may call this; React hooks and
  * components must go through the global data store.
  */
-export async function invokeCommand<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+export async function invokeCommand<T>(
+  command: string,
+  args?: Record<string, unknown>,
+  timeoutMs?: number,
+): Promise<T> {
   if (!isTauriRuntime()) {
     throw new Error(`Tauri command "${command}" is unavailable outside the desktop runtime.`);
   }
-  return invoke<T>(command, args);
+  if (!timeoutMs) return invoke<T>(command, args);
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      invoke<T>(command, args),
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Request timed out: ${command}`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

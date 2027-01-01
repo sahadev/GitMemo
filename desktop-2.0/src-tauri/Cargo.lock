@@ -1737,6 +1737,7 @@ name = "gitmemo-desktop-2"
 version = "2.0.0"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "chrono",
  "dispatch2",
  "gitmemo",

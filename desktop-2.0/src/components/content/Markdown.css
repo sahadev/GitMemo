@@ -93,3 +93,34 @@
   display: block;
   margin: 8px 0;
 }
+
+
+.md-local-image-pending {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  margin: 6px 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--cream);
+}
+
+.preview-pane del,
+.modal-transcript del {
+  color: var(--faint);
+}
+
+.preview-pane ul.contains-task-list,
+.modal-transcript ul.contains-task-list {
+  list-style: none;
+  padding-left: 4px;
+}
+
+.preview-pane .task-list-item,
+.modal-transcript .task-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}

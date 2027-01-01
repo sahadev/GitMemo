@@ -41,6 +41,7 @@ import {
   type SearchTypeFilter,
 } from "../hooks";
 import "./search.css";
+import { replaceMarkdownBody, stripMarkdownFrontmatter } from "../utils/markdown";
 
 type ChipMeta = { label: string; className: string };
 interface DetailBadge {
@@ -527,7 +528,7 @@ export default function SearchPage() {
 
   function beginEdit() {
     if (!detail || !canEdit || editing) return;
-    setDraft(detail.content);
+    setDraft(stripMarkdownFrontmatter(detail.content));
     setEditing(true);
     setMenuOpen(false);
   }
@@ -541,7 +542,7 @@ export default function SearchPage() {
     if (!detail || !editing || saving) return;
     setSaving(true);
     try {
-      const result = await saveContentDetail(draft);
+      const result = await saveContentDetail(replaceMarkdownBody(detail.content, draft));
       setEditing(false);
       setDraft("");
       setSplit(false);
@@ -569,7 +570,7 @@ export default function SearchPage() {
 
   async function handleCopyClip() {
     if (!detail || !canCopyClip) return;
-    const ok = await copyText(detail.content, "clip");
+    const ok = await copyText(stripMarkdownFrontmatter(detail.content), "clip");
     if (ok) showToast("Clip content copied", { tone: "success" });
   }
 
@@ -1149,6 +1150,7 @@ export default function SearchPage() {
                     <Markdown
                       className="preview-pane"
                       content={draft.trim() ? draft : "*Nothing to preview yet.*"}
+                      filePath={detail.path}
                     />
                   ) : null}
                 </div>
@@ -1174,7 +1176,7 @@ export default function SearchPage() {
                   description="This file isn't a Markdown document, so it can't be shown here."
                 />
               ) : detail.content.trim() ? (
-                <Markdown className="search-detail-body" content={detail.content} />
+                <Markdown className="search-detail-body" content={detail.content} filePath={detail.path} />
               ) : (
                 <div className="sp-empty-doc">This document is empty.</div>
               )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePageActive } from "./usePageActive";
 
 export interface ShortcutBinding {
   /** e.g. "CmdOrCtrl+K", "CmdOrCtrl+Shift+P", "Escape", "CmdOrCtrl+Delete". */
@@ -117,11 +118,12 @@ export function isEditableShortcutTarget(target: EventTarget | null): boolean {
  */
 export function useKeyboardShortcuts(bindings: ShortcutBinding[], options: { enabled?: boolean; target?: Window | Document } = {}) {
   const { enabled = true, target } = options;
+  const pageActive = usePageActive();
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !pageActive) return;
     const view = target ?? window;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -137,7 +139,7 @@ export function useKeyboardShortcuts(bindings: ShortcutBinding[], options: { ena
     };
     view.addEventListener("keydown", handleKeyDown as EventListener);
     return () => view.removeEventListener("keydown", handleKeyDown as EventListener);
-  }, [enabled, target]);
+  }, [enabled, target, pageActive]);
 }
 
 /** Convenience wrapper for a single shortcut. */
