@@ -236,6 +236,29 @@ export interface DeleteContentResult {
   canUndo: boolean;
 }
 
+export interface BatchDeleteFailure {
+  path: string;
+  error: string;
+}
+
+export interface BatchDeleteResult {
+  deletedPaths: string[];
+  failed: BatchDeleteFailure[];
+  message: string;
+  canUndo: boolean;
+}
+
+export interface SavedLocalImage {
+  path: string;
+  message: string;
+}
+
+export interface ImageActionInput {
+  dataUrl?: string | null;
+  filePath?: string | null;
+  fileName?: string | null;
+}
+
 export interface UndoDeleteResult {
   restoredPaths: string[];
   message: string;
@@ -742,4 +765,17 @@ export interface SavedAttachment {
   path: string;
   markdown: string;
   message: string;
+}
+
+export interface ExternalOpenTarget {
+  kind: "sync" | "external-file" | "unsupported" | string;
+  filePath: string;
+  relPath?: string | null;
+  page?: string | null;
+}
+
+export interface ExternalFileChangedEvent {
+  filePath: string;
+  exists: boolean;
+  lastModifiedAt?: string | null;
 }

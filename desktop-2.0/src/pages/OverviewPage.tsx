@@ -29,8 +29,11 @@ import {
   useToast,
   type PageId,
   usePendingOpenPath,
+  useSettingsSection,
 } from "../hooks";
 import { getLocale, t } from "../i18n";
+import ClipboardPrivacyDialog from "../components/ClipboardPrivacyDialog";
+import { useClipboardPrivacy } from "../hooks";
 import { formatClock, formatMonthDay } from "../utils/datetime";
 
 type OverviewState = ReturnType<typeof useOverview>;
@@ -224,6 +227,7 @@ interface OnboardingItem {
 function OnboardingCard({ stats }: { stats: OverviewStats }) {
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const { openSettingsSection } = useSettingsSection();
   const { gitStatus, status: gitStatusStatus, loadGitStatus } = useGitSync();
   const {
     items: integrations,
@@ -256,9 +260,13 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
     if (clipboardStatusState === "idle") void loadClipboardStatus();
   }, [clipboardStatusState, loadClipboardStatus]);
 
-  const openSettings = () => setPage("settings");
+  const openSettings = () => openSettingsSection("general");
+  const openSyncSettings = () => openSettingsSection("sync");
+  const openIntegrationSettings = () => openSettingsSection("integrations");
+  const clipboardPrivacy = useClipboardPrivacy();
+  const [clipboardPrivacyOpen, setClipboardPrivacyOpen] = useState(false);
 
-  const handleEnableClipboard = async () => {
+  const enableClipboardNow = async () => {
     if (clipboardStarting) return;
     setClipboardStarting(true);
     try {
@@ -272,6 +280,14 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
     } finally {
       setClipboardStarting(false);
     }
+  };
+
+  const handleEnableClipboard = async () => {
+    if (!clipboardPrivacy.isConfirmed) {
+      setClipboardPrivacyOpen(true);
+      return;
+    }
+    await enableClipboardNow();
   };
 
   const remote = gitStatus?.remote?.trim() ?? "";
@@ -319,7 +335,7 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
           ? t("Couldn't load Git status · review Sync settings")
           : "Connect a remote repository to back up your library",
       done: remoteDone,
-      action: { label: t("Sync settings"), onClick: openSettings },
+      action: { label: t("Sync settings"), onClick: openSyncSettings },
     },
     {
       id: "editor",
@@ -330,7 +346,7 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
           ? t("Couldn't load editor integrations · open Settings")
           : t("Connect Claude Code, Cursor, or Codex to capture sessions"),
       done: editorsDone,
-      action: { label: t("Open settings"), onClick: openSettings },
+      action: { label: t("Open settings"), onClick: openIntegrationSettings },
     },
   ];
 
@@ -391,12 +407,21 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
           </div>
         ))}
       </div>
+      <ClipboardPrivacyDialog
+        open={clipboardPrivacyOpen}
+        onCancel={() => setClipboardPrivacyOpen(false)}
+        onConfirm={() => {
+          clipboardPrivacy.confirm();
+          setClipboardPrivacyOpen(false);
+          void enableClipboardNow();
+        }}
+      />
     </div>
   );
 }
 
 function CliWarning({ cli }: { cli: CliState }) {
-  const { setPage } = usePage();
+  const { openSettingsSection } = useSettingsSection();
   const { showToast } = useToast();
   const [dismissed, setDismissed] = useState(() => readStoredFlag(CLI_DISMISSED_KEY));
 
@@ -429,7 +454,7 @@ function CliWarning({ cli }: { cli: CliState }) {
       <span>
         <strong>{heading}</strong> {detail}
       </span>
-      <Button variant="soft" size="sm" onClick={() => setPage("settings")}>
+      <Button variant="soft" size="sm" onClick={() => openSettingsSection("integrations")}>
         {t("Open settings")}
       </Button>
       <button type="button" className="link-btn" style={{ fontSize: 10 }} onClick={handleDismiss}>

@@ -5,6 +5,7 @@ import {
   checkForUpdates as checkForUpdatesService,
   openExternalUrl as openExternalUrlService,
   printCurrentWindow as printCurrentWindowService,
+  sendDesktopNotification as sendDesktopNotificationService,
   checkImportFiles as checkImportFilesService,
   cleanupClips as cleanupClipsService,
   clearCrashLogs as clearCrashLogsService,
@@ -16,7 +17,14 @@ import {
   createEditorFile as createEditorFileService,
   createNote as createNoteService,
   deleteClipImage as deleteClipImageService,
+  deleteClips as deleteClipsService,
+  setExternalFileStarred as setExternalFileStarredService,
+  classifyExternalOpenTarget as classifyExternalOpenTargetService,
+  pickSingleFile as pickSingleFileService,
+  readClipboardTextRaw as readClipboardTextRawService,
   deleteContent as deleteContentService,
+  saveImageToLocal as saveImageToLocalService,
+  copyImageToClipboard as copyImageToClipboardService,
   deleteEditorFile as deleteEditorFileService,
   deleteVaultEntry as deleteVaultEntryService,
   detectCli as detectCliService,
@@ -55,6 +63,7 @@ import {
   listenGitSyncFinished,
   listenGitSyncStarted,
   listenLibraryChanges,
+  listenSetupInitProgress,
   listenTraySyncFinished,
   lockVault as lockVaultService,
   markFolderRead as markFolderReadService,
@@ -73,6 +82,9 @@ import {
   readEditorFile as readEditorFileService,
   readExternalFile as readExternalFileService,
   removeExternalFile as removeExternalFileService,
+  watchExternalFile as watchExternalFileService,
+  stopExternalFileWatch as stopExternalFileWatchService,
+  listenExternalFileChanged,
   resolveEditorFileAbs as resolveEditorFileAbsService,
   revealContent as revealContentService,
   revealEditorFile as revealEditorFileService,
@@ -108,6 +120,7 @@ import type {
   AppMeta,
   BootstrapState,
   BranchResult,
+  BatchDeleteResult,
   CaptureNowResult,
   CliInfo,
   ClipCleanupResult,
@@ -133,16 +146,20 @@ import type {
   EditorRootInfo,
   EditorWriteResult,
   ExternalFileContent,
+  ExternalFileChangedEvent,
   ExternalFileItem,
+  ExternalOpenTarget,
   FavoriteEntry,
   GitRemoteTestResult,
   GitStatus,
+  ImageActionInput,
   ImportCheckResult,
   ImportMode,
   ImportResult,
   ImportsFilter,
   InitRequest,
   InitResult,
+  InitStep,
   IntegrationAction,
   IntegrationStatus,
   KeyboardShortcuts,
@@ -163,6 +180,7 @@ import type {
   SaveContentResult,
   SearchItem,
   SavedAttachment,
+  SavedLocalImage,
   SearchTypeFilter,
   SetFavoriteResult,
   Settings,
@@ -402,6 +420,7 @@ export interface OnboardingSliceState {
   giteeLoading: boolean;
   giteeError: string | null;
   initResult: InitResult | null;
+  initProgressSteps: InitStep[];
   initializing: boolean;
   initError: string | null;
   remoteTestResult: GitRemoteTestResult | null;
@@ -429,6 +448,7 @@ function initialOnboardingState(): OnboardingSliceState {
     giteeLoading: false,
     giteeError: null,
     initResult: null,
+    initProgressSteps: [],
     initializing: false,
     initError: null,
     remoteTestResult: null,
@@ -889,6 +909,7 @@ interface DataState {
   createNote: (input: CreateNoteInput) => Promise<CreateNoteResult>;
   saveContent: (path: string, content: string) => Promise<SaveContentResult>;
   deleteContent: (path: string) => Promise<DeleteContentResult>;
+  deleteClips: (paths: string[]) => Promise<BatchDeleteResult>;
   undoDelete: () => Promise<UndoDeleteResult>;
   setFavorite: (path: string, favorite: boolean) => Promise<SetFavoriteResult>;
 
@@ -931,6 +952,13 @@ interface DataState {
   closeExternalFile: () => void;
   saveExternalFileDetail: (content: string) => Promise<ExternalFileItem>;
   removeExternalFile: (path: string) => Promise<ExternalFileItem[]>;
+  setExternalStarred: (path: string, starred: boolean) => Promise<ExternalFileItem>;
+  classifyExternalOpen: (filePath: string) => Promise<ExternalOpenTarget>;
+  watchExternalFileChanges: (
+    filePath: string,
+    onChange: (event: ExternalFileChangedEvent) => void,
+  ) => Promise<() => void>;
+  pickExternalFile: () => Promise<string | null>;
   clearExternalFiles: () => Promise<ExternalFileItem[]>;
   clearMissingExternalFiles: () => Promise<ExternalFileItem[]>;
   revealPath: (path: string) => Promise<void>;
@@ -973,6 +1001,7 @@ interface DataState {
   cleanupClips: () => Promise<ClipCleanupResult>;
   writeClipboardText: (text: string, suppressMs?: number) => Promise<void>;
   clearClipboardIfUnchanged: (secret: string) => Promise<boolean>;
+  readClipboardTextRaw: () => Promise<string>;
   copyContentToClipboard: (path: string) => Promise<string>;
 
   /* Import actions */
@@ -986,6 +1015,8 @@ interface DataState {
   setRemote: (url: string) => Promise<RemoteResult>;
   setBranch: (name: string) => Promise<BranchResult>;
   revealContent: (path: string) => Promise<void>;
+  saveImageToLocal: (input: ImageActionInput) => Promise<SavedLocalImage>;
+  copyImageToClipboard: (input: ImageActionInput) => Promise<void>;
   checkForUpdates: () => Promise<UpdateCheckResult>;
   openExternalUrl: (url: string) => Promise<void>;
   printCurrentWindow: () => Promise<void>;
@@ -1882,6 +1913,21 @@ export const useDataStore = create<DataState>()((set, get) => {
         }),
       );
       register(
+        listenSetupInitProgress((step) => {
+          if (disposed) return;
+          set((state) => {
+            if (!state.onboarding.initializing) return {};
+            const existing = state.onboarding.initProgressSteps;
+            const index = existing.findIndex((entry) => entry.id === step.id);
+            const next =
+              index >= 0
+                ? existing.map((entry, idx) => (idx === index ? step : entry))
+                : [...existing, step];
+            return { onboarding: { ...state.onboarding, initProgressSteps: next } };
+          });
+        }),
+      );
+      register(
         listenGitSyncStarted(() => {
           if (disposed) return;
           set((state) => ({
@@ -1908,6 +1954,12 @@ export const useDataStore = create<DataState>()((set, get) => {
           if (isActive(state.gitStatus.status)) void state.loadGitStatus();
           if (state.overviewStatus !== "idle") void state.loadOverview();
           if (isActive(state.syncLogs.status)) void state.loadSyncLogs();
+          if (!event.ok && typeof document !== "undefined" && document.hidden) {
+            void sendDesktopNotificationService(
+              t("GitMemo sync failed"),
+              event.message || t("Background push failed. Open GitMemo to review sync logs."),
+            ).catch(() => {});
+          }
         }),
       );
       register(
@@ -2364,6 +2416,23 @@ export const useDataStore = create<DataState>()((set, get) => {
       }
       applyLocalDeletions(deleted);
       refreshAfterDelete(deleted);
+      return result;
+    },
+
+    deleteClips: async (paths) => {
+      const result = await deleteClipsService(paths);
+      const deleted = result.deletedPaths;
+      if (deleted.length > 0) {
+        const detail = get().contentDetail;
+        const openPaths = [detail.path, detail.item?.path].filter(
+          (value): value is string => Boolean(value),
+        );
+        if (openPaths.some((openPath) => deleted.includes(openPath))) {
+          get().closeContent();
+        }
+        applyLocalDeletions(deleted);
+        refreshAfterDelete(deleted);
+      }
       return result;
     },
 
@@ -2913,6 +2982,36 @@ export const useDataStore = create<DataState>()((set, get) => {
         }));
         throw cause instanceof Error ? cause : new Error(message);
       }
+    },
+
+    setExternalStarred: async (path, starred) => {
+      const item = await setExternalFileStarredService(path, starred);
+      set((state) => ({
+        externalFiles: {
+          ...state.externalFiles,
+          items: state.externalFiles.items.map((entry) =>
+            entry.path === item.path ? { ...entry, ...item } : entry,
+          ),
+        },
+      }));
+      return item;
+    },
+
+    pickExternalFile: async () => {
+      return pickSingleFileService();
+    },
+
+    classifyExternalOpen: async (filePath) => {
+      return classifyExternalOpenTargetService(filePath);
+    },
+
+    watchExternalFileChanges: async (filePath, onChange) => {
+      await watchExternalFileService(filePath);
+      const unlisten = await listenExternalFileChanged(onChange);
+      return () => {
+        void unlisten();
+        void stopExternalFileWatchService();
+      };
     },
 
     removeExternalFile: async (path) => {
@@ -3617,6 +3716,10 @@ export const useDataStore = create<DataState>()((set, get) => {
       await writeClipboardTextService(text, suppressMs);
     },
 
+    readClipboardTextRaw: async () => {
+      return readClipboardTextRawService();
+    },
+
     clearClipboardIfUnchanged: async (secret) => {
       return clearClipboardIfUnchangedService(secret);
     },
@@ -3757,6 +3860,14 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     revealContent: async (path) => {
       await revealContentService(path);
+    },
+
+    saveImageToLocal: async (input) => {
+      return saveImageToLocalService(input);
+    },
+
+    copyImageToClipboard: async (input) => {
+      await copyImageToClipboardService(input);
     },
 
     checkForUpdates: async () => {
@@ -4085,6 +4196,7 @@ export const useDataStore = create<DataState>()((set, get) => {
           ...state.onboarding,
           initializing: true,
           initResult: null,
+          initProgressSteps: [],
           initError: null,
           actionError: null,
         },

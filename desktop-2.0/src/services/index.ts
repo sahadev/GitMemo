@@ -6,6 +6,10 @@ export {
   listenGitSyncFinished,
   listenGitSyncStarted,
   listenLibraryChanges,
+  listenSetupInitProgress,
+  listenExternalFileChanged,
+  listenSystemOpenFile,
+  appReady,
   listenTraySyncFinished,
 } from "./events";
 export {
@@ -14,6 +18,9 @@ export {
   saveContent,
   createNote,
   deleteContent,
+  deleteClips,
+  saveImageToLocal,
+  copyImageToClipboard,
   undoDelete,
   searchContent,
   savePastedAttachment,
@@ -52,6 +59,10 @@ export {
   clearExternalFiles,
   clearMissingExternalFiles,
   revealPath,
+  setExternalFileStarred,
+  watchExternalFile,
+  stopExternalFileWatch,
+  classifyExternalOpenTarget,
 } from "./externalFiles";
 export {
   getEditorRoots,
@@ -84,15 +95,17 @@ export {
   saveClipboardText,
   cleanupClips,
   getCleanupState,
+  readClipboardTextRaw,
 } from "./clipboard";
 export {
   pickImportFiles,
+  pickSingleFile,
   checkImportFiles,
   importFiles,
   importMarkdownDocuments,
   type PickImportFilesOptions,
 } from "./import";
-export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl, printCurrentWindow } from "./runtime";
+export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl, printCurrentWindow, sendDesktopNotification } from "./runtime";
 export {
   getBootstrapState, finalizeOnboarding,
   getInitStatus,

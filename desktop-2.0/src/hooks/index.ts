@@ -40,7 +40,7 @@ export { usePlatform, usePlatformFlags, getPlatformFlags, type Platform, type Pl
 export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
-export { useAppView, usePage, usePendingOpenPath, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
+export { useAppView, usePage, usePendingExternalPath, usePendingOpenPath, useSettingsSection, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
 export { useLibraryChanges } from "./useLibraryChanges";
 export { useNotes } from "./useNotes";
 export { usePlans } from "./usePlans";
@@ -157,3 +157,7 @@ export { useAttachmentUploader } from "./useAttachmentUploader";
 export { useNativeFileDrop } from "./useNativeFileDrop";
 export { useDocumentPrint } from "./useDocumentPrint";
 export { useLocale } from "./useLocale";
+export { useImageContextMenu } from "./useImageContextMenu";
+export { useClipboardPrivacy } from "./useClipboardPrivacy";
+export { useControlCopyPasteBridge } from "./useControlCopyPasteBridge";
+export { useExternalFileWatcher } from "./useExternalFileWatcher";

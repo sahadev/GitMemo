@@ -28,6 +28,10 @@ const MAX_CLIPBOARD_IMAGE_PIXELS: u64 = 25_000_000;
 const CLEANUP_STATE_FILE: &str = "cleanup-state.json";
 
 static SUPPRESS_CAPTURE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn is_watching() -> bool {
+    WATCHING.load(Ordering::SeqCst)
+}
 static WATCHING: AtomicBool = AtomicBool::new(false);
 static WATCH_RUN_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -286,6 +290,13 @@ fn write_with_arboard(text: &str) -> Result<(), String> {
         .map_err(|e| format!("Clipboard write failed: {e}"))
 }
 
+
+/// Raw clipboard text read for the Control copy/paste bridge (never saves a clip).
+#[tauri::command]
+pub async fn read_clipboard_text_raw() -> Result<String, String> {
+    read_system_clipboard_text()
+}
+
 /// Write text to the system clipboard while suppressing clipboard capture for a
 /// short window so copying a clip/secret never re-enters history.
 #[tauri::command]
@@ -320,6 +331,54 @@ pub async fn clear_clipboard_if_unchanged(secret: String) -> Result<bool, String
         Ok(true)
     })
     .await
+}
+
+
+/// Copy raw image bytes to the system clipboard while suppressing capture so
+/// copying an image out of GitMemo never creates a duplicate clip.
+pub(crate) fn write_image_to_clipboard(bytes: &[u8]) -> Result<(), String> {
+    let image = image::load_from_memory(bytes).map_err(|e| format!("Unsupported image format: {e}"))?;
+    let rgba = image.to_rgba8();
+    let width = rgba.width() as usize;
+    let height = rgba.height() as usize;
+    let raw = rgba.into_raw();
+    SUPPRESS_CAPTURE_UNTIL_MS.store(now_ms().saturating_add(1500), Ordering::SeqCst);
+    #[cfg(target_os = "macos")]
+    {
+        use std::sync::{Arc, Mutex};
+        let slot: Arc<Mutex<Result<(), String>>> = Arc::new(Mutex::new(Ok(())));
+        let slot_main = Arc::clone(&slot);
+        dispatch2::run_on_main(move |_mtm| {
+            let outcome = (|| -> Result<(), String> {
+                let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+                clipboard
+                    .set_image(arboard::ImageData {
+                        width,
+                        height,
+                        bytes: std::borrow::Cow::Owned(raw),
+                    })
+                    .map_err(|e| e.to_string())
+            })();
+            if let Ok(mut guard) = slot_main.lock() {
+                *guard = outcome;
+            }
+        });
+        return slot
+            .lock()
+            .map_err(|_| "Clipboard lock poisoned".to_string())?
+            .clone();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+        clipboard
+            .set_image(arboard::ImageData {
+                width,
+                height,
+                bytes: std::borrow::Cow::Owned(raw),
+            })
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[tauri::command]

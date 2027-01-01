@@ -4,6 +4,7 @@ mod bootstrap;
 mod cli;
 mod clipboard;
 mod config_sync;
+mod crash_log;
 mod content;
 mod editor;
 mod external_files;
@@ -11,6 +12,7 @@ mod git_queue;
 mod git_sync;
 mod thumbnails;
 mod import;
+mod notifications;
 mod integrations;
 mod oauth;
 mod overview;
@@ -24,8 +26,69 @@ mod unread;
 mod vault;
 
 use gitmemo_core::storage::events::{subscribe_changes, ChangeSubscription};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
+
+struct PendingOpenFiles(Mutex<Vec<String>>);
+
+fn supported_open_file(path: &PathBuf) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| matches!(ext.to_ascii_lowercase().as_str(), "md" | "markdown" | "mdx" | "mdc" | "txt"))
+        .unwrap_or(false)
+}
+
+fn queue_open_file(app: &tauri::AppHandle, raw_path: String) {
+    let path = PathBuf::from(raw_path.trim());
+    if !supported_open_file(&path) {
+        return;
+    }
+    let path_string = path.to_string_lossy().to_string();
+    if let Some(state) = app.try_state::<PendingOpenFiles>() {
+        if let Ok(mut pending) = state.0.lock() {
+            if !pending.contains(&path_string) {
+                pending.push(path_string.clone());
+            }
+        }
+    }
+    let _ = app.emit("system-open-file", path_string);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn open_file_args(args: &[String]) -> Vec<String> {
+    args.iter()
+        .skip(1)
+        .filter(|arg| !arg.starts_with('-'))
+        .filter_map(|arg| {
+            let candidate = PathBuf::from(arg);
+            let resolved = if candidate.is_absolute() {
+                candidate
+            } else {
+                std::env::current_dir().ok()?.join(candidate)
+            };
+            if supported_open_file(&resolved) {
+                Some(resolved.to_string_lossy().to_string())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[tauri::command]
+fn app_ready(app: tauri::AppHandle) -> Vec<String> {
+    if let Some(state) = app.try_state::<PendingOpenFiles>() {
+        if let Ok(mut pending) = state.0.lock() {
+            return std::mem::take(&mut *pending);
+        }
+    }
+    Vec::new()
+}
 
 struct ChangeSubscriptionState(Mutex<Option<ChangeSubscription>>);
 
@@ -37,14 +100,22 @@ fn print_current_window(window: tauri::WebviewWindow) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            let files = open_file_args(&args);
+            if files.is_empty() {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                }
+            } else {
+                for file in files {
+                    queue_open_file(app, file);
+                }
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(
@@ -57,6 +128,24 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            crash_log::install_panic_hook();
+            app.manage(PendingOpenFiles(Mutex::new(Vec::new())));
+            let raw_args: Vec<String> = std::env::args().collect();
+            let hidden_launch = raw_args.iter().any(|arg| arg == "--hidden");
+            let startup_files = open_file_args(&raw_args);
+            for file in startup_files {
+                if let Some(state) = app.try_state::<PendingOpenFiles>() {
+                    if let Ok(mut pending) = state.0.lock() {
+                        pending.push(file);
+                    }
+                }
+            }
+            if !hidden_launch {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
             let handle = app.handle().clone();
             let sync_dir = overview::resolve_sync_dir();
             let subscription = subscribe_changes(&sync_dir, move |event| {
@@ -127,6 +216,9 @@ pub fn run() {
             content::save_pasted_attachment,
             content::create_note,
             content::delete_content,
+            content::delete_clips,
+            content::save_image_to_local,
+            content::copy_image_to_clipboard,
             content::undo_delete,
             content::set_favorite,
             content::list_favorites,
@@ -143,6 +235,14 @@ pub fn run() {
             content::sync_clip_image,
             content::sync_pending_clip_images,
             print_current_window,
+            app_ready,
+            notifications::send_desktop_notification,
+            crash_log::report_frontend_error,
+            external_files::classify_external_open_target,
+            external_files::set_external_file_starred,
+            external_files::watch_external_file,
+            external_files::stop_external_file_watch,
+            clipboard::read_clipboard_text_raw,
             settings::get_settings,
             settings::save_settings,
             settings::update_settings,
@@ -224,12 +324,11 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app_handle, event| {
-            if let tauri::RunEvent::Reopen {
+        .run(|app_handle, event| match event {
+            tauri::RunEvent::Reopen {
                 has_visible_windows,
                 ..
-            } = event
-            {
+            } => {
                 if !has_visible_windows {
                     if let Some(window) = app_handle.get_webview_window("main") {
                         let _ = window.show();
@@ -237,5 +336,13 @@ pub fn run() {
                     }
                 }
             }
+            tauri::RunEvent::Opened { urls } => {
+                for url in urls {
+                    if let Ok(path) = url.to_file_path() {
+                        queue_open_file(app_handle, path.to_string_lossy().to_string());
+                    }
+                }
+            }
+            _ => {}
         });
 }

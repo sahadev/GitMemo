@@ -23,7 +23,7 @@
         "center": true,
         "decorations": true,
         "transparent": false,
-        "visible": true,
+        "visible": false,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true
       }
@@ -48,9 +48,50 @@
     "category": "Productivity",
     "shortDescription": "Personal memory library for the AI era",
     "longDescription": "GitMemo keeps clipboard text, screenshots, AI conversations, plans, notes and editor configs in plain Markdown inside a local Git repository.",
-    "copyright": "Copyright \u00a9 2027 GitMemo",
+    "copyright": "Copyright © 2027 GitMemo",
     "macOS": {
       "minimumSystemVersion": "11.0"
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "name": "GitMemo Markdown Document",
+        "description": "Open Markdown files in GitMemo",
+        "role": "Editor",
+        "mimeType": "text/markdown",
+        "contentTypes": [
+          "net.daringfireball.markdown",
+          "public.plain-text"
+        ]
+      },
+      {
+        "ext": [
+          "mdx",
+          "mdc"
+        ],
+        "name": "GitMemo Markdown-Like Document",
+        "description": "Open Markdown-like files in GitMemo",
+        "role": "Editor",
+        "mimeType": "text/markdown",
+        "contentTypes": [
+          "public.plain-text"
+        ]
+      },
+      {
+        "ext": [
+          "txt"
+        ],
+        "name": "GitMemo Text Document",
+        "description": "Open text files in GitMemo",
+        "role": "Editor",
+        "mimeType": "text/plain",
+        "contentTypes": [
+          "public.plain-text"
+        ]
+      }
+    ]
   }
 }

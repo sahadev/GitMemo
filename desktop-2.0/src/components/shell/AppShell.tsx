@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import PageRouter from "../../pages/PageRouter";
 import { GlobalOverlays } from "../overlays";
-import { useClipboard, useGitSync, useSettings, useSidebar, useUnread } from "../../hooks";
+import { useClipboard, useControlCopyPasteBridge, useGitSync, useSettings, useSidebar, useUnread } from "../../hooks";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -11,6 +11,7 @@ export default function AppShell() {
   const { loadUnread } = useUnread();
   const { watching, status: clipboardStatus, loadClipboardStatus, startClipboardWatch } = useClipboard();
   const { settings, status: settingsStatus, loadSettings } = useSettings();
+  useControlCopyPasteBridge();
 
   useEffect(() => {
     void loadGitStatus();

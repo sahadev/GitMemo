@@ -36,3 +36,8 @@ export async function openExternalUrl(url: string): Promise<void> {
 export async function printCurrentWindow(): Promise<void> {
   return invokeCommand<void>("print_current_window");
 }
+
+/** Show a native desktop notification (background sync/capture events). */
+export async function sendDesktopNotification(title: string, body?: string | null): Promise<void> {
+  return invokeCommand<void>("send_desktop_notification", { title, body: body ?? null });
+}

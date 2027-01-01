@@ -1,6 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon, TrinketIcon } from "../ui";
-import { useGitSync, useOverview, usePage, useSidebar, useToast, useUnread } from "../../hooks";
+import {
+  useAppMeta,
+  useGitSync,
+  useOverview,
+  usePage,
+  useRuntime,
+  useSettingsSection,
+  useSidebar,
+  useToast,
+  useUnread,
+} from "../../hooks";
 import type { PageId } from "../../stores";
 import logo from "../../assets/logo.svg";
 import { t } from "../../i18n";
@@ -22,6 +32,9 @@ export default function Sidebar() {
   const { gitStatus, syncState, syncing, syncMessage, syncNow } = useGitSync();
   const { counts: unreadCounts } = useUnread();
   const { showToast } = useToast();
+  const { appMeta, status: appMetaStatus, loadAppMeta } = useAppMeta();
+  const { updateCheck, updateCheckStatus, checkForUpdates } = useRuntime();
+  const { openSettingsSection } = useSettingsSection();
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsedMoreOpen, setCollapsedMoreOpen] = useState(false);
 
@@ -43,7 +56,16 @@ export default function Sidebar() {
 
   useEffect(() => {
     setCollapsedMoreOpen(false);
+    setMoreOpen(false);
   }, [page, sidebarCollapsed]);
+
+  useEffect(() => {
+    if (appMetaStatus === "idle") void loadAppMeta();
+  }, [appMetaStatus, loadAppMeta]);
+
+  useEffect(() => {
+    if (updateCheckStatus === "idle") void checkForUpdates();
+  }, [updateCheckStatus, checkForUpdates]);
 
   const navButton = (id: PageId, label: string, icon: ReactNode, count?: string, unreadCount?: number) => (
     <button
@@ -153,7 +175,7 @@ export default function Sidebar() {
               <span>{syncing ? t("Syncing…") : t("Sync now")}</span>
             </button>
             {syncFailed || (gitStatus && gitStatus.behind > 0) ? (
-              <button className="link-btn" type="button" style={{ marginTop: 8, fontSize: 9.5, color: "#E9B5A6" }} onClick={() => setPage("settings")}>
+              <button className="link-btn" type="button" style={{ marginTop: 8, fontSize: 9.5, color: "#E9B5A6" }} onClick={() => openSettingsSection("sync")}>
                 {t("View sync details")}
               </button>
             ) : null}
@@ -165,10 +187,10 @@ export default function Sidebar() {
               <div className="quota-bar"><i style={{ width: `${quotaPercent}%` }} /></div>
             </div>
           </div>
-          <button className="side-version" type="button" onClick={() => setPage("settings")}>
-            <span className="upd" />
-            <span>GitMemo v2.0.0</span>
-            <small>{t("Release")}</small>
+          <button className="side-version" type="button" onClick={() => openSettingsSection("about")}>
+            {updateCheck?.available ? <span className="upd" title={t("Update available")} /> : null}
+            <span>{`GitMemo v${appMeta?.version ?? "2.0.0"}`}</span>
+            <small>{updateCheck?.available ? t("Update available") : t("Release")}</small>
           </button>
         </div>
       </aside>

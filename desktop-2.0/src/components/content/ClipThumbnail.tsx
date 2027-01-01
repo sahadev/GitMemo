@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useClipImagePreview } from "../../hooks";
+import { useClipImagePreview, useImageContextMenu } from "../../hooks";
 import { cx } from "../ui";
 import { t } from "../../i18n";
 
@@ -43,16 +43,27 @@ export default function ClipThumbnail({ imagePath, fileName, className }: ClipTh
   }, [node, imagePath, visible]);
 
   const preview = useClipImagePreview(imagePath, visible);
+  const { openMenu, menuElement } = useImageContextMenu();
 
   if (preview.src) {
     return (
-      <img
-        ref={(element) => setNode(element)}
-        className={cx("clip-thumb-img", className)}
-        src={preview.src}
-        alt={fileName ? t("Screenshot {0}", fileName) : t("Clipboard screenshot")}
-        draggable={false}
-      />
+      <>
+        <img
+          ref={(element) => setNode(element)}
+          className={cx("clip-thumb-img", className)}
+          src={preview.src}
+          alt={fileName ? t("Screenshot {0}", fileName) : t("Clipboard screenshot")}
+          draggable={false}
+          onContextMenu={(event) =>
+            openMenu(event, {
+              dataUrl: preview.src,
+              filePath: imagePath,
+              fileName: fileName ?? imagePath?.split("/").pop(),
+            })
+          }
+        />
+        {menuElement}
+      </>
     );
   }
 

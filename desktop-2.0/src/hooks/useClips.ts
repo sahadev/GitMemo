@@ -10,6 +10,7 @@ export function useClips() {
   const refreshClips = useDataStore((state) => state.refreshClips);
   const saveClipsAsNote = useDataStore((state) => state.saveClipsAsNote);
   const deleteContent = useDataStore((state) => state.deleteContent);
+  const deleteClips = useDataStore((state) => state.deleteClips);
   const undoDelete = useDataStore((state) => state.undoDelete);
   const setFavorite = useDataStore((state) => state.setFavorite);
   const saveContent = useDataStore((state) => state.saveContent);
@@ -37,6 +38,7 @@ export function useClips() {
     refreshClips,
     saveClipsAsNote,
     deleteContent,
+    deleteClips,
     undoDelete,
     setFavorite,
     saveContent,

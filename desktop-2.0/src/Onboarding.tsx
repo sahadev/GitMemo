@@ -9,7 +9,7 @@ import {
 import { TrinketIcon } from "./components/ui/trinkets";
 import { useOnboarding, useRuntime, useTimedCopy, useToast } from "./hooks";
 import logo from "./assets/logo.svg";
-import { t } from "./i18n";
+import { getLocale, t } from "./i18n";
 
 type Step = "step1" | "github" | "gitee" | "manual" | "editor" | "init" | "success";
 type SetupMode = "local" | "manual" | "oauth";
@@ -572,7 +572,12 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
         <div className="ob-hero">
           <div className="eyebrow">{t("GITMEMO 2.0 · A CALMER WAY TO REMEMBER")}</div>
           <h1>
-            {t("Keep what matters,")}<br />{t("in a library that's")} <em>{t("yours")}</em>{t(".")}
+            {t("Keep what matters,")}
+            <br />
+            {t("in a library that's")}
+            {getLocale() === "zh" ? <br /> : " "}
+            <em>{t("yours")}</em>
+            {t(".")}
           </h1>
           <p className="lede">
             {t("Clipboard text, screenshots, AI conversations, plans, notes, and editor configs — collected into one plain-text Git repository. Easy to find again, and ready for your AI tools to use.")}

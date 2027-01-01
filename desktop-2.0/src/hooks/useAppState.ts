@@ -41,3 +41,20 @@ export function usePendingOpenPath() {
   const consumePendingOpenPath = useAppStore((state) => state.consumePendingOpenPath);
   return { pendingOpenPath, setPendingOpenPath, consumePendingOpenPath };
 }
+
+
+/** External file path requested via OS file associations. */
+export function usePendingExternalPath() {
+  const pendingExternalPath = useAppStore((state) => state.pendingExternalPath);
+  const setPendingExternalPath = useAppStore((state) => state.setPendingExternalPath);
+  const consumePendingExternalPath = useAppStore((state) => state.consumePendingExternalPath);
+  return { pendingExternalPath, setPendingExternalPath, consumePendingExternalPath };
+}
+
+/** Cross-page request to open a specific Settings section. */
+export function useSettingsSection() {
+  const settingsSection = useAppStore((state) => state.settingsSection);
+  const openSettingsSection = useAppStore((state) => state.openSettingsSection);
+  const consumeSettingsSection = useAppStore((state) => state.consumeSettingsSection);
+  return { settingsSection, openSettingsSection, consumeSettingsSection };
+}

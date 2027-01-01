@@ -26,6 +26,8 @@ import {
   useRuntime,
   useSettings,
   useTheme,
+  useSettingsSection,
+  useClipboardPrivacy,
   useLocale,
   useTimedCopy,
   useToast,
@@ -42,6 +44,7 @@ import type {
   SensitiveClipboardAction,
   SettingsUpdate,
 } from "../types/data";
+import ClipboardPrivacyDialog from "../components/ClipboardPrivacyDialog";
 import "./settings.css";
 import { t } from "../i18n";
 
@@ -167,6 +170,7 @@ const QUOTA_OPTIONS: { value: number; label: string }[] = [
 ];
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
+  { value: "system", label: t("System") },
   { value: "light", label: t("Light") },
   { value: "dark", label: t("Dark") },
 ];
@@ -666,6 +670,9 @@ export default function SettingsPage() {
 
   const isMac = os === "macos";
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const { settingsSection, consumeSettingsSection } = useSettingsSection();
+  const clipboardPrivacy = useClipboardPrivacy();
+  const [clipboardPrivacyOpen, setClipboardPrivacyOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // General tab drafts / feedback.
@@ -796,6 +803,12 @@ export default function SettingsPage() {
     if (tab !== "general") setProxyStatus(null);
   };
 
+  useEffect(() => {
+    if (!settingsSection) return;
+    setActiveTab(settingsSection);
+    consumeSettingsSection();
+  }, [settingsSection, consumeSettingsSection]);
+
   const { openExternalUrl } = useRuntime();
 
   const openExternalWithToast = (url: string, label: string) => {
@@ -809,7 +822,13 @@ export default function SettingsPage() {
   const handleThemeChange = (nextTheme: Theme) => {
     if (nextTheme === theme) return;
     setTheme(nextTheme);
-    showToast(nextTheme === "dark" ? t("Dark appearance selected") : t("Light appearance selected"));
+    showToast(
+      nextTheme === "dark"
+        ? t("Dark appearance selected")
+        : nextTheme === "light"
+          ? t("Light appearance selected")
+          : t("System theme selected · saved to this device"),
+    );
   };
 
   const handleAutostartChange = (next: boolean) => {
@@ -886,8 +905,12 @@ export default function SettingsPage() {
 
   /* ----------------------------- Clipboard ----------------------------- */
 
-  const handleClipboardAutostartChange = async (next: boolean) => {
+  const handleClipboardAutostartChange = async (next: boolean, skipConsent = false) => {
     if (!settings || clipboardToggleBusy) return;
+    if (next && !skipConsent && !clipboardPrivacy.isConfirmed) {
+      setClipboardPrivacyOpen(true);
+      return;
+    }
     setClipboardToggleBusy(true);
     try {
       if (next) {
@@ -1389,7 +1412,9 @@ export default function SettingsPage() {
                 <span>
                   {theme === "dark"
                     ? t("Dark theme selected · saved to this device")
-                    : t("Light theme · saved to this device")}
+                    : theme === "light"
+                      ? t("Light theme · saved to this device")
+                      : t("Follows macOS / Windows appearance automatically")}
                 </span>
               </div>
               <SegmentedControl
@@ -2758,6 +2783,16 @@ export default function SettingsPage() {
           </pre>
         </div>
       </Dialog>
+      <ClipboardPrivacyDialog
+        open={clipboardPrivacyOpen}
+        onCancel={() => setClipboardPrivacyOpen(false)}
+        onConfirm={() => {
+          clipboardPrivacy.confirm();
+          setClipboardPrivacyOpen(false);
+          void handleClipboardAutostartChange(true, true);
+        }}
+      />
+
     </section>
   );
 }

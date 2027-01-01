@@ -47,3 +47,8 @@ export async function writeClipboardText(text: string, suppressMs = 1500): Promi
 export async function clearClipboardIfUnchanged(secret: string): Promise<boolean> {
   return invokeCommand<boolean>("clear_clipboard_if_unchanged", { secret });
 }
+
+/** Read raw clipboard text without saving a clip (Control copy/paste bridge). */
+export async function readClipboardTextRaw(): Promise<string> {
+  return invokeCommand<string>("read_clipboard_text_raw");
+}

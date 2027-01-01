@@ -1,6 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { GitSyncEvent, LibraryChangeEvent, SyncNowResult } from "../types/data";
-import { isTauriRuntime } from "./invoke";
+import type { ExternalFileChangedEvent, GitSyncEvent, InitStep, LibraryChangeEvent, SyncNowResult } from "../types/data";
+import { invokeCommand, isTauriRuntime } from "./invoke";
 
 /**
  * Subscribe to core commit change notifications forwarded by the desktop Rust
@@ -50,4 +50,38 @@ export async function listenGitSyncFinished(
 ): Promise<UnlistenFn> {
   if (!isTauriRuntime()) return () => {};
   return listen<GitSyncEvent>("git-sync-end", ({ payload }) => handler(payload));
+}
+
+/** Active external/editor file changed on disk (polling watcher). */
+export async function listenExternalFileChanged(
+  handler: (event: ExternalFileChangedEvent) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<ExternalFileChangedEvent>("external-file-changed", ({ payload }) => handler(payload));
+}
+
+/** OS file-association open request (double-click / Open With). */
+export async function listenSystemOpenFile(handler: (filePath: string) => void): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<string>("system-open-file", ({ payload }) => {
+    if (typeof payload === "string" && payload.trim()) handler(payload);
+  });
+}
+
+/** Drain file paths that arrived before the frontend listener was ready. */
+export async function appReady(): Promise<string[]> {
+  if (!isTauriRuntime()) return [];
+  try {
+    return await invokeCommand<string[]>("app_ready");
+  } catch {
+    return [];
+  }
+}
+
+/** Live per-step progress emitted while onboarding initializes the library. */
+export async function listenSetupInitProgress(
+  handler: (step: InitStep) => void,
+): Promise<UnlistenFn> {
+  if (!isTauriRuntime()) return () => {};
+  return listen<InitStep>("setup-init-progress", ({ payload }) => handler(payload));
 }

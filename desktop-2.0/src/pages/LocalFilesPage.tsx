@@ -42,6 +42,8 @@ import {
   type ExternalFileItem,
   useShortcutSettings,
   useDocumentPrint,
+  usePendingExternalPath,
+  useExternalFileWatcher,
 } from "../hooks";
 import "./localfiles.css";
 import { t } from "../i18n";
@@ -208,6 +210,7 @@ export default function LocalFilesPage() {
   const editor = useEditorWorkspace();
   const { importPaths, importMarkdownPaths, importing } = useImports();
   const { showToast } = useToast();
+  const { pendingExternalPath, consumePendingExternalPath } = usePendingExternalPath();
   const platform = usePlatformFlags();
   const { copied, copyText } = useTimedCopy<"external-path" | "editor-path">({ resetDelay: 1500 });
 
@@ -234,6 +237,9 @@ export default function LocalFilesPage() {
   const [extDraft, setExtDraft] = useState("");
   const [extSaving, setExtSaving] = useState(false);
   const [extSaveError, setExtSaveError] = useState<string | null>(null);
+  const [extWatcherChanged, setExtWatcherChanged] = useState(false);
+  const [edWatcherChanged, setEdWatcherChanged] = useState(false);
+  const [discardConfirm, setDiscardConfirm] = useState<null | { kind: "external" | "editor"; action: () => void }>(null);
   const [extMoreOpen, setExtMoreOpen] = useState(false);
   const extMenuAnchorRef = useRef<HTMLDivElement | null>(null);
   const extMenuRef = useMenuKeyboardNav(extMoreOpen, () => setExtMoreOpen(false));
@@ -271,6 +277,22 @@ export default function LocalFilesPage() {
     void editor.loadEditorRoots();
   }, [editor.loadEditorRoots]);
 
+  const addExternalFileAction = external.addExternalFile;
+  const openExternalFileAction = external.openExternalFile;
+  useEffect(() => {
+    if (!pendingExternalPath) return;
+    const target = pendingExternalPath;
+    consumePendingExternalPath();
+    void (async () => {
+      try {
+        const item = await addExternalFileAction(target);
+        void openExternalFileAction(item.path);
+      } catch (error) {
+        showToast(t("Could not open file: {0}", errorMessage(error)), { tone: "error" });
+      }
+    })();
+  }, [pendingExternalPath, consumePendingExternalPath, addExternalFileAction, openExternalFileAction, showToast]);
+
   useEffect(
     () => () => {
       external.closeExternalFile();
@@ -284,6 +306,7 @@ export default function LocalFilesPage() {
     setExtSplit(false);
     setExtDraft("");
     setExtSaveError(null);
+    setExtWatcherChanged(false);
     setExtMoreOpen(false);
   }, [external.path]);
 
@@ -292,6 +315,7 @@ export default function LocalFilesPage() {
     setEdSplit(false);
     setEdDraft("");
     setEdSaveError(null);
+    setEdWatcherChanged(false);
     setEdMoreOpen(false);
   }, [editor.selectedFile.root, editor.selectedFile.rel]);
 
@@ -317,6 +341,7 @@ export default function LocalFilesPage() {
       extDetail.modifiedAt &&
       extItem.modifiedAt !== extDetail.modifiedAt,
   );
+  const extDiskStale = extDiskChanged || extWatcherChanged;
   const extErrorCopy = fileErrorCopy(external.detailError, "external");
   const extRemoving = Boolean(extPath) && externalBusy === `remove:${extPath}`;
   const canExportExternalPdf = Boolean(extDetail);
@@ -360,6 +385,20 @@ export default function LocalFilesPage() {
   const canExportEditorPdf = sf.status === "ready" && !sf.binary;
   const canAutoAllocateFile = editor.root === "anonymous" && editor.rel === "";
 
+  useExternalFileWatcher(extModalOpen ? extPath : null, extModalOpen, (event) => {
+    if (event.filePath !== extPath) return;
+    setExtWatcherChanged(true);
+    if (!extEditing) void external.refresh();
+  });
+
+  useExternalFileWatcher(
+    editorModalOpen && sf.status === "ready" ? sfAbsPath : null,
+    editorModalOpen && sf.status === "ready",
+    (event) => {
+      if (event.filePath === sfAbsPath) setEdWatcherChanged(true);
+    },
+  );
+
   /* ---------------------------- Header refresh --------------------------- */
   async function handleRefreshAll() {
     if (refreshingAll) return;
@@ -386,6 +425,29 @@ export default function LocalFilesPage() {
     if (adding) return;
     setAddOpen(false);
     setAddError(null);
+  }
+
+  async function handlePickExternalFile() {
+    if (adding) return;
+    try {
+      const picked = await external.pickExternalFile();
+      if (picked) {
+        setAddPath(picked);
+        setAddError(null);
+      }
+    } catch (error) {
+      setAddError(errorMessage(error));
+    }
+  }
+
+  async function handleToggleExternalStar(item: ExternalFileItem) {
+    try {
+      const next = !item.starred;
+      await external.setExternalStarred(item.path, next);
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"));
+    } catch (error) {
+      showToast(t("Could not update favorite: {0}", errorMessage(error)), { tone: "error" });
+    }
   }
 
   async function handleAddExternalSubmit() {
@@ -523,6 +585,15 @@ export default function LocalFilesPage() {
     }
   }
 
+  function finishExternalClose() {
+    setExtEditing(false);
+    setExtSplit(false);
+    setExtDraft("");
+    setExtSaveError(null);
+    setExtMoreOpen(false);
+    external.closeExternalFile();
+  }
+
   function handleExternalModalClose() {
     if (extMoreOpen) {
       setExtMoreOpen(false);
@@ -530,15 +601,14 @@ export default function LocalFilesPage() {
     }
     if (extSaving) return;
     if (extEditing) {
+      if (extDetail && extDraft !== extDetail.content) {
+        setDiscardConfirm({ kind: "external", action: finishExternalClose });
+        return;
+      }
       cancelExternalEdit();
       return;
     }
-    setExtEditing(false);
-    setExtSplit(false);
-    setExtDraft("");
-    setExtSaveError(null);
-    setExtMoreOpen(false);
-    external.closeExternalFile();
+    finishExternalClose();
   }
 
   async function handleImportExternal() {
@@ -833,6 +903,15 @@ export default function LocalFilesPage() {
     }
   }
 
+  function finishEditorClose() {
+    setEdEditing(false);
+    setEdSplit(false);
+    setEdDraft("");
+    setEdSaveError(null);
+    setEdMoreOpen(false);
+    editor.closeEditorFile();
+  }
+
   function handleEditorModalClose() {
     if (deleteTarget) {
       closeDeleteDialog();
@@ -844,16 +923,54 @@ export default function LocalFilesPage() {
     }
     if (edSaving) return;
     if (edEditing) {
+      if (edDraft !== sf.content) {
+        setDiscardConfirm({ kind: "editor", action: finishEditorClose });
+        return;
+      }
       cancelEditorEdit();
       return;
     }
-    setEdEditing(false);
-    setEdSplit(false);
-    setEdDraft("");
-    setEdSaveError(null);
-    setEdMoreOpen(false);
-    editor.closeEditorFile();
+    finishEditorClose();
   }
+
+  function moveLocalRowFocus(delta: number) {
+    const rows = Array.from(
+      document.querySelectorAll<HTMLElement>('.page-keepalive[aria-hidden="false"] .localfiles-row-main'),
+    );
+    if (rows.length === 0) return;
+    const current = rows.indexOf(document.activeElement as HTMLElement);
+    const next =
+      current === -1
+        ? delta > 0
+          ? 0
+          : rows.length - 1
+        : Math.min(rows.length - 1, Math.max(0, current + delta));
+    rows[next]?.focus({ preventScroll: true });
+    rows[next]?.scrollIntoView({ block: "nearest" });
+  }
+
+  useKeyboardShortcuts(
+    [
+      {
+        shortcut: "ArrowDown",
+        handler: () => moveLocalRowFocus(1),
+      },
+      {
+        shortcut: "ArrowUp",
+        handler: () => moveLocalRowFocus(-1),
+      },
+    ],
+    {
+      enabled:
+        !extModalOpen &&
+        !editorModalOpen &&
+        !addOpen &&
+        !clearAllOpen &&
+        !folderDialogOpen &&
+        !fileDialogOpen &&
+        !deleteTarget,
+    },
+  );
 
   useKeyboardShortcuts(
     [
@@ -926,6 +1043,18 @@ export default function LocalFilesPage() {
           <small>{t("External file · Not in Git")}</small>
         </span>
         <div className="dt-spacer" />
+        {extItem ? (
+          <button
+            type="button"
+            className={`dt-btn${extItem.starred ? " is-active" : ""}`}
+            title={extItem.starred ? t("Unstar") : t("Star")}
+            aria-label={extItem.starred ? t("Unstar") : t("Star")}
+            aria-pressed={Boolean(extItem.starred)}
+            onClick={() => void handleToggleExternalStar(extItem)}
+          >
+            <StarIcon className="ico" />
+          </button>
+        ) : null}
         <button
           type="button"
           className="dt-btn"
@@ -1414,15 +1543,22 @@ export default function LocalFilesPage() {
                       <strong>{item.name}</strong>
                       <span title={item.path}>{item.parent || item.path}</span>
                     </span>
-                    {item.starred ? (
-                      <StarIcon className="ico localfiles-star" role="img" aria-label={t("Starred")} />
-                    ) : null}
                   </button>
                   <div className="localfiles-meta">
                     <span className="file-time">{formatShortDate(item.modifiedAt)}</span>
                     <span className="localfiles-size">{formatFileSize(item.sizeBytes)}</span>
                   </div>
                   <div className="localfiles-row-actions">
+                    <button
+                      type="button"
+                      className={`localfiles-action${item.starred ? " is-active" : ""}`}
+                      title={item.starred ? t("Unstar") : t("Star")}
+                      aria-label={item.starred ? t("Unstar") : t("Star")}
+                      aria-pressed={Boolean(item.starred)}
+                      onClick={() => void handleToggleExternalStar(item)}
+                    >
+                      <StarIcon className="ico" />
+                    </button>
                     <button
                       type="button"
                       className="localfiles-action"
@@ -1811,6 +1947,21 @@ export default function LocalFilesPage() {
 
         {extEditing && extDetail ? (
           <>
+            {extDiskStale ? (
+              <div className="localfiles-banner" role="status">
+                <span>{t("File changed on disk since it was last read.")}</span>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    cancelExternalEdit();
+                    handleReloadExternal();
+                  }}
+                >
+                  {t("Reload from Disk")}
+                </button>
+              </div>
+            ) : null}
             {extSaveError ? (
               <div className="localfiles-save-error" role="alert">
                 {t("Save failed:")} {extSaveError}{t(". Your changes are kept in the editor.")}
@@ -1899,7 +2050,7 @@ export default function LocalFilesPage() {
           </div>
         ) : (
           <>
-            {extDiskChanged ? (
+            {extDiskStale ? (
               <div className="localfiles-banner" role="status">
                 <span>{t("File changed on disk since it was last read.")}</span>
                 <button type="button" className="link-btn" onClick={handleReloadExternal}>
@@ -1957,6 +2108,21 @@ export default function LocalFilesPage() {
 
         {edEditing && editorCanEdit ? (
           <>
+            {edWatcherChanged ? (
+              <div className="localfiles-banner" role="status">
+                <span>{t("File changed on disk since it was last read.")}</span>
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => {
+                    cancelEditorEdit();
+                    handleReloadEditorFile();
+                  }}
+                >
+                  {t("Reload from Disk")}
+                </button>
+              </div>
+            ) : null}
             {edSaveError ? (
               <div className="localfiles-save-error" role="alert">
                 {t("Save failed:")} {edSaveError}{t(". Your changes are kept in the editor.")}
@@ -2059,6 +2225,14 @@ export default function LocalFilesPage() {
           </div>
         ) : (
           <>
+            {edWatcherChanged ? (
+              <div className="localfiles-banner" role="status">
+                <span>{t("File changed on disk since it was last read.")}</span>
+                <button type="button" className="link-btn" onClick={handleReloadEditorFile}>
+                  {t("Reload from Disk")}
+                </button>
+              </div>
+            ) : null}
             <div className="detail-meta localfiles-detail-meta">
               <Badge tone="local">{sfRootLabel}</Badge>
               <span>{sfRel}</span>
@@ -2100,6 +2274,14 @@ export default function LocalFilesPage() {
         title={t("Open Markdown file")}
         footer={
           <>
+            <Button
+              variant="soft"
+              size="sm"
+              onClick={() => void handlePickExternalFile()}
+              disabled={adding}
+            >
+              {t("Choose file…")}
+            </Button>
             <Button variant="soft" size="sm" onClick={closeAddExternalDialog} disabled={adding}>
               {t("Cancel")}
             </Button>
@@ -2329,6 +2511,35 @@ export default function LocalFilesPage() {
             {t("Delete failed:")} {deleteError}
           </div>
         ) : null}
+      </Dialog>
+
+      <Dialog
+        open={discardConfirm !== null}
+        onClose={() => setDiscardConfirm(null)}
+        size="sm"
+        title={t("Discard unsaved changes?")}
+        footer={
+          <>
+            <Button variant="soft" size="sm" onClick={() => setDiscardConfirm(null)}>
+              {t("Keep editing")}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                const pending = discardConfirm;
+                setDiscardConfirm(null);
+                pending?.action();
+              }}
+            >
+              {t("Discard changes")}
+            </Button>
+          </>
+        }
+      >
+        <p className="confirm-msg">
+          {t("Your edits have not been saved and will be lost.")}
+        </p>
       </Dialog>
     </section>
   );

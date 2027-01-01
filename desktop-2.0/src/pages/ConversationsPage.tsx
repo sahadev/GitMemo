@@ -40,6 +40,7 @@ import {
   useAutoLoadMore,
   useClickOutside,
   useContentDetail,
+  usePendingOpenPath,
   useConversations,
   useDebouncedValue,
   useKeyboardShortcuts,
@@ -273,6 +274,7 @@ function stripFrontmatter(raw: string): string {
 export default function ConversationsPage() {
   const conv = useConversations();
   const detailView = useContentDetail();
+  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
   const { showToast } = useToast();
   const shortcuts = useShortcutSettings();
   const { meta: overviewMeta } = useOverview();
@@ -311,6 +313,17 @@ export default function ConversationsPage() {
   const [capturing, setCapturing] = useState(false);
   const [starBusy, setStarBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!pendingOpenPath) return;
+    if (!pendingOpenPath.startsWith("conversations/")) return;
+    consumePendingOpenPath();
+    if (editing) return;
+    markReadOnce(pendingOpenPath);
+    void detailView.openContent(pendingOpenPath);
+  }, [pendingOpenPath, consumePendingOpenPath, detailView.openContent, editing, markReadOnce]);
+
+
   const [draft, setDraft] = useState("");
   const [splitPreview, setSplitPreview] = useState(false);
   const [saving, setSaving] = useState(false);

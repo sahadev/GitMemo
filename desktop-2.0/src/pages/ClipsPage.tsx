@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import ClipThumbnail from "../components/content/ClipThumbnail";
 import ContentModal from "../components/content/ContentModal";
 import PrintDocument from "../components/content/PrintDocument";
+import ClipboardPrivacyDialog from "../components/ClipboardPrivacyDialog";
 import Markdown from "../components/content/Markdown";
 import {
   BackIcon,
@@ -64,6 +65,9 @@ import {
   useShortcutSettings,
   usePendingOpenPath,
   useDocumentPrint,
+  useClipImagePreview,
+  useImageContextMenu,
+  useClipboardPrivacy,
 } from "../hooks";
 import type { ClipKindFilter, ContentItem, ContentSort } from "../types/data";
 import "./clips.css";
@@ -315,6 +319,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   const { os } = usePlatformFlags();
   const { showToast } = useToast();
   const printDocument = useDocumentPrint();
+  const { openMenu: openImageMenu, menuElement: imageMenu } = useImageContextMenu();
   const shortcuts = useShortcutSettings();
 
   const [editing, setEditing] = useState(false);
@@ -860,7 +865,17 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                 <>
                   {imageSrc ? (
                     <div className="clips-detail-image">
-                      <img src={imageSrc} alt={clip.title || t("Clipboard screenshot")} />
+                      <img
+                        src={imageSrc}
+                        alt={clip.title || t("Clipboard screenshot")}
+                        onContextMenu={(event) =>
+                          openImageMenu(event, {
+                            dataUrl: imageSrc,
+                            filePath: clip.imagePath ?? clip.path,
+                            fileName: basename(clip.imagePath || clip.path),
+                          })
+                        }
+                      />
                     </div>
                   ) : (
                     <div className="clips-detail-image clips-detail-image--placeholder">
@@ -898,6 +913,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
           )}
         </>
       )}
+          {imageMenu}
     </ContentModal>
   );
 }
@@ -943,7 +959,17 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
   const [deleting, setDeleting] = useState(false);
   const [syncingPath, setSyncingPath] = useState<string | null>(null);
 
-  useModalA11y(shellRef, onClose, { active: true });
+  useModalA11y(
+    shellRef,
+    () => {
+      if (effectiveView === "preview" && selectedItem) {
+        goToList();
+        return;
+      }
+      onClose();
+    },
+    { active: true },
+  );
 
   useEffect(() => {
     void refresh();
@@ -963,10 +989,15 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
   const previewError =
     !previewDetail && !detailLoading && detailError && contentPath === selectedTarget ? detailError : null;
   const previewPending = !previewDetail && !previewError;
+  const fallbackPreview = useClipImagePreview(
+    selectedItem?.path,
+    effectiveView === "preview" && !(previewDetail?.imageBase64 && previewDetail.imageMime),
+  );
+  const { openMenu: openImageMenu, menuElement: imageMenu } = useImageContextMenu();
   const imageSrc =
     previewDetail?.imageBase64 && previewDetail.imageMime
       ? `data:${previewDetail.imageMime};base64,${previewDetail.imageBase64}`
-      : null;
+      : fallbackPreview.src ?? null;
   const totalBytes = items.reduce((sum, item) => sum + item.sizeBytes, 0);
   const previewFrontmatter = previewDetail ? splitClipFrontmatter(previewDetail.content).frontmatter : "";
   const previewWidth = frontmatterNumber(previewFrontmatter, "width");
@@ -1207,6 +1238,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
 
   const previewBody = selectedItem ? (
     <div className="cleaner-preview">
+      {imageMenu}
       <div className="cleaner-preview-bar clips-cleaner-bar">
         <Button variant="soft" size="sm" onClick={goToList}>{t("← All images")}</Button>
         <strong title={selectedItem.name}>{selectedItem.name}</strong>
@@ -1256,6 +1288,13 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
             alt={selectedItem.name}
             draggable={false}
             style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+            onContextMenu={(event) =>
+              openImageMenu(event, {
+                dataUrl: imageSrc,
+                filePath: selectedItem.path,
+                fileName: selectedItem.name,
+              })
+            }
           />
         ) : (
           <div
@@ -1367,6 +1406,7 @@ export default function ClipsPage() {
     refresh: refreshClips,
     saveClipsAsNote,
     deleteContent,
+    deleteClips,
     undoDelete,
     setFavorite,
   } = useClips();
@@ -1397,11 +1437,13 @@ export default function ClipsPage() {
   const { settings, loadSettings } = useSettings();
   const { setPage } = usePage();
   const { showToast } = useToast();
+  const clipboardPrivacy = useClipboardPrivacy();
+  const [clipboardPrivacyOpen, setClipboardPrivacyOpen] = useState(false);
 
   const [searchInput, setSearchInput] = useState(query);
   const [selecting, setSelecting] = useState(false);
   const [cleanerOpen, setCleanerOpen] = useState(false);
-  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
+  const { pendingOpenPath, consumePendingOpenPath, setPendingOpenPath } = usePendingOpenPath();
   const [openDetailPath, setOpenDetailPath] = useState<string | null>(null);
   const [pendingCopyPath, setPendingCopyPath] = useState<string | null>(null);
   const [deletingPaths, setDeletingPaths] = useState<Set<string>>(() => new Set());
@@ -1413,6 +1455,7 @@ export default function ClipsPage() {
   const [readingClipboard, setReadingClipboard] = useState(false);
   const pageRef = useRef<HTMLElement | null>(null);
   const lastAppliedSearchRef = useRef(query);
+  const clickTimerRef = useRef<number | null>(null);
 
   const {
     selectedIds,
@@ -1421,6 +1464,33 @@ export default function ClipsPage() {
     deselect,
     clear: clearSelection,
   } = useSelection<string>();
+
+  useEffect(() => {
+    return () => {
+      if (clickTimerRef.current !== null) {
+        window.clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useKeyboardShortcuts([
+    {
+      shortcut: "ArrowDown",
+      enabled: !openDetailPath && !cleanerOpen,
+      handler: () => focusClipCard(1),
+    },
+    {
+      shortcut: "ArrowUp",
+      enabled: !openDetailPath && !cleanerOpen,
+      handler: () => focusClipCard(-1),
+    },
+    {
+      shortcut: "Escape",
+      enabled: selecting && !openDetailPath && !cleanerOpen,
+      handler: () => cancelSelecting(),
+    },
+  ]);
 
   const refreshAction = useAsyncAction(async () => {
     await Promise.all([refreshClips(), refreshOverview(), loadClipboardStatus(), loadCleanupState()]);
@@ -1555,7 +1625,7 @@ export default function ClipsPage() {
     return value === null ? null : <span className="count">{formatInt(value)}</span>;
   }
 
-  async function handleToggleWatch() {
+  async function toggleWatchNow() {
     if (clipboardBusy) return;
     try {
       const next = await toggleClipboardWatch();
@@ -1563,6 +1633,14 @@ export default function ClipsPage() {
     } catch (cause) {
       showToast(t("Could not update clipboard capture: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     }
+  }
+
+  async function handleToggleWatch() {
+    if (!watching && !clipboardPrivacy.isConfirmed) {
+      setClipboardPrivacyOpen(true);
+      return;
+    }
+    await toggleWatchNow();
   }
 
   async function handleReadClipboardNow() {
@@ -1672,13 +1750,59 @@ export default function ClipsPage() {
     setSelecting(false);
   }
 
-  function handleCardActivate(item: ContentItem) {
+  function openClipDetail(item: ContentItem) {
+    setPendingCopyPath(null);
+    setOpenDetailPath(item.path);
+  }
+
+  function handleCardActivate(item: ContentItem, immediate = false) {
     if (selecting) {
       toggleSelection(item.path);
       return;
     }
-    setPendingCopyPath(null);
-    setOpenDetailPath(item.path);
+    if (clickTimerRef.current !== null) {
+      window.clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+    }
+    if (immediate) {
+      openClipDetail(item);
+      return;
+    }
+    clickTimerRef.current = window.setTimeout(() => {
+      clickTimerRef.current = null;
+      openClipDetail(item);
+    }, 190);
+  }
+
+  function handleCardDoubleClick(item: ContentItem, event: React.MouseEvent) {
+    if (selecting) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (clickTimerRef.current !== null) {
+      window.clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+    }
+    handleCopyClip(item);
+  }
+
+  function focusClipCard(delta: number) {
+    const cards = Array.from(
+      document.querySelectorAll<HTMLElement>('.page-keepalive[aria-hidden="false"] .clip-card'),
+    );
+    if (cards.length === 0) return;
+    const current = cards.indexOf(document.activeElement as HTMLElement);
+    const next =
+      current === -1
+        ? delta > 0
+          ? 0
+          : cards.length - 1
+        : Math.min(cards.length - 1, Math.max(0, current + delta));
+    if (current === cards.length - 1 && delta > 0 && hasMore && !loadingMore) {
+      void loadMoreClips();
+    }
+    const card = cards[next];
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "nearest" });
   }
 
   function handleOpenDetail(item: ContentItem) {
@@ -1743,9 +1867,15 @@ export default function ClipsPage() {
       return next;
     });
     try {
+      const currentIndex = items.findIndex((candidate) => candidate.path === item.path);
+      const neighbor =
+        items[currentIndex + 1]?.path ?? items[currentIndex - 1]?.path ?? null;
       await deleteContent(item.path);
       deselect(item.path);
-      if (openDetailPath === item.path) setOpenDetailPath(null);
+      if (openDetailPath === item.path) {
+        if (neighbor && neighbor !== item.path) setOpenDetailPath(neighbor);
+        else setOpenDetailPath(null);
+      }
       showToast(isImageClip(item) ? t("Screenshot moved to Recently Deleted") : t("Clip moved to Recently Deleted"), {
         action: {
           label: t("Undo"),
@@ -1780,10 +1910,11 @@ export default function ClipsPage() {
     }
     setBatchBusy("note");
     try {
-      await saveClipsAsNote(paths);
+      const result = await saveClipsAsNote(paths);
       clearSelection();
       setSelecting(false);
       showToast(t("Saved {0} clip{1} as a new note", paths.length, paths.length === 1 ? "" : "s"));
+      setPendingOpenPath(result.path);
       setPage("notes");
     } catch (cause) {
       showToast(t("Could not save clips as a note: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
@@ -1830,28 +1961,25 @@ export default function ClipsPage() {
     }
     setBatchDeleteOpen(false);
     setBatchBusy("delete");
-    let deleted = 0;
-    let failed = 0;
-    let lastError = "";
-    for (const item of targets) {
-      try {
-        await deleteContent(item.path);
-        deleted += 1;
-      } catch (cause) {
-        failed += 1;
-        lastError = errorMessage(cause);
+    try {
+      const result = await deleteClips(targets.map((item) => item.path));
+      const deleted = result.deletedPaths.length;
+      const failed = result.failed.length;
+      const lastError = result.failed[result.failed.length - 1]?.error ?? "";
+      clearSelection();
+      setSelecting(false);
+      if (openDetailPath && targets.some((item) => item.path === openDetailPath)) setOpenDetailPath(null);
+      if (failed === 0) {
+        showToast(t("Deleted {0} clip{1}", deleted, deleted === 1 ? "" : "s"));
+      } else if (deleted > 0) {
+        showToast(t("Deleted {0} clip{1} · {2} failed: {3}", deleted, deleted === 1 ? "" : "s", failed, lastError), { tone: "error", duration: 4500 });
+      } else {
+        showToast(t("Could not delete selected clips: {0}", lastError), { tone: "error", duration: 4500 });
       }
-    }
-    clearSelection();
-    setSelecting(false);
-    if (openDetailPath && targets.some((item) => item.path === openDetailPath)) setOpenDetailPath(null);
-    setBatchBusy(null);
-    if (failed === 0) {
-      showToast(t("Deleted {0} clip{1}", deleted, deleted === 1 ? "" : "s"));
-    } else if (deleted > 0) {
-      showToast(t("Deleted {0} clip{1} · {2} failed: {3}", deleted, deleted === 1 ? "" : "s", failed, lastError), { tone: "error", duration: 4500 });
-    } else {
-      showToast(t("Could not delete selected clips: {0}", lastError), { tone: "error", duration: 4500 });
+    } catch (cause) {
+      showToast(t("Could not delete selected clips: {0}", errorMessage(cause)), { tone: "error", duration: 4500 });
+    } finally {
+      setBatchBusy(null);
     }
   }
 
@@ -2134,11 +2262,13 @@ export default function ClipsPage() {
                   tabIndex={0}
                   title={item.title || undefined}
                   onClick={() => handleCardActivate(item)}
+                  onDoubleClick={(event) => handleCardDoubleClick(item, event)}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      handleCardActivate(item);
+                      event.stopPropagation();
+                      handleCardActivate(item, true);
                     }
                   }}
                 >
@@ -2412,6 +2542,15 @@ export default function ClipsPage() {
         </p>
       </Dialog>
 
+      <ClipboardPrivacyDialog
+        open={clipboardPrivacyOpen}
+        onCancel={() => setClipboardPrivacyOpen(false)}
+        onConfirm={() => {
+          clipboardPrivacy.confirm();
+          setClipboardPrivacyOpen(false);
+          void toggleWatchNow();
+        }}
+      />
       {cleanerOpen ? <ClipCleanerOverlay onClose={() => setCleanerOpen(false)} /> : null}
       {openDetailPath && !cleanerOpen ? (
         <ClipDetailModal

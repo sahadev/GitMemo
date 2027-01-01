@@ -49,9 +49,23 @@ export default function App() {
   const { bootstrap, status, error, retry } = useAppBootstrap();
   const [onboardingOpen, setOnboardingOpen] = useState(false);
 
+  const [systemDark, setSystemDark] = useState(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return false;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (!window.matchMedia) return;
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const resolved = theme === "system" ? (systemDark ? "dark" : "light") : theme;
+    document.documentElement.dataset.theme = resolved;
+  }, [theme, systemDark]);
 
   const canOpenOnboarding =
     view === "onboarding" &&

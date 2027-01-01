@@ -92,7 +92,7 @@ export function useOnboarding() {
 
     // Library initialization
     initResult: slice.initResult,
-    initSteps: slice.initResult?.steps ?? [],
+    initSteps: slice.initializing ? slice.initProgressSteps : slice.initResult?.steps ?? [],
     initializing: slice.initializing,
     initError: slice.initError,
     runInit,

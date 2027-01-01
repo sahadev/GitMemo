@@ -138,6 +138,31 @@ fn make_step(id: &str, title: &str, ok: bool, message: impl Into<String>) -> Ini
     }
 }
 
+thread_local! {
+    static STEP_SINK: std::cell::RefCell<Option<Box<dyn Fn(&InitStep)>>> = std::cell::RefCell::new(None);
+}
+
+fn emit_step(step: &InitStep) {
+    STEP_SINK.with(|cell| {
+        if let Some(sink) = cell.borrow().as_ref() {
+            sink(step);
+        }
+    });
+}
+
+fn with_init_progress<T>(app: &tauri::AppHandle, work: impl FnOnce() -> T) -> T {
+    use tauri::Emitter;
+    let handle = app.clone();
+    STEP_SINK.with(|cell| {
+        *cell.borrow_mut() = Some(Box::new(move |step: &InitStep| {
+            let _ = handle.emit("setup-init-progress", step.clone());
+        }));
+    });
+    let result = work();
+    STEP_SINK.with(|cell| *cell.borrow_mut() = None);
+    result
+}
+
 #[derive(Debug, Clone, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FinalizeOnboardingRequest {
@@ -181,12 +206,16 @@ impl InitResult {
     }
 
     fn ok_step(&mut self, id: &str, title: &str, message: impl Into<String>) {
-        self.steps.push(make_step(id, title, true, message));
+        let step = make_step(id, title, true, message);
+        emit_step(&step);
+        self.steps.push(step);
     }
 
     fn err_step(&mut self, id: &str, title: &str, message: impl Into<String>) {
         self.ok = false;
-        self.steps.push(make_step(id, title, false, message));
+        let step = make_step(id, title, false, message);
+        emit_step(&step);
+        self.steps.push(step);
     }
 }
 
@@ -203,6 +232,7 @@ impl FinalizeOnboardingResult {
         if !step.ok {
             self.ok = false;
         }
+        emit_step(&step);
         self.steps.push(step);
     }
 
@@ -915,7 +945,8 @@ pub(crate) fn init_gitmemo_at(paths: &InitPaths<'_>, request: InitRequest) -> In
 }
 
 #[tauri::command]
-pub async fn init_gitmemo(request: InitRequest) -> Result<InitResult, String> {
+pub async fn init_gitmemo(app: tauri::AppHandle, request: InitRequest) -> Result<InitResult, String> {
+    let app_handle = app.clone();
     run_blocking(move || {
         let sync_dir = resolve_sync_dir();
         let state_dir = resolve_state_dir(&sync_dir);
@@ -931,15 +962,15 @@ pub async fn init_gitmemo(request: InitRequest) -> Result<InitResult, String> {
             opencode_primary: &opencode_primary,
             opencode_legacy: &opencode_legacy,
         };
-        Ok(init_gitmemo_at(&paths, request))
+        Ok(with_init_progress(&app_handle, || init_gitmemo_at(&paths, request)))
     })
     .await
 }
 
 /// Alias for callers that prefer the onboarding-library naming.
 #[tauri::command]
-pub async fn initialize_library(request: InitRequest) -> Result<InitResult, String> {
-    init_gitmemo(request).await
+pub async fn initialize_library(app: tauri::AppHandle, request: InitRequest) -> Result<InitResult, String> {
+    init_gitmemo(app, request).await
 }
 
 // ── finalize_onboarding ─────────────────────────────────────────────────────
@@ -1069,9 +1100,11 @@ pub(crate) fn finalize_onboarding_at(
 /// Accepts both `{ request: { editors } }` and `{ editors }` invoke payloads.
 #[tauri::command]
 pub async fn finalize_onboarding(
+    app: tauri::AppHandle,
     request: Option<FinalizeOnboardingRequest>,
     editors: Option<Vec<String>>,
 ) -> Result<FinalizeOnboardingResult, String> {
+    let app_handle = app.clone();
     run_blocking(move || {
         let request = request.unwrap_or_default();
         let editors = if !request.editors.is_empty() {
@@ -1093,10 +1126,12 @@ pub async fn finalize_onboarding(
             opencode_primary: &opencode_primary,
             opencode_legacy: &opencode_legacy,
         };
-        Ok(finalize_onboarding_at(
-            &paths,
-            FinalizeOnboardingRequest { editors },
-        ))
+        Ok(with_init_progress(&app_handle, || {
+            finalize_onboarding_at(
+                &paths,
+                FinalizeOnboardingRequest { editors },
+            )
+        }))
     })
     .await
 }

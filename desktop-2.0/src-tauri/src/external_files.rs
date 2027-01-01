@@ -11,6 +11,9 @@ use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, UNIX_EPOCH};
+use std::time::SystemTime;
 
 const MAX_VIEW_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_INDEX_ENTRIES: usize = 200;
@@ -459,6 +462,143 @@ pub async fn clear_missing_external_files() -> Result<Vec<ExternalFileItem>, Str
         let sync_dir = resolve_sync_dir();
         let state_dir = resolve_state_dir(&sync_dir);
         clear_missing_external_files_at(&state_dir)
+    })
+    .await
+}
+
+
+static EXTERNAL_WATCH_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalFileChangedEvent {
+    pub file_path: String,
+    pub exists: bool,
+    pub last_modified_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalOpenTarget {
+    pub kind: String,
+    pub file_path: String,
+    pub rel_path: Option<String>,
+    pub page: Option<String>,
+}
+
+fn file_signature(path: &Path) -> Option<(u64, u128)> {
+    let meta = path.metadata().ok()?;
+    let modified = meta
+        .modified()
+        .ok()?
+        .duration_since(UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    Some((meta.len(), modified))
+}
+
+#[tauri::command]
+pub fn watch_external_file(file_path: String, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    let trimmed = file_path.trim().to_string();
+    if trimmed.is_empty() {
+        return Err("Invalid path".into());
+    }
+    let generation = EXTERNAL_WATCH_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    std::thread::spawn(move || {
+        let path = PathBuf::from(&trimmed);
+        let mut last = file_signature(&path);
+        loop {
+            std::thread::sleep(Duration::from_millis(900));
+            if EXTERNAL_WATCH_GENERATION.load(Ordering::SeqCst) != generation {
+                break;
+            }
+            let current = file_signature(&path);
+            if current != last {
+                last = current.clone();
+                let modified = current.and_then(|(_, millis)| {
+                    let time = SystemTime::UNIX_EPOCH + Duration::from_millis(millis as u64);
+                    let dt: chrono::DateTime<chrono::Utc> = time.into();
+                    Some(dt.to_rfc3339_opts(chrono::SecondsFormat::Secs, false))
+                });
+                let payload = ExternalFileChangedEvent {
+                    file_path: trimmed.clone(),
+                    exists: path.is_file(),
+                    last_modified_at: modified,
+                };
+                let _ = app.emit("external-file-changed", payload);
+            }
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn stop_external_file_watch() {
+    EXTERNAL_WATCH_GENERATION.fetch_add(1, Ordering::SeqCst);
+}
+
+#[tauri::command]
+pub async fn set_external_file_starred(
+    path: String,
+    starred: bool,
+) -> Result<ExternalFileItem, String> {
+    run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        let state_dir = resolve_state_dir(&sync_dir);
+        let mut records = read_index_at(&state_dir)?;
+        let Some(record) = records.iter_mut().find(|record| record.file_path == path) else {
+            return Err("External file not found".into());
+        };
+        record.starred = Some(starred);
+        let record_clone = record.clone();
+        write_index_at(&state_dir, &records)?;
+        Ok(item_from_record(&record_clone))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn classify_external_open_target(file_path: String) -> Result<ExternalOpenTarget, String> {
+    run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        let canonical_sync = sync_dir.canonicalize().unwrap_or_else(|_| sync_dir.clone());
+        let candidate = PathBuf::from(file_path.trim());
+        let resolved = candidate.canonicalize().unwrap_or(candidate.clone());
+        if let Ok(rel) = resolved.strip_prefix(&canonical_sync) {
+            let rel_string = rel.to_string_lossy().replace('\\', "/");
+            let page = if rel_string.starts_with("conversations/") {
+                "conversations"
+            } else if rel_string.starts_with("clips/") {
+                "clips"
+            } else if rel_string.starts_with("imports/") || rel_string.starts_with("notes/imports/") {
+                "imports"
+            } else if rel_string.starts_with("claude-config/") || rel_string.starts_with("cursor-config/") {
+                "config"
+            } else {
+                "notes"
+            };
+            return Ok(ExternalOpenTarget {
+                kind: "sync".into(),
+                file_path: file_path.clone(),
+                rel_path: Some(rel_string),
+                page: Some(page.to_string()),
+            });
+        }
+        if !is_supported_external_file(&resolved) {
+            return Ok(ExternalOpenTarget {
+                kind: "unsupported".into(),
+                file_path: file_path.clone(),
+                rel_path: None,
+                page: None,
+            });
+        }
+        Ok(ExternalOpenTarget {
+            kind: "external-file".into(),
+            file_path: file_path.clone(),
+            rel_path: None,
+            page: Some("localfiles".into()),
+        })
     })
     .await
 }

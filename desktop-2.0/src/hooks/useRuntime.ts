@@ -14,6 +14,10 @@ export function useRuntime() {
   const checkForUpdates = useDataStore((state) => state.checkForUpdates);
   const openExternalUrl = useDataStore((state) => state.openExternalUrl);
   const printCurrentWindow = useDataStore((state) => state.printCurrentWindow);
+  const saveImageToLocal = useDataStore((state) => state.saveImageToLocal);
+  const copyImageToClipboard = useDataStore((state) => state.copyImageToClipboard);
+  const revealPath = useDataStore((state) => state.revealPath);
+  const classifyExternalOpen = useDataStore((state) => state.classifyExternalOpen);
 
   return {
     sshPublicKey: runtime.sshPublicKey,
@@ -37,5 +41,9 @@ export function useRuntime() {
     checkForUpdates,
     openExternalUrl,
     printCurrentWindow,
+    saveImageToLocal,
+    copyImageToClipboard,
+    revealPath,
+    classifyExternalOpen,
   };
 }

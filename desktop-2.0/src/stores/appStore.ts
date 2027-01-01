@@ -14,7 +14,8 @@ export type PageId =
   | "localfiles"
   | "vault"
   | "settings";
-export type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "system";
+export type SettingsSection = "general" | "clipboard" | "sync" | "integrations" | "shortcuts" | "about";
 export type Locale = "en" | "zh";
 
 interface AppPreferences {
@@ -34,6 +35,14 @@ interface AppState extends AppPreferences {
   pendingOpenPath: string | null;
   setPendingOpenPath: (path: string | null) => void;
   consumePendingOpenPath: () => void;
+  /** External file path requested by OS file association / Open With. */
+  pendingExternalPath: string | null;
+  setPendingExternalPath: (path: string | null) => void;
+  consumePendingExternalPath: () => void;
+  /** Settings tab requested by another page (View sync details, update, etc.). */
+  settingsSection: SettingsSection | null;
+  openSettingsSection: (section: SettingsSection) => void;
+  consumeSettingsSection: () => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   setLocale: (locale: Locale) => void;
@@ -46,7 +55,7 @@ interface AppState extends AppPreferences {
 const START_VIEW: AppView = import.meta.env.VITE_START_VIEW === "library" ? "library" : "onboarding";
 
 const DEFAULT_PREFERENCES: AppPreferences = {
-  theme: "light",
+  theme: "system",
   locale: "en",
   sidebarCollapsed: false,
 };
@@ -81,6 +90,8 @@ export const useAppStore = create<AppState>()(
       view: START_VIEW,
       page: initialPage(),
       pendingOpenPath: null,
+      pendingExternalPath: null,
+      settingsSection: null,
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
       setPage: (page) => {
@@ -93,6 +104,17 @@ export const useAppStore = create<AppState>()(
       },
       setPendingOpenPath: (pendingOpenPath) => set({ pendingOpenPath }),
       consumePendingOpenPath: () => set({ pendingOpenPath: null }),
+      setPendingExternalPath: (pendingExternalPath) => set({ pendingExternalPath }),
+      consumePendingExternalPath: () => set({ pendingExternalPath: null }),
+      openSettingsSection: (settingsSection) => {
+        try {
+          sessionStorage.setItem("gitmemo-2.0-page", "settings");
+        } catch {
+          /* sessionStorage unavailable */
+        }
+        set({ settingsSection, page: "settings" });
+      },
+      consumeSettingsSection: () => set({ settingsSection: null }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
       setLocale: (locale) => set({ locale }),

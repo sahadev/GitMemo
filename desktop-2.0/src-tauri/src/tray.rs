@@ -8,7 +8,7 @@ use crate::state::now_rfc3339_local;
 use gitmemo_core::services::content as core_content;
 use gitmemo_core::storage::events::{ChangeEvent, ChangeScope};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
 pub(crate) fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -21,13 +21,19 @@ pub(crate) fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let clipboard_label = if clipboard::is_watching() {
+        "Pause clipboard capture"
+    } else {
+        "Resume clipboard capture"
+    };
     let clipboard_item = MenuItem::with_id(
         app,
         "tray-clipboard",
-        "Toggle clipboard capture",
+        clipboard_label,
         true,
         None::<&str>,
     )?;
+    let clipboard_item_for_event = clipboard_item.clone();
     let quit = MenuItem::with_id(app, "tray-quit", "Quit", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
@@ -39,7 +45,27 @@ pub(crate) fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id("gitmemo-tray")
         .menu(&menu)
         .tooltip("GitMemo")
-        .on_menu_event(|app, event| match event.id.as_ref() {
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                let app = tray.app_handle();
+                if let Some(window) = app.get_webview_window("main") {
+                    let visible = window.is_visible().unwrap_or(false);
+                    if visible {
+                        let _ = window.hide();
+                    } else {
+                        let _ = window.show();
+                        let _ = window.unminimize();
+                        let _ = window.set_focus();
+                    }
+                }
+            }
+        })
+        .on_menu_event(move |app, event| match event.id.as_ref() {
             "tray-open" => {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.show();
@@ -83,6 +109,11 @@ pub(crate) fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             "tray-clipboard" => {
                 match clipboard::toggle_watch_from_tray(app) {
                     Ok(watching) => {
+                        let _ = clipboard_item_for_event.set_text(if watching {
+                            "Pause clipboard capture"
+                        } else {
+                            "Resume clipboard capture"
+                        });
                         let _ = app.emit("clipboard-status-changed", watching);
                     }
                     Err(error) => eprintln!("[gitmemo] tray clipboard toggle failed: {error}"),

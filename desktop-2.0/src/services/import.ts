@@ -30,6 +30,27 @@ export async function pickImportFiles(options?: PickImportFilesOptions): Promise
   return paths.length > 0 ? paths : null;
 }
 
+/** Open the native picker for a single Markdown/plain-text file. */
+export async function pickSingleFile(options?: PickImportFilesOptions): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    throw new Error("File picker is unavailable outside the desktop runtime.");
+  }
+  const raw: unknown = await open({
+    title: options?.title,
+    multiple: false,
+    directory: false,
+    filters: options?.filters ?? [
+      { name: "Markdown / Text", extensions: ["md", "markdown", "mdx", "mdc", "txt"] },
+    ],
+  });
+  if (typeof raw === "string" && raw.trim()) return raw;
+  if (Array.isArray(raw)) {
+    const first = raw.find((item): item is string => typeof item === "string" && item.trim().length > 0);
+    return first ?? null;
+  }
+  return null;
+}
+
 /** Validate paths against size/type limits without importing them. */
 export async function checkImportFiles(paths: string[]): Promise<ImportCheckResult> {
   return invokeCommand<ImportCheckResult>("check_import_files", { paths });

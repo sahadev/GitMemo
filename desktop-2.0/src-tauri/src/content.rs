@@ -6,6 +6,9 @@
 
 use crate::git_queue;
 use crate::overview::resolve_sync_dir;
+use base64::Engine;
+use serde::Serialize;
+use std::path::{Path, PathBuf};
 use gitmemo_core::services::content::{
     self, CaptureNowResult, ClipImageData, ClipImageEntry, ContentDetail, ContentListPage, CreateNoteResult,
     DeleteContentResult, ListContentParams, SaveClipsAsNoteResult, SavedAttachment, SaveContentResult, SearchPage,
@@ -16,6 +19,99 @@ use gitmemo_core::services::favorites::{
 };
 
 const DEFAULT_LIST_LIMIT: usize = 20;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchDeleteItemFailure {
+    pub path: String,
+    pub error: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchDeleteResult {
+    pub deleted_paths: Vec<String>,
+    pub failed: Vec<BatchDeleteItemFailure>,
+    pub message: String,
+    pub can_undo: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedLocalImage {
+    pub path: String,
+    pub message: String,
+}
+
+fn decode_image_source(
+    sync_dir: &Path,
+    data_url: Option<String>,
+    file_path: Option<String>,
+) -> Result<(Vec<u8>, Option<String>), String> {
+    if let Some(raw_path) = file_path.filter(|value| !value.trim().is_empty()) {
+        let trimmed = raw_path.trim();
+        let candidate = PathBuf::from(trimmed);
+        let full = if candidate.is_absolute() {
+            candidate
+        } else {
+            if trimmed.split('/').any(|part| part == "..") || trimmed.contains('\\') {
+                return Err("Invalid image path".into());
+            }
+            sync_dir.join(candidate)
+        };
+        let bytes = std::fs::read(&full).map_err(|e| format!("Could not read image: {e}"))?;
+        let name = full.file_name().map(|value| value.to_string_lossy().to_string());
+        return Ok((bytes, name));
+    }
+    let url = data_url.ok_or_else(|| "No image source".to_string())?;
+    let (meta, payload) = url
+        .split_once(',')
+        .ok_or_else(|| "Invalid image data URL".to_string())?;
+    if !meta.starts_with("data:image/") {
+        return Err("Unsupported image source".into());
+    }
+    let mime = meta
+        .trim_start_matches("data:")
+        .split(';')
+        .next()
+        .unwrap_or("image/png");
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(payload.as_bytes())
+        .map_err(|e| format!("Invalid image data: {e}"))?;
+    Ok((bytes, Some(format!("mime:{mime}"))))
+}
+
+fn unique_image_path(dir: &Path, raw_name: &str) -> PathBuf {
+    let safe: String = raw_name
+        .chars()
+        .map(|ch| if matches!(ch, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { '_' } else { ch })
+        .collect();
+    let name = if safe.trim().is_empty() { "gitmemo-image.png".to_string() } else { safe };
+    let candidate = dir.join(&name);
+    if !candidate.exists() {
+        return candidate;
+    }
+    let path = Path::new(&name);
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("gitmemo-image");
+    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("png");
+    for index in 1..1000 {
+        let next = dir.join(format!("{stem}-{index}.{ext}"));
+        if !next.exists() {
+            return next;
+        }
+    }
+    candidate
+}
+
+fn extension_for_mime(mime: &str) -> &'static str {
+    match mime {
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        "image/svg+xml" => "svg",
+        _ => "png",
+    }
+}
 
 async fn run_blocking<T, F>(work: F) -> Result<T, String>
 where
@@ -202,6 +298,101 @@ pub async fn capture_conversations_now() -> Result<CaptureNowResult, String> {
     .await?;
     git_queue::enqueue("conversations: capture");
     Ok(result)
+}
+
+#[tauri::command]
+pub async fn delete_clips(paths: Vec<String>) -> Result<BatchDeleteResult, String> {
+    let result = run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        let mut deleted: Vec<String> = Vec::new();
+        let mut failed: Vec<BatchDeleteItemFailure> = Vec::new();
+        for path in paths {
+            match content::delete_content_at(&sync_dir, &path) {
+                Ok(outcome) => {
+                    if outcome.deleted_paths.is_empty() {
+                        deleted.push(outcome.path);
+                    } else {
+                        deleted.extend(outcome.deleted_paths);
+                    }
+                }
+                Err(error) => failed.push(BatchDeleteItemFailure {
+                    path,
+                    error: error.to_string(),
+                }),
+            }
+        }
+        Ok(BatchDeleteResult {
+            can_undo: !deleted.is_empty(),
+            message: format!("Deleted {} item(s)", deleted.len()),
+            deleted_paths: deleted,
+            failed,
+        })
+    })
+    .await?;
+    if !result.deleted_paths.is_empty() {
+        git_queue::enqueue("clips: batch delete");
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn save_image_to_local(
+    app: tauri::AppHandle,
+    data_url: Option<String>,
+    file_path: Option<String>,
+    file_name: Option<String>,
+) -> Result<SavedLocalImage, String> {
+    use tauri::Manager;
+    run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        let (bytes, inferred) = decode_image_source(&sync_dir, data_url, file_path)?;
+        if bytes.is_empty() {
+            return Err("Image is empty".into());
+        }
+        let base = app
+            .path()
+            .picture_dir()
+            .or_else(|_| app.path().download_dir())
+            .map_err(|e| e.to_string())?;
+        let dir = base.join("GitMemo");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let name = file_name
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| inferred.and_then(|value| {
+                if let Some(mime) = value.strip_prefix("mime:") {
+                    Some(format!(
+                        "gitmemo-image-{}.{}",
+                        chrono::Local::now().format("%Y%m%d-%H%M%S"),
+                        extension_for_mime(mime)
+                    ))
+                } else {
+                    Some(value)
+                }
+            }))
+            .unwrap_or_else(|| {
+                format!(
+                    "gitmemo-image-{}.png",
+                    chrono::Local::now().format("%Y%m%d-%H%M%S")
+                )
+            });
+        let target = unique_image_path(&dir, &name);
+        std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+        Ok(SavedLocalImage {
+            path: target.to_string_lossy().to_string(),
+            message: "Image saved".into(),
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn copy_image_to_clipboard(
+    data_url: Option<String>,
+    file_path: Option<String>,
+) -> Result<(), String> {
+    let sync_dir = resolve_sync_dir();
+    let (bytes, _) = run_blocking(move || decode_image_source(&sync_dir, data_url, file_path)).await?;
+    run_blocking(move || crate::clipboard::write_image_to_clipboard(&bytes)).await
 }
 
 #[tauri::command]

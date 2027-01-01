@@ -2,12 +2,15 @@ import type {
   CaptureNowResult,
   ClipImageData,
   ClipImageEntry,
+  BatchDeleteResult,
   ContentDetail,
+  ImageActionInput,
   ContentListPage,
   CreateNoteInput,
   CreateNoteResult,
   DeleteContentResult,
   SavedAttachment,
+  SavedLocalImage,
   ListContentParams,
   SaveClipsAsNoteResult,
   SaveContentResult,
@@ -140,4 +143,26 @@ export async function savePastedAttachment(
     mimeType,
     fileName: fileName ?? null,
   });
+}
+
+/** Delete several clips in one backend call and one Git commit. */
+export async function deleteClips(paths: string[]): Promise<BatchDeleteResult> {
+  return invokeCommand<BatchDeleteResult>("delete_clips", { paths }, 30000);
+}
+
+/** Save a clipboard/Markdown image to the user's Pictures/GitMemo folder. */
+export async function saveImageToLocal(input: ImageActionInput): Promise<SavedLocalImage> {
+  return invokeCommand<SavedLocalImage>("save_image_to_local", {
+    dataUrl: input.dataUrl ?? null,
+    filePath: input.filePath ?? null,
+    fileName: input.fileName ?? null,
+  }, 30000);
+}
+
+/** Copy an image (data URL or library file) to the system clipboard without re-capturing it. */
+export async function copyImageToClipboard(input: ImageActionInput): Promise<void> {
+  return invokeCommand<void>("copy_image_to_clipboard", {
+    dataUrl: input.dataUrl ?? null,
+    filePath: input.filePath ?? null,
+  }, 30000);
 }

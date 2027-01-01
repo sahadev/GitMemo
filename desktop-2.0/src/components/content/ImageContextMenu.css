@@ -1,0 +1,44 @@
+.image-ctx-menu {
+  position: fixed;
+  z-index: 1200;
+  min-width: 178px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--paper, #fff);
+  border: 1px solid var(--line-strong, #d6cfc2);
+  border-radius: 11px;
+  box-shadow: 0 16px 38px rgba(18, 36, 32, 0.22);
+}
+
+.image-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink, #1d2b28);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.image-ctx-item:hover,
+.image-ctx-item:focus-visible {
+  background: var(--cream, #f4efe4);
+  outline: none;
+}
+
+.image-ctx-item .ico {
+  width: 14px;
+  height: 14px;
+  opacity: 0.75;
+  flex: 0 0 auto;
+}

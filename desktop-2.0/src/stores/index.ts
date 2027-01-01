@@ -1,5 +1,5 @@
 export { useAppStore } from "./appStore";
-export type { AppView, Locale, PageId, Theme } from "./appStore";
+export type { AppView, Locale, PageId, SettingsSection, Theme } from "./appStore";
 export { useDataStore, DEFAULT_PAGE_SIZE, DEFAULT_SETTINGS } from "./dataStore";
 export type {
   AppMetaSliceState,

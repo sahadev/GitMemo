@@ -19,6 +19,8 @@ export function useExternalFiles() {
   const clearExternalFiles = useDataStore((state) => state.clearExternalFiles);
   const clearMissingExternalFiles = useDataStore((state) => state.clearMissingExternalFiles);
   const revealPath = useDataStore((state) => state.revealPath);
+  const setExternalStarred = useDataStore((state) => state.setExternalStarred);
+  const pickExternalFile = useDataStore((state) => state.pickExternalFile);
 
   const load = useCallback(() => loadExternalFiles(), [loadExternalFiles]);
   const refresh = useCallback(() => refreshExternalFiles(), [refreshExternalFiles]);
@@ -40,6 +42,8 @@ export function useExternalFiles() {
     clearExternalFiles,
     clearMissingExternalFiles,
     revealPath,
+    setExternalStarred,
+    pickExternalFile,
 
     externalFileDetail: detailSlice,
     path: detailSlice.path,

@@ -1,4 +1,4 @@
-import type { ExternalFileContent, ExternalFileItem } from "../types/data";
+import type { ExternalFileContent, ExternalFileItem, ExternalOpenTarget } from "../types/data";
 import { invokeCommand } from "./invoke";
 
 /** List indexed external local files (refreshes existence metadata). */
@@ -42,4 +42,24 @@ export async function clearMissingExternalFiles(): Promise<ExternalFileItem[]> {
 /** Reveal an absolute path in the OS file manager. */
 export async function revealPath(path: string): Promise<void> {
   return invokeCommand<void>("reveal_path", { path });
+}
+
+/** Toggle the starred flag on an external file record. */
+export async function setExternalFileStarred(path: string, starred: boolean): Promise<ExternalFileItem> {
+  return invokeCommand<ExternalFileItem>("set_external_file_starred", { path, starred });
+}
+
+/** Start polling the active external/editor file for on-disk changes. */
+export async function watchExternalFile(filePath: string): Promise<void> {
+  return invokeCommand<void>("watch_external_file", { filePath });
+}
+
+/** Stop polling external file changes. */
+export async function stopExternalFileWatch(): Promise<void> {
+  return invokeCommand<void>("stop_external_file_watch");
+}
+
+/** Classify a file passed from OS file associations into a library or external target. */
+export async function classifyExternalOpenTarget(filePath: string): Promise<ExternalOpenTarget> {
+  return invokeCommand<ExternalOpenTarget>("classify_external_open_target", { filePath });
 }

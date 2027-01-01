@@ -34,6 +34,7 @@ import {
 import {
   useClickOutside,
   useContentDetail,
+  usePendingOpenPath,
   useDebouncedValue,
   useExternalFiles,
   useFavorites,
@@ -187,6 +188,7 @@ export default function FavoritesPage() {
   const favorites = useFavorites();
   const pageTop = usePageTopCollapse("gitmemo-favorites-page-top-collapsed");
   const content = useContentDetail();
+  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
   const external = useExternalFiles();
   const { meta: overviewMeta } = useOverview();
   const platform = usePlatformFlags();
@@ -403,6 +405,16 @@ export default function FavoritesPage() {
     external.closeExternalFile();
     if (entry.relPath) void content.openContent(entry.relPath);
   };
+
+  useEffect(() => {
+    if (!pendingOpenPath) return;
+    const match = favorites.items.find(
+      (entry) => entry.relPath === pendingOpenPath || entry.targetId === pendingOpenPath,
+    );
+    if (!match) return;
+    consumePendingOpenPath();
+    openEntry(match);
+  }, [pendingOpenPath, favorites.items, consumePendingOpenPath]);
 
   const handleRefreshList = () => {
     void favorites.refresh();

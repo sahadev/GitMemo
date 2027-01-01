@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useClipImagePreview, useRuntime } from "../../hooks";
+import { useClipImagePreview, useImageContextMenu, useRuntime } from "../../hooks";
 import {
   resolveMarkdownImagePath,
   stripMarkdownFrontmatter,
@@ -48,6 +48,7 @@ function MarkdownImage({
 }) {
   const resolved = src ? resolveMarkdownImagePath(filePath, src) : null;
   const preview = useClipImagePreview(resolved ?? undefined);
+  const { openMenu, menuElement } = useImageContextMenu();
   if (!src) return null;
   if (!resolved) {
     return <img src={src} alt={alt || ""} title={title} loading="lazy" />;
@@ -59,7 +60,23 @@ function MarkdownImage({
       </span>
     );
   }
-  return <img src={preview.src} alt={alt || ""} title={title} />;
+  return (
+    <>
+      <img
+        src={preview.src}
+        alt={alt || ""}
+        title={title}
+        onContextMenu={(event) =>
+          openMenu(event, {
+            dataUrl: preview.src,
+            filePath: resolved,
+            fileName: resolved?.split("/").pop() ?? undefined,
+          })
+        }
+      />
+      {menuElement}
+    </>
+  );
 }
 
 /** Shared safe Markdown renderer used by read views, editor previews and detail modals. */

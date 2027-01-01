@@ -8,8 +8,11 @@ import {
   useToast,
   type PageId,
   usePendingOpenPath,
+  usePendingExternalPath,
   useImports,
   useNativeFileDrop,
+  useRuntime,
+  useExternalFiles,
 } from "../../hooks";
 import {
   focusMainWindow,
@@ -17,6 +20,7 @@ import {
   listenQuickPasteNavigate,
   listenQuickPasteOpen,
 } from "../../services/globalShortcuts";
+import { appReady, listenSystemOpenFile } from "../../services";
 import DropZoneOverlay from "./DropZoneOverlay";
 import QuickPasteOverlay from "./QuickPasteOverlay";
 import QuickSearchOverlay from "./QuickSearchOverlay";
@@ -92,7 +96,10 @@ const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
 export function GlobalOverlays() {
   const { setPage } = usePage();
   const { setPendingOpenPath } = usePendingOpenPath();
+  const { setPendingExternalPath: setPendingExternal } = usePendingExternalPath();
   const { importPaths, importMarkdownPaths } = useImports();
+  const { classifyExternalOpen } = useRuntime();
+  const { addExternalFile } = useExternalFiles();
   const { showToast } = useToast();
   const { openContent } = useContentDetail();
   const { settings, status: settingsStatus, loadSettings } = useSettings();
@@ -106,6 +113,47 @@ export function GlobalOverlays() {
   useEffect(() => {
     if (settingsStatus === "idle") void loadSettings();
   }, [settingsStatus, loadSettings]);
+
+  useEffect(() => {
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+    const keep = (unlisten: () => void) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    };
+    const routeOpen = async (filePath: string) => {
+      if (!filePath.trim()) return;
+      try {
+        const target = await classifyExternalOpen(filePath);
+        if (target.kind === "sync" && target.relPath) {
+          setPendingOpenPath(target.relPath);
+          if (isPageId(target.page)) setPage(target.page);
+        } else if (target.kind === "external-file") {
+          const item = await addExternalFile(target.filePath);
+          setPendingExternal(item.path);
+          setPage("localfiles");
+        } else {
+          showToast(t("Unsupported file: {0}", target.filePath), { tone: "error" });
+        }
+      } catch (cause) {
+        showToast(t("Open failed: {0}", cause instanceof Error ? cause.message : String(cause)), { tone: "error" });
+      }
+    };
+    void listenSystemOpenFile((filePath) => {
+      void routeOpen(filePath);
+    })
+      .then(keep)
+      .catch(() => {});
+    void appReady()
+      .then((pending) => {
+        for (const filePath of pending) void routeOpen(filePath);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      for (const unlisten of unlisteners) unlisten();
+    };
+  }, [addExternalFile, classifyExternalOpen, setPage, setPendingExternal, setPendingOpenPath, showToast]);
 
   useNativeFileDrop((paths) => {
     const isMarkdown = (path: string) => /\.(md|markdown|mdx|mdc)$/i.test(path);
