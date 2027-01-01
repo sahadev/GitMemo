@@ -68,6 +68,7 @@ const INTEGER_FORMAT = new Intl.NumberFormat("en-US");
 const DECIMAL_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const MAX_ZOOM = 8;
 const MIN_ZOOM = 0.5;
+const CLEANER_PAGE_SIZE = 60;
 
 const SORT_OPTIONS = [
   { value: "updated", label: "Recently updated" },
@@ -932,6 +933,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
 
   const [view, setView] = useState<"list" | "preview">("list");
   const [index, setIndex] = useState(0);
+  const [listLimit, setListLimit] = useState(CLEANER_PAGE_SIZE);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -1167,7 +1169,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
         <div className="cleaner-list">
-          {items.map((item, itemIndex) => (
+          {items.slice(0, listLimit).map((item, itemIndex) => (
             <button key={item.path} type="button" className="cleaner-row" onClick={() => openPreview(itemIndex)}>
               <span className="cleaner-thumb">
                 <ClipThumbnail imagePath={item.path} />
@@ -1185,6 +1187,18 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        {items.length > listLimit ? (
+          <div className="cleaner-load-more">
+            <Button
+              variant="soft"
+              size="sm"
+              onClick={() => setListLimit((value) => value + CLEANER_PAGE_SIZE)}
+            >
+              Show more ({formatInt(Math.min(CLEANER_PAGE_SIZE, items.length - listLimit))} of{" "}
+              {formatInt(items.length - listLimit)} remaining)
+            </Button>
+          </div>
+        ) : null}
       </>
     );
 

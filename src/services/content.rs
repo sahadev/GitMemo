@@ -3005,6 +3005,23 @@ mod tests {
     }
 
     #[test]
+    fn read_clip_image_data_returns_base64_and_validates_paths() {
+        let lib = seed_library();
+        let rel = "clips/2025-05-07/shot-screenshot.png";
+        let data = read_clip_image_data_at(lib.path(), rel).unwrap();
+        assert_eq!(data.mime, "image/png");
+        assert!(data.size_bytes > 0);
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(&data.base64)
+            .unwrap();
+        assert_eq!(decoded, std::fs::read(lib.path().join(rel)).unwrap());
+
+        assert!(read_clip_image_data_at(lib.path(), "notes/manual/alpha.md").is_err());
+        assert!(read_clip_image_data_at(lib.path(), "../outside.png").is_err());
+        assert!(read_clip_image_data_at(lib.path(), "clips/2025-05-07/missing.png").is_err());
+    }
+
+    #[test]
     fn clip_image_helpers_list_sync_delete_and_undo() {
         let lib = seed_library();
         pending_images::add(

@@ -124,6 +124,7 @@ pub fn run() {
             content::save_clips_as_note,
             content::capture_conversations_now,
             content::list_clip_images,
+            content::read_clip_image,
             content::delete_clip_image,
             content::undo_delete_image,
             content::pending_clip_image_count,

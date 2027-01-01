@@ -6,7 +6,7 @@
 
 use crate::overview::resolve_sync_dir;
 use gitmemo_core::services::content::{
-    self, CaptureNowResult, ClipImageEntry, ContentDetail, ContentListPage, CreateNoteResult,
+    self, CaptureNowResult, ClipImageData, ClipImageEntry, ContentDetail, ContentListPage, CreateNoteResult,
     DeleteContentResult, ListContentParams, SaveClipsAsNoteResult, SaveContentResult, SearchPage,
     SyncImagesResult, UndoDeleteResult,
 };
@@ -159,6 +159,15 @@ pub async fn capture_conversations_now() -> Result<CaptureNowResult, String> {
     run_blocking(|| {
         let sync_dir = resolve_sync_dir();
         content::capture_conversations_now_at(&sync_dir).map_err(|e| e.to_string())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn read_clip_image(image_path: String) -> Result<ClipImageData, String> {
+    run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        content::read_clip_image_data_at(&sync_dir, &image_path).map_err(|e| e.to_string())
     })
     .await
 }

@@ -633,3 +633,10 @@
   overflow: auto;
   margin-top: 12px;
 }
+
+
+.cleaner-load-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+}
