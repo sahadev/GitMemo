@@ -26,6 +26,7 @@ import {
   useAutoLoadMore,
   useClickOutside,
   useContentDetail,
+  usePendingOpenPath,
   useDebouncedValue,
   useKeyboardShortcuts,
   useMenuKeyboardNav,
@@ -292,6 +293,28 @@ function SearchSkeleton() {
   );
 }
 
+const SEARCH_SESSION_KEY = "gitmemo-2.0-search-state";
+
+interface SavedSearchSession {
+  query: string;
+  type: SearchTypeFilter;
+  selectedPath?: string | null;
+}
+
+function readSavedSearchSession(): SavedSearchSession | null {
+  try {
+    const raw = sessionStorage.getItem(SEARCH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedSearchSession>;
+    const query = typeof parsed.query === "string" ? parsed.query : "";
+    const type: SearchTypeFilter = parsed.type === "note" || parsed.type === "conversation" || parsed.type === "clip" ? parsed.type : "all";
+    const selectedPath = typeof parsed.selectedPath === "string" ? parsed.selectedPath : null;
+    return { query, type, selectedPath };
+  } catch {
+    return null;
+  }
+}
+
 export default function SearchPage() {
   const printDocument = useDocumentPrint();
   const {
@@ -326,13 +349,16 @@ export default function SearchPage() {
     undoDelete,
   } = useContentDetail();
   const { setPage } = usePage();
+  const { pendingOpenPath, consumePendingOpenPath } = usePendingOpenPath();
   const { showToast } = useToast();
   const shortcuts = useShortcutSettings();
   const { meta: overviewMeta } = useOverview();
   const flags = usePlatformFlags();
   const { copied, copyText, clearCopied } = useTimedCopy<string>({ resetDelay: 1600 });
 
-  const [input, setInput] = useState("");
+  const savedSessionRef = useRef<SavedSearchSession | null>(null);
+  if (savedSessionRef.current === null) savedSessionRef.current = readSavedSearchSession();
+  const [input, setInput] = useState(() => savedSessionRef.current?.query ?? "");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [split, setSplit] = useState(false);
@@ -449,15 +475,36 @@ export default function SearchPage() {
   const previousPathRef = useRef<string | null>(path);
 
   useEffect(() => {
-    lastRequestRef.current = "\u0000all";
+    const saved = savedSessionRef.current;
+    const nextQuery = saved?.query ?? "";
+    const nextType = saved?.type ?? "all";
+    lastRequestRef.current = `${nextQuery}\u0000${nextType}`;
     closeContent();
-    void searchContent("", "all");
+    void searchContent(nextQuery, nextType);
+    if (saved?.selectedPath) void openContent(saved.selectedPath);
     inputRef.current?.focus();
     return () => {
       clearSearch();
       closeContent();
     };
-  }, [searchContent, clearSearch, closeContent]);
+  }, [searchContent, clearSearch, closeContent, openContent]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        SEARCH_SESSION_KEY,
+        JSON.stringify({ query: input.trim(), type, selectedPath: path ?? null }),
+      );
+    } catch {
+      /* sessionStorage unavailable */
+    }
+  }, [input, type, path]);
+
+  useEffect(() => {
+    if (!pendingOpenPath) return;
+    consumePendingOpenPath();
+    void openContent(pendingOpenPath);
+  }, [pendingOpenPath, consumePendingOpenPath, openContent]);
 
   useEffect(() => {
     const nextQuery = debouncedInput.trim();
