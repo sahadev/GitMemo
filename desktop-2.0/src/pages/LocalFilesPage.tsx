@@ -43,6 +43,8 @@ import {
   useDocumentPrint,
 } from "../hooks";
 import "./localfiles.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 const ROOT_ORDER = ["anonymous", "claude", "cursor", "codex"];
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"]);
@@ -50,7 +52,7 @@ const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "svg", "webp", "b
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string" && error.trim()) return error.trim();
-  return "Something went wrong";
+  return t("Something went wrong");
 }
 
 function fileExtension(path: string): string {
@@ -66,10 +68,10 @@ function isMarkdownPath(path: string): boolean {
 
 function fileBadge(path: string): { label: string; className: string } {
   const ext = fileExtension(path);
-  if (!ext) return { label: "FILE", className: "" };
-  if (ext === "md" || ext === "markdown") return { label: "MD", className: "code" };
+  if (!ext) return { label: t("FILE"), className: "" };
+  if (ext === "md" || ext === "markdown") return { label: t("MD"), className: "code" };
   if (ext === "mdx") return { label: "MDX", className: "code" };
-  if (ext === "mdc") return { label: "MDC", className: "code" };
+  if (ext === "mdc") return { label: t("MDC"), className: "code" };
   if (ext === "txt") return { label: "TXT", className: "doc" };
   if (ext === "pdf") return { label: "PDF", className: "pdf" };
   if (IMAGE_EXTENSIONS.has(ext)) return { label: ext.toUpperCase().slice(0, 4), className: "img" };
@@ -97,27 +99,17 @@ function formatShortDate(value?: string | null): string {
   const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const dayDiff = Math.round((todayStart - dateStart) / 86400000);
   if (dayDiff === 0) {
-    return `Today ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    return t("Today {0}", date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
   }
-  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff === 1) return t("Yesterday");
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatMonthDay(date, { year: !sameYear });
 }
 
 function formatLongDate(value?: string | null): string {
   const date = parseDate(value);
   if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 function formatFileSize(bytes?: number | null): string {
@@ -154,14 +146,14 @@ function validateRelativeInput(value: string): string | null {
   const trimmed = value.trim().replace(/\\/g, "/");
   if (!trimmed) return null;
   if (trimmed.startsWith("/") || /^[A-Za-z]:/.test(trimmed)) {
-    return "Use a path relative to the current folder, not an absolute path.";
+    return t("Use a path relative to the current folder, not an absolute path.");
   }
   const parts = trimmed.split("/");
   if (parts.some((part) => part === "." || part === "..")) {
-    return "A path can't contain . or .. segments.";
+    return t("A path can't contain . or .. segments.");
   }
   if (parts.some((part) => !part.trim())) {
-    return "A path can't contain empty segments.";
+    return t("A path can't contain empty segments.");
   }
   return null;
 }
@@ -173,34 +165,39 @@ function fileErrorCopy(
   const msg = error ?? "";
   if (/too large|max 8\s*MB/i.test(msg)) {
     return {
-      title: "File is too large to preview",
+      title: t("File is too large to preview"),
       message:
-        "Files larger than 8 MB open in an external editor. Use Reveal to open the file outside GitMemo.",
+        t("Files larger than 8 MB open in an external editor. Use Reveal to open the file outside GitMemo."),
     };
   }
   if (/not found|no such file|os error 2/i.test(msg)) {
     return {
-      title: "File not found",
+      title: t("File not found"),
       message:
         kind === "external"
-          ? "GitMemo can't find this file on disk. It may have been moved or deleted — GitMemo never deletes files on disk."
-          : "This file no longer exists on disk. Refresh the folder to see its current contents.",
+          ? t("GitMemo can't find this file on disk. It may have been moved or deleted — GitMemo never deletes files on disk.")
+          : t("This file no longer exists on disk. Refresh the folder to see its current contents."),
     };
   }
   if (/unsupported file type/i.test(msg)) {
     return {
-      title: "Unsupported file type",
+      title: t("Unsupported file type"),
       message:
-        "Only Markdown and plain text files (.md, .markdown, .mdx, .mdc, .txt) can be opened as external files.",
+        t("Only Markdown and plain text files (.md, .markdown, .mdx, .mdc, .txt) can be opened as external files."),
     };
   }
   return {
-    title: "Couldn't open this file",
+    title: t("Couldn't open this file"),
     message:
       kind === "external"
-        ? "The file could not be read from disk. Check that it still exists, then reload from disk."
-        : "The file could not be read from the editor workspace. Refresh the folder and try again.",
+        ? t("The file could not be read from disk. Check that it still exists, then reload from disk.")
+        : t("The file could not be read from the editor workspace. Refresh the folder and try again."),
   };
+}
+
+function localizedRootLabel(root: { id: string; label: string }): string {
+  if (root.id === "anonymous") return t("Anonymous");
+  return root.label;
 }
 
 export default function LocalFilesPage() {
@@ -215,10 +212,10 @@ export default function LocalFilesPage() {
 
   const revealLabel =
     platform.os === "windows"
-      ? "Reveal in File Explorer"
+      ? t("Reveal in File Explorer")
       : platform.os === "macos"
-        ? "Reveal in Finder"
-        : "Reveal in file manager";
+        ? t("Reveal in Finder")
+        : t("Reveal in file manager");
 
   /* Page-level chrome */
   const [refreshingAll, setRefreshingAll] = useState(false);
@@ -308,7 +305,7 @@ export default function LocalFilesPage() {
   const extPath = external.path ?? "";
   const extDetail = external.detail;
   const extItem = extPath ? external.items.find((item) => item.path === extPath) ?? null : null;
-  const extName = basename(extPath) || extItem?.name || "External file";
+  const extName = basename(extPath) || extItem?.name || t("External file");
   const extIsMarkdown = isMarkdownPath(extPath || extItem?.name || "");
   const extCanEdit = Boolean(extDetail) && !external.detailLoading;
   const extDiskChanged = Boolean(
@@ -338,7 +335,7 @@ export default function LocalFilesPage() {
   const rootUnavailable = Boolean(currentRoot && !currentRoot.exists);
   const canCreateInRoot = Boolean(currentRoot?.exists);
   const rootSegments = editor.rel ? editor.rel.split("/").filter(Boolean) : [];
-  const rootLabel = currentRoot?.label ?? editor.root ?? "Workspace";
+  const rootLabel = currentRoot ? localizedRootLabel(currentRoot) : editor.root ?? t("Workspace");
   const crumbs: Array<{ label: string; rel: string; title: string }> = [
     { label: rootLabel, rel: "", title: currentRoot?.path ?? rootLabel },
     ...rootSegments.map((segment, index) => {
@@ -352,9 +349,9 @@ export default function LocalFilesPage() {
   const sfRel = sf.rel ?? "";
   const editorModalOpen = Boolean(sf.rel) && sf.status !== "idle";
   const sfRoot = editor.roots.find((root) => root.id === sf.root) ?? (sf.root ? null : currentRoot);
-  const sfRootLabel = sfRoot?.label ?? (sf.root ?? editor.root ?? "Workspace");
+  const sfRootLabel = sfRoot ? localizedRootLabel(sfRoot) : sf.root ?? editor.root ?? t("Workspace");
   const sfAbsPath = sf.absPath ?? (sfRoot ? absoluteDisplayPath(sfRoot.path, sfRel) : sfRel);
-  const sfName = basename(sfRel) || "Editor file";
+  const sfName = basename(sfRel) || t("Editor file");
   const sfIsMarkdown = isMarkdownPath(sfRel);
   const sfEntry = editor.entries.find((entry) => !entry.isDir && entry.path === sfRel) ?? null;
   const editorCanEdit = sf.status === "ready" && !sf.binary && Boolean(sfRel);
@@ -394,11 +391,11 @@ export default function LocalFilesPage() {
     if (adding) return;
     const trimmed = addPath.trim();
     if (!trimmed) {
-      setAddError("Enter the absolute path to a Markdown or text file.");
+      setAddError(t("Enter the absolute path to a Markdown or text file."));
       return;
     }
     if (!/^(\/|[A-Za-z]:[\\/])/.test(trimmed)) {
-      setAddError("Use an absolute path (starting with / or a drive letter).");
+      setAddError(t("Use an absolute path (starting with / or a drive letter)."));
       return;
     }
     setAdding(true);
@@ -408,12 +405,12 @@ export default function LocalFilesPage() {
       setAddOpen(false);
       setAddPath("");
       setAddError(null);
-      showToast(`Added ${item.name}`, { tone: "success" });
+      showToast(t("Added {0}", item.name), { tone: "success" });
       void external.openExternalFile(item.path);
     } catch (error) {
       const message = errorMessage(error);
       setAddError(message);
-      showToast(`Could not open file: ${message}`, { tone: "error" });
+      showToast(t("Could not open file: {0}", message), { tone: "error" });
     } finally {
       setAdding(false);
     }
@@ -425,11 +422,11 @@ export default function LocalFilesPage() {
     setExternalBusy("clear-missing");
     try {
       await external.clearMissingExternalFiles();
-      showToast(`Cleared ${removed} missing ${removed === 1 ? "file" : "files"} from the list`, {
+      showToast(t("Cleared {0} missing {1} from the list", removed, removed === 1 ? "file" : "files"), {
         tone: "success",
       });
     } catch (error) {
-      showToast(`Could not clear missing files: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not clear missing files: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setExternalBusy(null);
     }
@@ -441,9 +438,9 @@ export default function LocalFilesPage() {
     try {
       await external.clearExternalFiles();
       setClearAllOpen(false);
-      showToast("External files list cleared · disk files untouched", { tone: "success" });
+      showToast(t("External files list cleared · disk files untouched"), { tone: "success" });
     } catch (error) {
-      showToast(`Could not clear the list: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not clear the list: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setClearingAll(false);
     }
@@ -459,9 +456,9 @@ export default function LocalFilesPage() {
     setExternalBusy(`remove:${path}`);
     try {
       await external.removeExternalFile(path);
-      showToast("Removed from list · file on disk untouched", { tone: "success" });
+      showToast(t("Removed from list · file on disk untouched"), { tone: "success" });
     } catch (error) {
-      showToast(`Could not remove file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not remove file: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setExternalBusy(null);
     }
@@ -472,14 +469,14 @@ export default function LocalFilesPage() {
     try {
       await external.revealPath(path);
     } catch (error) {
-      showToast(`Could not reveal file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not reveal file: {0}", errorMessage(error)), { tone: "error" });
     }
   }
 
   async function handleCopyExternalPath(path: string) {
     if (!path) return;
     const ok = await copyText(path, "external-path");
-    if (ok) showToast("Path copied", { tone: "success" });
+    if (ok) showToast(t("Path copied"), { tone: "success" });
   }
 
   function handleReloadExternal() {
@@ -502,7 +499,7 @@ export default function LocalFilesPage() {
     setExtSplit(false);
     setExtDraft("");
     setExtSaveError(null);
-    showToast("Back to preview · changes discarded");
+    showToast(t("Back to preview · changes discarded"));
   }
 
   async function saveExternalEdit() {
@@ -515,11 +512,11 @@ export default function LocalFilesPage() {
       setExtSplit(false);
       setExtDraft("");
       setExtSaveError(null);
-      showToast("File saved", { tone: "success" });
+      showToast(t("File saved"), { tone: "success" });
     } catch (error) {
       const message = errorMessage(error);
       setExtSaveError(message);
-      showToast(`Save failed: ${message}`, { tone: "error" });
+      showToast(t("Save failed: {0}", message), { tone: "error" });
     } finally {
       setExtSaving(false);
     }
@@ -559,36 +556,36 @@ export default function LocalFilesPage() {
           const reasons = result.rejected
             .map((entry) => `${entry.fileName || entry.path}: ${entry.reason}`)
             .join("; ");
-          showToast(`Imported ${names} · ${rejectedCount} rejected: ${reasons}`, {
+          showToast(t("Imported {0} · {1} rejected: {2}", names, rejectedCount, reasons), {
             duration: 5200,
           });
         } else {
-          showToast(`Imported to GitMemo · ${names}`, { tone: "success", duration: 3200 });
+          showToast(t("Imported to GitMemo · {0}", names), { tone: "success", duration: 3200 });
         }
       } else if (rejectedCount > 0) {
         const reasons = result.rejected
           .map((entry) => `${entry.fileName || entry.path}: ${entry.reason}`)
           .join("; ");
-        showToast(`Import rejected: ${reasons}`, { tone: "error", duration: 5200 });
+        showToast(t("Import rejected: {0}", reasons), { tone: "error", duration: 5200 });
       } else {
-        showToast(result.message || "Nothing imported");
+        showToast(result.message || t("Nothing imported"));
       }
     } catch (error) {
-      showToast(`Import failed: ${errorMessage(error)}`, { tone: "error", duration: 4800 });
+      showToast(t("Import failed: {0}", errorMessage(error)), { tone: "error", duration: 4800 });
     }
   }
 
   function handleExportPdf() {
     if (typeof window.print !== "function") {
-      showToast("Printing is not available in this environment", { tone: "error" });
+      showToast(t("Printing is not available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening print dialog · choose Save as PDF");
+    showToast(t("Opening print dialog · choose Save as PDF"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (error) {
-        showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
+        showToast(t("Could not open print dialog: {0}", errorMessage(error)), { tone: "error" });
       }
     }, 60);
   }
@@ -598,7 +595,7 @@ export default function LocalFilesPage() {
     try {
       await editor.selectEditorRoot(rootId);
     } catch (error) {
-      showToast(`Could not switch root: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not switch root: {0}", errorMessage(error)), { tone: "error" });
     }
   }
 
@@ -607,7 +604,7 @@ export default function LocalFilesPage() {
     try {
       await editor.openEditorDirectory(rel);
     } catch (error) {
-      showToast(`Could not open folder: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not open folder: {0}", errorMessage(error)), { tone: "error" });
     }
   }
 
@@ -620,7 +617,7 @@ export default function LocalFilesPage() {
     try {
       await editor.refreshEditorDirectory();
     } catch (error) {
-      showToast(`Could not refresh folder: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not refresh folder: {0}", errorMessage(error)), { tone: "error" });
     }
   }
 
@@ -637,7 +634,7 @@ export default function LocalFilesPage() {
     try {
       await editor.revealEditorFile(rel);
     } catch (error) {
-      showToast(`Could not reveal file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not reveal file: {0}", errorMessage(error)), { tone: "error" });
     }
   }
 
@@ -648,12 +645,12 @@ export default function LocalFilesPage() {
       try {
         abs = await editor.resolveEditorFileAbs(rel);
       } catch (error) {
-        showToast(`Could not resolve path: ${errorMessage(error)}`, { tone: "error" });
+        showToast(t("Could not resolve path: {0}", errorMessage(error)), { tone: "error" });
         return;
       }
     }
     const ok = await copyText(abs, "editor-path");
-    if (ok) showToast("Absolute path copied", { tone: "success" });
+    if (ok) showToast(t("Absolute path copied"), { tone: "success" });
   }
 
   function openNewFolderDialog() {
@@ -672,7 +669,7 @@ export default function LocalFilesPage() {
     if (creatingFolder) return;
     const raw = folderName.trim();
     if (!raw) {
-      setFolderError("Enter a folder name.");
+      setFolderError(t("Enter a folder name."));
       return;
     }
     const validation = validateRelativeInput(raw);
@@ -688,11 +685,11 @@ export default function LocalFilesPage() {
       setFolderDialogOpen(false);
       setFolderName("");
       setFolderError(null);
-      showToast(`Created folder ${result.rel}`, { tone: "success" });
+      showToast(t("Created folder {0}", result.rel), { tone: "success" });
     } catch (error) {
       const message = errorMessage(error);
       setFolderError(message);
-      showToast(`Could not create folder: ${message}`, { tone: "error" });
+      showToast(t("Could not create folder: {0}", message), { tone: "error" });
     } finally {
       setCreatingFolder(false);
     }
@@ -717,7 +714,7 @@ export default function LocalFilesPage() {
     let target = "";
     if (!raw) {
       if (!canAutoAllocateFile) {
-        setFileError("Enter a file name.");
+        setFileError(t("Enter a file name."));
         return;
       }
       target = "";
@@ -740,12 +737,12 @@ export default function LocalFilesPage() {
       setFileName("");
       setFileContent("");
       setFileError(null);
-      showToast(`Created ${result.rel}`, { tone: "success" });
+      showToast(t("Created {0}", result.rel), { tone: "success" });
       void editor.openEditorFile(result.rel);
     } catch (error) {
       const message = errorMessage(error);
       setFileError(message);
-      showToast(`Could not create file: ${message}`, { tone: "error" });
+      showToast(t("Could not create file: {0}", message), { tone: "error" });
     } finally {
       setCreatingFile(false);
     }
@@ -782,11 +779,11 @@ export default function LocalFilesPage() {
       await editor.deleteEditorFile(target.path);
       setDeleteTarget(null);
       setDeleteError(null);
-      showToast(`Deleted ${target.name}`, { tone: "success" });
+      showToast(t("Deleted {0}", target.name), { tone: "success" });
     } catch (error) {
       const message = errorMessage(error);
       setDeleteError(message);
-      showToast(`Delete failed: ${message}`, { tone: "error" });
+      showToast(t("Delete failed: {0}", message), { tone: "error" });
     } finally {
       setDeleting(false);
     }
@@ -812,7 +809,7 @@ export default function LocalFilesPage() {
     setEdSplit(false);
     setEdDraft("");
     setEdSaveError(null);
-    showToast("Back to preview · changes discarded");
+    showToast(t("Back to preview · changes discarded"));
   }
 
   async function saveEditorEdit() {
@@ -825,11 +822,11 @@ export default function LocalFilesPage() {
       setEdSplit(false);
       setEdDraft("");
       setEdSaveError(null);
-      showToast("File saved", { tone: "success" });
+      showToast(t("File saved"), { tone: "success" });
     } catch (error) {
       const message = errorMessage(error);
       setEdSaveError(message);
-      showToast(`Save failed: ${message}`, { tone: "error" });
+      showToast(t("Save failed: {0}", message), { tone: "error" });
     } finally {
       setEdSaving(false);
     }
@@ -922,17 +919,17 @@ export default function LocalFilesPage() {
   /* --------------------------- Detail toolbars --------------------------- */
   function renderExternalReadToolbar() {
     return (
-      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label="External file toolbar">
+      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label={t("External file toolbar")}>
         <span className="dt-title">
           {extName}
-          <small>External file · Not in Git</small>
+          <small>{t("External file · Not in Git")}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className="dt-btn"
-          title="Reload from disk (⌘R)"
-          aria-label="Reload from disk"
+          title={t("Reload from disk (⌘R)")}
+          aria-label={t("Reload from disk")}
           disabled={external.detailLoading}
           onClick={handleReloadExternal}
         >
@@ -941,8 +938,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Copy path"
-          aria-label="Copy path"
+          title={t("Copy path")}
+          aria-label={t("Copy path")}
           disabled={!extPath}
           onClick={() => void handleCopyExternalPath(extPath)}
         >
@@ -961,8 +958,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title={importing ? "Importing…" : "Import to GitMemo"}
-          aria-label="Import to GitMemo"
+          title={importing ? t("Importing…") : t("Import to GitMemo")}
+          aria-label={t("Import to GitMemo")}
           aria-busy={importing || undefined}
           disabled={!extPath || importing}
           onClick={() => void handleImportExternal()}
@@ -973,8 +970,8 @@ export default function LocalFilesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Edit (⌘E)"
-            aria-label="Edit"
+            title={t("Edit (⌘E)")}
+            aria-label={t("Edit")}
             onClick={startExternalEdit}
           >
             <EditIcon className="ico" />
@@ -983,8 +980,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn danger"
-          title="Remove from list (file on disk is kept)"
-          aria-label="Remove from list"
+          title={t("Remove from list (file on disk is kept)")}
+          aria-label={t("Remove from list")}
           disabled={!extPath || extRemoving}
           onClick={() => void handleRemoveExternal(extPath)}
         >
@@ -995,8 +992,8 @@ export default function LocalFilesPage() {
           <button
             type="button"
             className={`dt-btn${extMoreOpen ? " accent" : ""}`}
-            title="More actions"
-            aria-label="More actions"
+            title={t("More actions")}
+            aria-label={t("More actions")}
             aria-haspopup="menu"
             aria-expanded={extMoreOpen}
             onClick={() => setExtMoreOpen((open) => !open)}
@@ -1027,7 +1024,7 @@ export default function LocalFilesPage() {
                 }}
               >
                 <CopyIcon className="ico" />
-                Copy full path on this device
+                {t("Copy full path on this device")}
               </button>
               <button
                 type="button"
@@ -1040,7 +1037,7 @@ export default function LocalFilesPage() {
                 }}
               >
                 <ExportIcon className="ico" />
-                Export PDF
+                {t("Export PDF")}
               </button>
             </div>
           ) : null}
@@ -1048,8 +1045,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Close (Esc)"
-          aria-label="Close"
+          title={t("Close (Esc)")}
+          aria-label={t("Close")}
           onClick={handleExternalModalClose}
         >
           <XIcon className="ico" />
@@ -1060,17 +1057,17 @@ export default function LocalFilesPage() {
 
   function renderExternalEditToolbar() {
     return (
-      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label="External file editor toolbar">
+      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label={t("External file editor toolbar")}>
         <span className="dt-title">
           {extName}
-          <small>Editing external file · writes to the original file</small>
+          <small>{t("Editing external file · writes to the original file")}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className={`dt-btn${extSplit ? " accent" : ""}`}
-          title="Toggle split preview"
-          aria-label="Toggle split preview"
+          title={t("Toggle split preview")}
+          aria-label={t("Toggle split preview")}
           aria-pressed={extSplit}
           disabled={extSaving}
           onClick={() => setExtSplit((value) => !value)}
@@ -1081,8 +1078,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Cancel editing · Preview (Esc)"
-          aria-label="Cancel editing"
+          title={t("Cancel editing · Preview (Esc)")}
+          aria-label={t("Cancel editing")}
           disabled={extSaving}
           onClick={cancelExternalEdit}
         >
@@ -1091,8 +1088,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn save"
-          title="Save (⌘S)"
-          aria-label="Save"
+          title={t("Save (⌘S)")}
+          aria-label={t("Save")}
           disabled={extSaving}
           onClick={() => void saveExternalEdit()}
         >
@@ -1104,17 +1101,17 @@ export default function LocalFilesPage() {
 
   function renderEditorReadToolbar() {
     return (
-      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label="Editor file toolbar">
+      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label={t("Editor file toolbar")}>
         <span className="dt-title">
           {sfName}
-          <small>Editor workspace · {sfRootLabel}</small>
+          <small>{t("Editor workspace ·")} {sfRootLabel}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className="dt-btn"
-          title="Refresh (⌘R)"
-          aria-label="Refresh file"
+          title={t("Refresh (⌘R)")}
+          aria-label={t("Refresh file")}
           disabled={!sfRel || sf.status === "loading"}
           onClick={handleReloadEditorFile}
         >
@@ -1123,8 +1120,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Copy path"
-          aria-label="Copy path"
+          title={t("Copy path")}
+          aria-label={t("Copy path")}
           disabled={!sfRel}
           onClick={() => void handleCopyEditorPath(sfRel, sfAbsPath)}
         >
@@ -1144,8 +1141,8 @@ export default function LocalFilesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Edit (⌘E)"
-            aria-label="Edit"
+            title={t("Edit (⌘E)")}
+            aria-label={t("Edit")}
             onClick={startEditorEdit}
           >
             <EditIcon className="ico" />
@@ -1154,8 +1151,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn danger"
-          title="Delete file from disk"
-          aria-label="Delete file"
+          title={t("Delete file from disk")}
+          aria-label={t("Delete file")}
           disabled={!sfRel}
           onClick={openDeleteDialogForSelectedFile}
         >
@@ -1166,8 +1163,8 @@ export default function LocalFilesPage() {
           <button
             type="button"
             className={`dt-btn${edMoreOpen ? " accent" : ""}`}
-            title="More actions"
-            aria-label="More actions"
+            title={t("More actions")}
+            aria-label={t("More actions")}
             aria-haspopup="menu"
             aria-expanded={edMoreOpen}
             onClick={() => setEdMoreOpen((open) => !open)}
@@ -1198,7 +1195,7 @@ export default function LocalFilesPage() {
                 }}
               >
                 <CopyIcon className="ico" />
-                Copy full path on this device
+                {t("Copy full path on this device")}
               </button>
               <button
                 type="button"
@@ -1211,7 +1208,7 @@ export default function LocalFilesPage() {
                 }}
               >
                 <ExportIcon className="ico" />
-                Export PDF
+                {t("Export PDF")}
               </button>
             </div>
           ) : null}
@@ -1219,8 +1216,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Close (Esc)"
-          aria-label="Close"
+          title={t("Close (Esc)")}
+          aria-label={t("Close")}
           onClick={handleEditorModalClose}
         >
           <XIcon className="ico" />
@@ -1231,17 +1228,17 @@ export default function LocalFilesPage() {
 
   function renderEditorEditToolbar() {
     return (
-      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label="Editor file editor toolbar">
+      <div className="detail-toolbar in-modal localfiles-toolbar" role="toolbar" aria-label={t("Editor file editor toolbar")}>
         <span className="dt-title">
           {sfName}
-          <small>Editing editor workspace file · writes directly to disk</small>
+          <small>{t("Editing editor workspace file · writes directly to disk")}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className={`dt-btn${edSplit ? " accent" : ""}`}
-          title="Toggle split preview"
-          aria-label="Toggle split preview"
+          title={t("Toggle split preview")}
+          aria-label={t("Toggle split preview")}
           aria-pressed={edSplit}
           disabled={edSaving}
           onClick={() => setEdSplit((value) => !value)}
@@ -1252,8 +1249,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Cancel editing · Preview (Esc)"
-          aria-label="Cancel editing"
+          title={t("Cancel editing · Preview (Esc)")}
+          aria-label={t("Cancel editing")}
           disabled={edSaving}
           onClick={cancelEditorEdit}
         >
@@ -1262,8 +1259,8 @@ export default function LocalFilesPage() {
         <button
           type="button"
           className="dt-btn save"
-          title="Save (⌘S)"
-          aria-label="Save"
+          title={t("Save (⌘S)")}
+          aria-label={t("Save")}
           disabled={edSaving}
           onClick={() => void saveEditorEdit()}
         >
@@ -1277,8 +1274,8 @@ export default function LocalFilesPage() {
     <section className="page active localfiles-page">
       <div className="page-head">
         <div>
-          <h1>Local files</h1>
-          <div className="eyebrow">LOCAL FILES · EXTERNAL FILES &amp; EDITOR WORKSPACE</div>
+          <h1>{t("Local files")}</h1>
+          <div className="eyebrow">{t("LOCAL FILES · EXTERNAL FILES &amp; EDITOR WORKSPACE")}</div>
         </div>
         <div className="page-head-actions">
           <Button
@@ -1288,23 +1285,21 @@ export default function LocalFilesPage() {
             loading={refreshingAll}
             onClick={() => void handleRefreshAll()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>
 
       <div className="localfiles-stack">
         {/* ---------------------------- External files --------------------------- */}
-        <div className="file-table localfiles-panel" id="external-table" aria-label="External files">
+        <div className="file-table localfiles-panel" id="external-table" aria-label={t("External files")}>
           <div className="file-table-head">
             <div className="localfiles-head-copy">
-              <h3>External files</h3>
+              <h3>{t("External files")}</h3>
               <span>
                 {externalInitialLoading
-                  ? "Loading…"
-                  : `${external.total} ${external.total === 1 ? "entry" : "entries"}${
-                      missingCount > 0 ? ` · ${missingCount} missing` : ""
-                    } · local only, never synced`}
+                  ? t("Loading…")
+                  : t("{0} {1}{2} · local only, never synced", external.total, external.total === 1 ? "entry" : "entries", missingCount > 0 ? t(" · {0} missing", missingCount) : "")}
               </span>
             </div>
             <div className="head-tools">
@@ -1314,26 +1309,26 @@ export default function LocalFilesPage() {
                 leadingIcon={<FilesIcon className="ico" />}
                 onClick={openAddExternalDialog}
               >
-                Open Markdown
+                {t("Open Markdown")}
               </Button>
               <Button
                 variant="soft"
                 size="sm"
                 disabled={missingCount === 0 || external.loading || Boolean(externalBusy)}
                 loading={externalBusy === "clear-missing"}
-                title="Remove missing entries from the list (files on disk are never deleted)"
+                title={t("Remove missing entries from the list (files on disk are never deleted)")}
                 onClick={() => void handleClearMissing()}
               >
-                Clear missing
+                {t("Clear missing")}
               </Button>
               <Button
                 variant="soft"
                 size="sm"
                 disabled={external.total === 0 || external.loading || Boolean(externalBusy)}
-                title="Remove every entry from the list (files on disk are never deleted)"
+                title={t("Remove every entry from the list (files on disk are never deleted)")}
                 onClick={() => setClearAllOpen(true)}
               >
-                Clear all
+                {t("Clear all")}
               </Button>
               <Button
                 variant="soft"
@@ -1342,16 +1337,16 @@ export default function LocalFilesPage() {
                 loading={external.loading}
                 onClick={() => void handleRefreshExternal()}
               >
-                Refresh
+                {t("Refresh")}
               </Button>
             </div>
           </div>
 
           {external.status === "error" && external.items.length > 0 ? (
             <div className="localfiles-error-banner" role="alert">
-              <span>Could not refresh external files: {external.error ?? "Unknown error"}</span>
+              <span>{t("Could not refresh external files:")} {external.error ?? t("Unknown error")}</span>
               <button type="button" className="link-btn" onClick={() => void handleRefreshExternal()}>
-                Retry
+                {t("Retry")}
               </button>
             </div>
           ) : null}
@@ -1359,14 +1354,14 @@ export default function LocalFilesPage() {
           {externalInitialLoading ? (
             <div className="localfiles-state" role="status">
               <Spinner />
-              <span>Loading external files…</span>
+              <span>{t("Loading external files…")}</span>
             </div>
           ) : external.status === "error" && external.items.length === 0 ? (
             <EmptyState
               className="empty-state compact"
               icon={<FilesIcon className="ico" />}
-              title="Couldn't load external files"
-              description={external.error ?? "External files could not be loaded right now."}
+              title={t("Couldn't load external files")}
+              description={external.error ?? t("External files could not be loaded right now.")}
               action={
                 <Button
                   variant="soft"
@@ -1374,7 +1369,7 @@ export default function LocalFilesPage() {
                   leadingIcon={<RefreshIcon className="ico" />}
                   onClick={() => void handleRefreshExternal()}
                 >
-                  Try again
+                  {t("Try again")}
                 </Button>
               }
             />
@@ -1382,8 +1377,8 @@ export default function LocalFilesPage() {
             <EmptyState
               className="empty-state compact"
               icon={<FilesIcon className="ico" />}
-              title="No external files"
-              description="Open a Markdown or text file by its absolute path to reference it here. External files stay local-only and are never synced to Git."
+              title={t("No external files")}
+              description={t("Open a Markdown or text file by its absolute path to reference it here. External files stay local-only and are never synced to Git.")}
               action={
                 <Button
                   variant="soft"
@@ -1391,7 +1386,7 @@ export default function LocalFilesPage() {
                   leadingIcon={<FilesIcon className="ico" />}
                   onClick={openAddExternalDialog}
                 >
-                  Open Markdown
+                  {t("Open Markdown")}
                 </Button>
               }
             />
@@ -1408,7 +1403,7 @@ export default function LocalFilesPage() {
                   <button
                     type="button"
                     className="localfiles-row-main"
-                    aria-label={`Open ${item.name}`}
+                    aria-label={t("Open {0}", item.name)}
                     onClick={() => handleOpenExternal(item)}
                   >
                     <span className={`file-badge${badge.className ? ` ${badge.className}` : ""}`}>
@@ -1419,7 +1414,7 @@ export default function LocalFilesPage() {
                       <span title={item.path}>{item.parent || item.path}</span>
                     </span>
                     {item.starred ? (
-                      <StarIcon className="ico localfiles-star" role="img" aria-label="Starred" />
+                      <StarIcon className="ico localfiles-star" role="img" aria-label={t("Starred")} />
                     ) : null}
                   </button>
                   <div className="localfiles-meta">
@@ -1430,28 +1425,28 @@ export default function LocalFilesPage() {
                     <button
                       type="button"
                       className="localfiles-action"
-                      title={`Open ${item.path}`}
+                      title={t("Open {0}", item.path)}
                       onClick={() => handleOpenExternal(item)}
                     >
-                      Open
+                      {t("Open")}
                     </button>
                     <button
                       type="button"
                       className="localfiles-action"
-                      title={item.exists ? `Reveal ${item.name}` : "File is missing on disk"}
+                      title={item.exists ? t("Reveal {0}", item.name) : t("File is missing on disk")}
                       disabled={!item.exists}
                       onClick={() => void handleRevealExternal(item.path)}
                     >
-                      Reveal
+                      {t("Reveal")}
                     </button>
                     <button
                       type="button"
                       className="localfiles-action danger"
-                      title="Remove from list (file on disk is kept)"
+                      title={t("Remove from list (file on disk is kept)")}
                       disabled={Boolean(externalBusy)}
                       onClick={() => void handleRemoveExternal(item.path)}
                     >
-                      {removing ? "Removing…" : "Remove"}
+                      {removing ? t("Removing…") : t("Remove")}
                     </button>
                   </div>
                 </div>
@@ -1461,29 +1456,27 @@ export default function LocalFilesPage() {
         </div>
 
         {/* --------------------------- Editor workspace -------------------------- */}
-        <div className="file-table localfiles-panel" id="editor-table" aria-label="Editor workspace">
+        <div className="file-table localfiles-panel" id="editor-table" aria-label={t("Editor workspace")}>
           <div className="file-table-head">
             <div className="localfiles-head-copy">
-              <h3>Editor workspace</h3>
+              <h3>{t("Editor workspace")}</h3>
               <span>
                 {rootsInitialLoading
-                  ? "Loading…"
+                  ? t("Loading…")
                   : editor.root
-                    ? `${editor.entries.length} ${editor.entries.length === 1 ? "item" : "items"}${
-                        editor.rel ? ` in ${editor.rel}` : ""
-                      } · edits write directly to disk`
-                    : "Local dirs · edits write directly to disk"}
+                    ? t("{0} {1}{2} · edits write directly to disk", editor.entries.length, editor.entries.length === 1 ? "item" : "items", editor.rel ? t(" in {0}", editor.rel) : "")
+                    : t("Local dirs · edits write directly to disk")}
               </span>
             </div>
-            <span className="chip chip-muted">Desktop only</span>
+            <span className="chip chip-muted">{t("Desktop only")}</span>
           </div>
 
           {editor.rootsStatus === "error" && editor.roots.length === 0 ? (
             <EmptyState
               className="empty-state compact"
               icon={<FolderIcon className="ico" />}
-              title="Couldn't load editor roots"
-              description={editor.rootsError ?? "Editor workspace roots could not be loaded right now."}
+              title={t("Couldn't load editor roots")}
+              description={editor.rootsError ?? t("Editor workspace roots could not be loaded right now.")}
               action={
                 <Button
                   variant="soft"
@@ -1491,21 +1484,21 @@ export default function LocalFilesPage() {
                   leadingIcon={<RefreshIcon className="ico" />}
                   onClick={() => void editor.loadEditorRoots()}
                 >
-                  Try again
+                  {t("Try again")}
                 </Button>
               }
             />
           ) : rootsInitialLoading ? (
             <div className="localfiles-state" role="status">
               <Spinner />
-              <span>Loading editor roots…</span>
+              <span>{t("Loading editor roots…")}</span>
             </div>
           ) : editor.roots.length === 0 ? (
             <EmptyState
               className="empty-state compact"
               icon={<FolderIcon className="ico" />}
-              title="No editor roots found"
-              description="GitMemo couldn't find a local editor workspace root. Refresh roots to try again."
+              title={t("No editor roots found")}
+              description={t("GitMemo couldn't find a local editor workspace root. Refresh roots to try again.")}
               action={
                 <Button
                   variant="soft"
@@ -1514,13 +1507,13 @@ export default function LocalFilesPage() {
                   loading={editor.rootsLoading}
                   onClick={() => void editor.loadEditorRoots()}
                 >
-                  Refresh roots
+                  {t("Refresh roots")}
                 </Button>
               }
             />
           ) : (
             <>
-              <div className="root-tabs" role="tablist" aria-label="Editor root">
+              <div className="root-tabs" role="tablist" aria-label={t("Editor root")}>
                 {orderedRoots.map((rootInfo) => (
                   <button
                     key={rootInfo.id}
@@ -1530,22 +1523,22 @@ export default function LocalFilesPage() {
                     className={editor.root === rootInfo.id ? "active" : undefined}
                     data-exists={rootInfo.exists ? "true" : "false"}
                     disabled={editor.rootsLoading}
-                    title={rootInfo.exists ? rootInfo.path : `${rootInfo.path} · not found`}
+                    title={rootInfo.exists ? rootInfo.path : t("{0} · not found", rootInfo.path)}
                     onClick={() => void handleSelectEditorRoot(rootInfo.id)}
                   >
-                    {rootInfo.label}
+                    {localizedRootLabel(rootInfo)}
                     <span
                       className="localfiles-root-dot"
                       data-exists={rootInfo.exists ? "true" : "false"}
                       aria-hidden="true"
                     />
-                    {!rootInfo.exists ? <span className="localfiles-root-missing">Missing</span> : null}
+                    {!rootInfo.exists ? <span className="localfiles-root-missing">{t("Missing")}</span> : null}
                   </button>
                 ))}
               </div>
 
               <div className="root-bar localfiles-root-bar">
-                <nav className="localfiles-breadcrumb" aria-label="Current folder">
+                <nav className="localfiles-breadcrumb" aria-label={t("Current folder")}>
                   {crumbs.map((crumb, index) => (
                     <span className="localfiles-crumb-item" key={crumb.rel || "root"}>
                       {index > 0 ? (
@@ -1570,45 +1563,45 @@ export default function LocalFilesPage() {
                   <button
                     type="button"
                     className="localfiles-dir-btn"
-                    title={editor.rel ? "Go to parent folder" : "Already at the workspace root"}
+                    title={editor.rel ? t("Go to parent folder") : t("Already at the workspace root")}
                     disabled={!editor.rel || editor.listLoading}
                     onClick={() => void handleEditorUp()}
                   >
-                    ↑ Up
+                    {t("↑ Up")}
                   </button>
                   <button
                     type="button"
                     className="localfiles-dir-btn"
-                    title="Refresh folder"
+                    title={t("Refresh folder")}
                     disabled={!editor.root || editor.listLoading}
                     onClick={() => void handleRefreshDirectory()}
                   >
-                    Refresh
+                    {t("Refresh")}
                   </button>
                   <button
                     type="button"
                     className="localfiles-dir-btn"
-                    title={canCreateInRoot ? "Create a folder in this directory" : "Root folder is not available"}
+                    title={canCreateInRoot ? t("Create a folder in this directory") : t("Root folder is not available")}
                     disabled={!canCreateInRoot || editor.listLoading}
                     onClick={openNewFolderDialog}
                   >
-                    New Folder
+                    {t("New Folder")}
                   </button>
                   <button
                     type="button"
                     className="localfiles-dir-btn"
-                    title={canCreateInRoot ? "Create a file in this directory" : "Root folder is not available"}
+                    title={canCreateInRoot ? t("Create a file in this directory") : t("Root folder is not available")}
                     disabled={!canCreateInRoot || editor.listLoading}
                     onClick={openNewFileDialog}
                   >
-                    New File
+                    {t("New File")}
                   </button>
                 </div>
               </div>
 
               <div className="localfiles-disk-note">
                 <span className="localfiles-disk-warning">
-                  Edits here write directly to local disk and are not tracked in Git.
+                  {t("Edits here write directly to local disk and are not tracked in Git.")}
                 </span>
                 {currentDirAbs ? (
                   <code className="localfiles-dir-path" title={currentDirAbs}>
@@ -1619,9 +1612,9 @@ export default function LocalFilesPage() {
 
               {editor.listError && editor.entries.length > 0 && !rootUnavailable ? (
                 <div className="localfiles-error-banner" role="alert">
-                  <span>Could not refresh this folder: {editor.listError}</span>
+                  <span>{t("Could not refresh this folder:")} {editor.listError}</span>
                   <button type="button" className="link-btn" onClick={() => void handleRefreshDirectory()}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </div>
               ) : null}
@@ -1630,8 +1623,8 @@ export default function LocalFilesPage() {
                 <EmptyState
                   className="empty-state compact"
                   icon={<FolderIcon className="ico" />}
-                  title="No editor root selected"
-                  description="Choose a root tab above or refresh roots to load the editor workspace."
+                  title={t("No editor root selected")}
+                  description={t("Choose a root tab above or refresh roots to load the editor workspace.")}
                   action={
                     <Button
                       variant="soft"
@@ -1640,7 +1633,7 @@ export default function LocalFilesPage() {
                       loading={editor.rootsLoading}
                       onClick={() => void editor.loadEditorRoots()}
                     >
-                      Refresh roots
+                      {t("Refresh roots")}
                     </Button>
                   }
                 />
@@ -1649,11 +1642,10 @@ export default function LocalFilesPage() {
                   <div className="localfiles-modal-icon">
                     <FolderIcon className="ico" />
                   </div>
-                  <strong>{currentRoot?.label ?? "Root"} folder not found</strong>
+                  <strong>{currentRoot?.label ?? t("Root")} {t("folder not found")}</strong>
                   <p>
-                    {currentRoot?.label ?? "This root"} isn't available at{" "}
-                    <code>{currentRoot?.path}</code>. Create the folder on disk or choose another root
-                    tab above.
+                    {currentRoot?.label ?? t("This root")} {t("isn't available at")}{" "}
+                    <code>{currentRoot?.path}</code>{t(". Create the folder on disk or choose another root tab above.")}
                   </p>
                   <div className="localfiles-modal-state-actions">
                     <Button
@@ -1663,21 +1655,21 @@ export default function LocalFilesPage() {
                       loading={editor.rootsLoading}
                       onClick={() => void editor.loadEditorRoots()}
                     >
-                      Refresh roots
+                      {t("Refresh roots")}
                     </Button>
                   </div>
                 </div>
               ) : (editor.listLoading || editor.listStatus === "idle") && editor.entries.length === 0 ? (
                 <div className="localfiles-state" role="status">
                   <Spinner />
-                  <span>Loading folder…</span>
+                  <span>{t("Loading folder…")}</span>
                 </div>
               ) : editor.listError && editor.entries.length === 0 ? (
                 <div className="localfiles-inline-state" role="alert">
                   <div className="localfiles-modal-icon">
                     <FolderIcon className="ico" />
                   </div>
-                  <strong>Couldn't load this folder</strong>
+                  <strong>{t("Couldn't load this folder")}</strong>
                   <p>{editor.listError}</p>
                   <div className="localfiles-modal-state-actions">
                     <Button
@@ -1687,7 +1679,7 @@ export default function LocalFilesPage() {
                       loading={editor.listLoading}
                       onClick={() => void handleRefreshDirectory()}
                     >
-                      Retry
+                      {t("Retry")}
                     </Button>
                   </div>
                 </div>
@@ -1695,8 +1687,8 @@ export default function LocalFilesPage() {
                 <EmptyState
                   className="empty-state compact"
                   icon={<EditIcon className="ico" />}
-                  title="This folder is empty"
-                  description="Create a new file or folder here, or switch to another editor root."
+                  title={t("This folder is empty")}
+                  description={t("Create a new file or folder here, or switch to another editor root.")}
                   action={
                     <Button
                       variant="soft"
@@ -1705,7 +1697,7 @@ export default function LocalFilesPage() {
                       disabled={!canCreateInRoot}
                       onClick={openNewFileDialog}
                     >
-                      New File
+                      {t("New File")}
                     </Button>
                   }
                 />
@@ -1718,7 +1710,7 @@ export default function LocalFilesPage() {
                       <button
                         type="button"
                         className="localfiles-row-main"
-                        aria-label={entry.isDir ? `Open folder ${entry.name}` : `Open file ${entry.name}`}
+                        aria-label={entry.isDir ? t("Open folder {0}", entry.name) : t("Open file {0}", entry.name)}
                         onClick={() => handleOpenEditorEntry(entry)}
                       >
                         <span
@@ -1737,7 +1729,7 @@ export default function LocalFilesPage() {
                       </button>
                       <div className="localfiles-meta">
                         {entry.isDir ? (
-                          <span className="localfiles-size">Folder</span>
+                          <span className="localfiles-size">{t("Folder")}</span>
                         ) : (
                           <>
                             <span className="file-time">{formatShortDate(entry.modifiedAt)}</span>
@@ -1749,10 +1741,10 @@ export default function LocalFilesPage() {
                         {entry.isDir ? (
                           <span
                             className="localfiles-action-wrap"
-                            title="Folder deletion isn't supported here — remove folders in your file manager"
+                            title={t("Folder deletion isn't supported here — remove folders in your file manager")}
                           >
                             <button type="button" className="localfiles-action" disabled>
-                              Delete
+                              {t("Delete")}
                             </button>
                           </span>
                         ) : (
@@ -1760,26 +1752,26 @@ export default function LocalFilesPage() {
                             <button
                               type="button"
                               className="localfiles-action"
-                              title={`Reveal ${entry.name}`}
+                              title={t("Reveal {0}", entry.name)}
                               onClick={() => void handleRevealEditor(entry.path)}
                             >
-                              Reveal
+                              {t("Reveal")}
                             </button>
                             <button
                               type="button"
                               className="localfiles-action"
-                              title="Resolve absolute path and copy"
+                              title={t("Resolve absolute path and copy")}
                               onClick={() => void handleCopyEditorPath(entry.path)}
                             >
-                              Copy path
+                              {t("Copy path")}
                             </button>
                             <button
                               type="button"
                               className="localfiles-action danger"
-                              title={`Delete ${entry.name} from disk`}
+                              title={t("Delete {0} from disk", entry.name)}
                               onClick={() => openDeleteDialogForEntry(entry)}
                             >
-                              Delete
+                              {t("Delete")}
                             </button>
                           </>
                         )}
@@ -1794,9 +1786,7 @@ export default function LocalFilesPage() {
       </div>
 
       <p className="localfiles-foot">
-        External files over 8 MB open in an external editor · Markdown renders as a formatted preview,
-        other text as a monospace block · Remove from list never deletes files on disk · Editor
-        workspace edits write directly to local disk.
+        {t("External files over 8 MB open in an external editor · Markdown renders as a formatted preview, other text as a monospace block · Remove from list never deletes files on disk · Editor workspace edits write directly to local disk.")}
       </p>
 
       {/* -------------------------- External file modal ------------------------- */}
@@ -1813,7 +1803,7 @@ export default function LocalFilesPage() {
           <>
             {extSaveError ? (
               <div className="localfiles-save-error" role="alert">
-                Save failed: {extSaveError}. Your changes are kept in the editor.
+                {t("Save failed:")} {extSaveError}{t(". Your changes are kept in the editor.")}
               </div>
             ) : null}
             {extSplit ? (
@@ -1826,7 +1816,7 @@ export default function LocalFilesPage() {
                     if (extSaveError) setExtSaveError(null);
                   }}
                   spellCheck={false}
-                  aria-label="Edit external file"
+                  aria-label={t("Edit external file")}
                   disabled={extSaving}
                   autoFocus
                 />
@@ -1845,7 +1835,7 @@ export default function LocalFilesPage() {
                   if (extSaveError) setExtSaveError(null);
                 }}
                 spellCheck={false}
-                aria-label="Edit external file"
+                aria-label={t("Edit external file")}
                 disabled={extSaving}
                 autoFocus
               />
@@ -1854,7 +1844,7 @@ export default function LocalFilesPage() {
         ) : external.detailLoading ? (
           <div className="localfiles-modal-state" role="status">
             <Spinner />
-            <span>Loading file…</span>
+            <span>{t("Loading file…")}</span>
           </div>
         ) : !extDetail ? (
           <div className="localfiles-modal-state" role="alert">
@@ -1875,7 +1865,7 @@ export default function LocalFilesPage() {
                 disabled={external.detailLoading}
                 onClick={handleReloadExternal}
               >
-                Reload from Disk
+                {t("Reload from Disk")}
               </Button>
               <Button
                 variant="soft"
@@ -1883,7 +1873,7 @@ export default function LocalFilesPage() {
                 leadingIcon={<FolderIcon className="ico" />}
                 onClick={() => void handleRevealExternal(extPath)}
               >
-                Reveal
+                {t("Reveal")}
               </Button>
               <Button
                 variant="soft"
@@ -1893,7 +1883,7 @@ export default function LocalFilesPage() {
                 disabled={!extPath || (Boolean(externalBusy) && !extRemoving)}
                 onClick={() => void handleRemoveExternal(extPath)}
               >
-                Remove from list
+                {t("Remove from list")}
               </Button>
             </div>
           </div>
@@ -1901,15 +1891,15 @@ export default function LocalFilesPage() {
           <>
             {extDiskChanged ? (
               <div className="localfiles-banner" role="status">
-                <span>File changed on disk since it was last read.</span>
+                <span>{t("File changed on disk since it was last read.")}</span>
                 <button type="button" className="link-btn" onClick={handleReloadExternal}>
-                  Reload from Disk
+                  {t("Reload from Disk")}
                 </button>
               </div>
             ) : null}
             <div className="detail-meta localfiles-detail-meta">
-              <Badge tone="local">External file</Badge>
-              <span>Not in Git</span>
+              <Badge tone="local">{t("External file")}</Badge>
+              <span>{t("Not in Git")}</span>
               <span className="dot" />
               <code title={extPath}>{extPath}</code>
               <span className="dot" />
@@ -1929,7 +1919,7 @@ export default function LocalFilesPage() {
               )
             ) : (
               <div className="modal-transcript localfiles-empty-file">
-                This file is empty. Choose Edit (⌘E) to add content.
+                {t("This file is empty. Choose Edit (⌘E) to add content.")}
               </div>
             )}
           </>
@@ -1950,7 +1940,7 @@ export default function LocalFilesPage() {
           <>
             {edSaveError ? (
               <div className="localfiles-save-error" role="alert">
-                Save failed: {edSaveError}. Your changes are kept in the editor.
+                {t("Save failed:")} {edSaveError}{t(". Your changes are kept in the editor.")}
               </div>
             ) : null}
             {edSplit ? (
@@ -1963,7 +1953,7 @@ export default function LocalFilesPage() {
                     if (edSaveError) setEdSaveError(null);
                   }}
                   spellCheck={false}
-                  aria-label="Edit editor workspace file"
+                  aria-label={t("Edit editor workspace file")}
                   disabled={edSaving}
                   autoFocus
                 />
@@ -1982,7 +1972,7 @@ export default function LocalFilesPage() {
                   if (edSaveError) setEdSaveError(null);
                 }}
                 spellCheck={false}
-                aria-label="Edit editor workspace file"
+                aria-label={t("Edit editor workspace file")}
                 disabled={edSaving}
                 autoFocus
               />
@@ -1991,7 +1981,7 @@ export default function LocalFilesPage() {
         ) : sf.status === "loading" ? (
           <div className="localfiles-modal-state" role="status">
             <Spinner />
-            <span>Loading file…</span>
+            <span>{t("Loading file…")}</span>
           </div>
         ) : sf.status === "error" ? (
           <div className="localfiles-modal-state" role="alert">
@@ -2009,7 +1999,7 @@ export default function LocalFilesPage() {
                 leadingIcon={<RefreshIcon className="ico" />}
                 onClick={handleReloadEditorFile}
               >
-                Retry
+                {t("Retry")}
               </Button>
               <Button
                 variant="soft"
@@ -2017,10 +2007,10 @@ export default function LocalFilesPage() {
                 leadingIcon={<FolderIcon className="ico" />}
                 onClick={() => void handleRevealEditor(sfRel)}
               >
-                Reveal
+                {t("Reveal")}
               </Button>
               <Button variant="soft" size="sm" onClick={handleEditorModalClose}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </div>
@@ -2029,10 +2019,9 @@ export default function LocalFilesPage() {
             <div className="localfiles-modal-icon">
               <FilesIcon className="ico" />
             </div>
-            <strong>Binary file</strong>
+            <strong>{t("Binary file")}</strong>
             <p>
-              This file appears to be binary and can't be previewed or edited as text. Reveal it in
-              your file manager to open it with another app.
+              {t("This file appears to be binary and can't be previewed or edited as text. Reveal it in your file manager to open it with another app.")}
             </p>
             <code className="localfiles-modal-path">{sfAbsPath}</code>
             <div className="localfiles-modal-state-actions">
@@ -2042,10 +2031,10 @@ export default function LocalFilesPage() {
                 leadingIcon={<FolderIcon className="ico" />}
                 onClick={() => void handleRevealEditor(sfRel)}
               >
-                Reveal
+                {t("Reveal")}
               </Button>
               <Button variant="soft" size="sm" onClick={handleEditorModalClose}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </div>
@@ -2077,7 +2066,7 @@ export default function LocalFilesPage() {
               )
             ) : (
               <div className="modal-transcript localfiles-empty-file">
-                This file is empty. Choose Edit (⌘E) to add content.
+                {t("This file is empty. Choose Edit (⌘E) to add content.")}
               </div>
             )}
           </>
@@ -2089,11 +2078,11 @@ export default function LocalFilesPage() {
         open={addOpen}
         onClose={closeAddExternalDialog}
         size="sm"
-        title="Open Markdown file"
+        title={t("Open Markdown file")}
         footer={
           <>
             <Button variant="soft" size="sm" onClick={closeAddExternalDialog} disabled={adding}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="primary"
@@ -2101,18 +2090,17 @@ export default function LocalFilesPage() {
               loading={adding}
               onClick={() => void handleAddExternalSubmit()}
             >
-              Open file
+              {t("Open file")}
             </Button>
           </>
         }
       >
         <div className="localfiles-dialog-stack">
           <p>
-            Enter the absolute path of a Markdown or plain text file on this device (.md,
-            .markdown, .mdx, .mdc, .txt).
+            {t("Enter the absolute path of a Markdown or plain text file on this device (.md, .markdown, .mdx, .mdc, .txt).")}
           </p>
           <Input
-            label="File path"
+            label={t("File path")}
             mono
             value={addPath}
             error={addError ?? undefined}
@@ -2132,8 +2120,7 @@ export default function LocalFilesPage() {
             }}
           />
           <p className="localfiles-dialog-note">
-            GitMemo indexes the path only — the file stays where it is, is never copied, and is
-            never synced to Git. Files over 8 MB open only in an external editor.
+            {t("GitMemo indexes the path only — the file stays where it is, is never copied, and is never synced to Git. Files over 8 MB open only in an external editor.")}
           </p>
         </div>
       </Dialog>
@@ -2145,7 +2132,7 @@ export default function LocalFilesPage() {
           if (!clearingAll) setClearAllOpen(false);
         }}
         size="sm"
-        title="Clear all external files?"
+        title={t("Clear all external files?")}
         footer={
           <>
             <Button
@@ -2154,7 +2141,7 @@ export default function LocalFilesPage() {
               disabled={clearingAll}
               onClick={() => setClearAllOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -2162,13 +2149,13 @@ export default function LocalFilesPage() {
               loading={clearingAll}
               onClick={() => void handleClearAllConfirm()}
             >
-              Clear all
+              {t("Clear all")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          This removes every external file record from the list. Files on disk are not touched.
+          {t("This removes every external file record from the list. Files on disk are not touched.")}
         </p>
       </Dialog>
 
@@ -2177,7 +2164,7 @@ export default function LocalFilesPage() {
         open={folderDialogOpen}
         onClose={closeNewFolderDialog}
         size="sm"
-        title="New folder"
+        title={t("New folder")}
         footer={
           <>
             <Button
@@ -2186,7 +2173,7 @@ export default function LocalFilesPage() {
               disabled={creatingFolder}
               onClick={closeNewFolderDialog}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="primary"
@@ -2194,20 +2181,20 @@ export default function LocalFilesPage() {
               loading={creatingFolder}
               onClick={() => void handleCreateFolder()}
             >
-              Create folder
+              {t("Create folder")}
             </Button>
           </>
         }
       >
         <div className="localfiles-dialog-stack">
           <p>
-            Creates a folder inside <code>{currentDirAbs || rootLabel}</code>.
+            {t("Creates a folder inside")} <code>{currentDirAbs || rootLabel}</code>.
           </p>
           <Input
-            label="Folder name"
+            label={t("Folder name")}
             value={folderName}
             error={folderError ?? undefined}
-            placeholder="e.g. references"
+            placeholder={t("e.g. references")}
             data-autofocus
             autoFocus
             disabled={creatingFolder}
@@ -2223,8 +2210,7 @@ export default function LocalFilesPage() {
             }}
           />
           <p className="localfiles-dialog-note">
-            Nested paths like <code>docs/references</code> are allowed. Folders are created
-            relative to the current directory.
+            {t("Nested paths like")} <code>docs/references</code> {t("are allowed. Folders are created relative to the current directory.")}
           </p>
         </div>
       </Dialog>
@@ -2234,11 +2220,11 @@ export default function LocalFilesPage() {
         open={fileDialogOpen}
         onClose={closeNewFileDialog}
         size="md"
-        title="New file"
+        title={t("New file")}
         footer={
           <>
             <Button variant="soft" size="sm" disabled={creatingFile} onClick={closeNewFileDialog}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="primary"
@@ -2246,24 +2232,24 @@ export default function LocalFilesPage() {
               loading={creatingFile}
               onClick={() => void handleCreateFile()}
             >
-              Create file
+              {t("Create file")}
             </Button>
           </>
         }
       >
         <div className="localfiles-dialog-stack">
           <p>
-            Creates a file in <code>{currentDirAbs || rootLabel}</code>
+            {t("Creates a file in")} <code>{currentDirAbs || rootLabel}</code>
             {canAutoAllocateFile ? " — leave the name empty to auto-allocate untitled.md." : "."}
           </p>
           <Input
-            label="File name"
+            label={t("File name")}
             value={fileName}
             error={fileError ?? undefined}
             placeholder={
               canAutoAllocateFile
-                ? "Leave empty for untitled.md, or enter notes.md"
-                : "e.g. notes.md"
+                ? t("Leave empty for untitled.md, or enter notes.md")
+                : t("e.g. notes.md")
             }
             data-autofocus
             autoFocus
@@ -2280,7 +2266,7 @@ export default function LocalFilesPage() {
             }}
           />
           <Textarea
-            label="Initial content (optional)"
+            label={t("Initial content (optional)")}
             mono
             rows={8}
             value={fileContent}
@@ -2289,8 +2275,7 @@ export default function LocalFilesPage() {
             onChange={(event) => setFileContent(event.target.value)}
           />
           <p className="localfiles-dialog-note">
-            Nested paths like <code>docs/notes.md</code> are allowed. The new file opens right after
-            it is created.
+            {t("Nested paths like")} <code>docs/notes.md</code> {t("are allowed. The new file opens right after it is created.")}
           </p>
         </div>
       </Dialog>
@@ -2300,11 +2285,11 @@ export default function LocalFilesPage() {
         open={Boolean(deleteTarget)}
         onClose={closeDeleteDialog}
         size="sm"
-        title="Delete file from disk?"
+        title={t("Delete file from disk?")}
         footer={
           <>
             <Button variant="soft" size="sm" disabled={deleting} onClick={closeDeleteDialog}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -2312,18 +2297,17 @@ export default function LocalFilesPage() {
               loading={deleting}
               onClick={() => void handleConfirmDelete()}
             >
-              Delete file
+              {t("Delete file")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          This permanently deletes <code>{deleteTarget?.display}</code> from disk. This cannot be
-          undone.
+          {t("This permanently deletes")} <code>{deleteTarget?.display}</code> {t("from disk. This cannot be undone.")}
         </p>
         {deleteError ? (
           <div className="localfiles-save-error localfiles-dialog-error" role="alert">
-            Delete failed: {deleteError}
+            {t("Delete failed:")} {deleteError}
           </div>
         ) : null}
       </Dialog>

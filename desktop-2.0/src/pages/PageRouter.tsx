@@ -13,6 +13,7 @@ import OverviewPage from "./OverviewPage";
 import SearchPage from "./SearchPage";
 import SettingsPage from "./SettingsPage";
 import VaultPage from "./VaultPage";
+import { t } from "../i18n";
 
 const PAGES: Record<PageId, ComponentType> = {
   overview: OverviewPage,
@@ -29,17 +30,17 @@ const PAGES: Record<PageId, ComponentType> = {
 };
 
 const PAGE_LABELS: Record<PageId, string> = {
-  overview: "Overview",
-  search: "Search",
-  notes: "Notes",
-  conversations: "Conversations",
-  clips: "Clips",
-  favorites: "Favorites",
-  imports: "Imports",
-  config: "Editor config",
-  localfiles: "Local files",
-  vault: "Vault",
-  settings: "Settings",
+  overview: t("Overview"),
+  search: t("Search"),
+  notes: t("Notes"),
+  conversations: t("Conversations"),
+  clips: t("Clips"),
+  favorites: t("Favorites"),
+  imports: t("Imports"),
+  config: t("Editor config"),
+  localfiles: t("Local files"),
+  vault: t("Vault"),
+  settings: t("Settings"),
 };
 
 const MAX_MOUNTED_PAGES = 4;
@@ -65,10 +66,10 @@ export default function PageRouter() {
           <PageActiveProvider key={pageId} active={active}>
             <div
               className="page-keepalive"
-              style={{ display: active ? undefined : "none" }}
+              style={{ display: active ? undefined : t("none") }}
               aria-hidden={!active}
             >
-              <ErrorBoundary compact scope={PAGE_LABELS[pageId] ?? "Page"} resetKey={pageId}>
+              <ErrorBoundary compact scope={PAGE_LABELS[pageId] ?? t("Page")} resetKey={pageId}>
                 <Component />
               </ErrorBoundary>
             </div>

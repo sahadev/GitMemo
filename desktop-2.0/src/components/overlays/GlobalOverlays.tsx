@@ -22,6 +22,7 @@ import QuickPasteOverlay from "./QuickPasteOverlay";
 import QuickSearchOverlay from "./QuickSearchOverlay";
 import { pageForItem } from "./overlayUtils";
 import "./overlays.css";
+import { t } from "../../i18n";
 
 type ActiveOverlay = "search" | "paste" | null;
 type GlobalShortcutAction = "global_search" | "app_search" | "quick_note" | "quick_paste";
@@ -116,18 +117,18 @@ export function GlobalOverlays() {
       try {
         if (markdown.length > 0) {
           const result = await importMarkdownPaths(markdown);
-          const message = result.message || `Imported ${markdown.length} Markdown file${markdown.length === 1 ? "" : "s"}`;
+          const message = result.message || t("Imported {0} Markdown file{1}", markdown.length, markdown.length === 1 ? "" : "s");
           showToast(message, { tone: "success" });
           if (other.length === 0) setPage("notes");
         }
         if (other.length > 0) {
           const result = await importPaths(other);
-          const message = result.message || `Imported ${other.length} file${other.length === 1 ? "" : "s"}`;
+          const message = result.message || t("Imported {0} file{1}", other.length, other.length === 1 ? "" : "s");
           showToast(message, { tone: "success" });
           setPage("imports");
         }
       } catch (cause) {
-        showToast(`Import failed: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+        showToast(t("Import failed: {0}", cause instanceof Error ? cause.message : String(cause)), { tone: "error" });
       }
     })();
   });

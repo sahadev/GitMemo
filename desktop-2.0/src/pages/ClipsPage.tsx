@@ -66,6 +66,8 @@ import {
 } from "../hooks";
 import type { ClipKindFilter, ContentItem, ContentSort } from "../types/data";
 import "./clips.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 const INTEGER_FORMAT = new Intl.NumberFormat("en-US");
 const DECIMAL_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -74,9 +76,9 @@ const MIN_ZOOM = 0.5;
 const CLEANER_PAGE_SIZE = 60;
 
 const SORT_OPTIONS = [
-  { value: "updated", label: "Recently updated" },
-  { value: "created", label: "Newest first" },
-  { value: "title", label: "Title A–Z" },
+  { value: "updated", label: t("Recently updated") },
+  { value: "created", label: t("Newest first") },
+  { value: "title", label: t("Title A–Z") },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -105,12 +107,17 @@ function formatClipTime(value: string | number | null | undefined): string {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const timestamp = date.getTime();
   const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  if (timestamp >= startOfToday) return `Today ${time}`;
-  if (timestamp >= startOfToday - 86_400_000) return `Yesterday ${time}`;
-  if (date.getFullYear() === now.getFullYear()) {
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  }
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  if (timestamp >= startOfToday) return t("Today {0}", time);
+  if (timestamp >= startOfToday - 86_400_000) return t("Yesterday {0}", time);
+  if (date.getFullYear() === now.getFullYear()) return formatMonthDay(date);
+  return formatMonthDay(date, { year: true });
+}
+
+function clipSourceLabel(source: string | undefined): string {
+  const raw = (source ?? "").trim();
+  if (!raw) return t("Clipboard");
+  const key = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  return t(key);
 }
 
 function errorMessage(cause: unknown): string {
@@ -207,8 +214,8 @@ interface ClipMoreMenuItem {
 function ClipMoreMenu({
   items,
   triggerClassName = "dt-btn",
-  triggerTitle = "More actions",
-  triggerLabel = "More actions",
+  triggerTitle = t("More actions"),
+  triggerLabel = t("More actions"),
 }: {
   items: ClipMoreMenuItem[];
   triggerClassName?: string;
@@ -270,16 +277,16 @@ type FormatAction =
   | "codeblock";
 
 const MARKDOWN_TOOLS: Array<{ action: FormatAction; title: string; content: ReactNode }> = [
-  { action: "heading", title: "Heading", content: "H2" },
-  { action: "bold", title: "Bold", content: <b>B</b> },
-  { action: "italic", title: "Italic", content: <i>I</i> },
-  { action: "strike", title: "Strikethrough", content: <s>S</s> },
-  { action: "code", title: "Inline code", content: "</>" },
-  { action: "link", title: "Link", content: "↗" },
-  { action: "quote", title: "Quote", content: "”" },
-  { action: "bullet", title: "Bullet list", content: "•" },
-  { action: "ordered", title: "Ordered list", content: "1." },
-  { action: "codeblock", title: "Code block", content: "{ }" },
+  { action: "heading", title: t("Heading"), content: "H2" },
+  { action: "bold", title: t("Bold"), content: <b>B</b> },
+  { action: "italic", title: t("Italic"), content: <i>I</i> },
+  { action: "strike", title: t("Strikethrough"), content: <s>S</s> },
+  { action: "code", title: t("Inline code"), content: "</>" },
+  { action: "link", title: t("Link"), content: "↗" },
+  { action: "quote", title: t("Quote"), content: "”" },
+  { action: "bullet", title: t("Bullet list"), content: "•" },
+  { action: "ordered", title: t("Ordered list"), content: "1." },
+  { action: "codeblock", title: t("Code block"), content: "{ }" },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -348,14 +355,14 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     isImage && clip?.imageBase64 && clip.imageMime
       ? `data:${clip.imageMime};base64,${clip.imageBase64}`
       : null;
-  const title = clip?.title?.trim() || (isImage ? "Screenshot" : "Clip");
+  const title = clip?.title?.trim() || (isImage ? t("Screenshot") : t("Clip"));
   const subtitle = clip
-    ? `${isImage ? "Image" : "Text"} clip · ${clip.source || "Clipboard"} · ${formatClipTime(clip.date || clip.modifiedAt)} · ${clip.path}`
+    ? t("{0} clip · {1} · {2} · {3}", isImage ? t("Image") : t("Text"), clipSourceLabel(clip.source), formatClipTime(clip.date || clip.modifiedAt), clip.path)
     : status === "error"
-      ? "Clip unavailable"
-      : "Loading clip…";
+      ? t("Clip unavailable")
+      : t("Loading clip…");
   const revealLabel =
-    os === "windows" ? "Reveal in File Explorer" : os === "linux" ? "Reveal in File Manager" : "Reveal in Finder";
+    os === "windows" ? t("Reveal in File Explorer") : os === "linux" ? t("Reveal in File Manager") : t("Reveal in Finder");
 
   function startEdit() {
     if (!clip || !canEdit) return;
@@ -371,7 +378,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     setEditing(false);
     setSplit(false);
     setSaveError(null);
-    if (discarded) showToast("Editing cancelled · changes discarded");
+    if (discarded) showToast(t("Editing cancelled · changes discarded"));
   }
 
   async function handleSave() {
@@ -384,12 +391,12 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
       setSaving(false);
       setEditing(false);
       setSplit(false);
-      showToast(result.committed ? "Clip saved · committed to Git" : "Clip saved");
+      showToast(result.committed ? t("Clip saved · committed to Git") : t("Clip saved"));
     } catch (cause) {
       setSaving(false);
       const message = errorMessage(cause);
       setSaveError(message);
-      showToast(`Could not save clip: ${message}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not save clip: {0}", message), { tone: "error", duration: 4000 });
     }
   }
 
@@ -409,9 +416,9 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     setFavoriteBusy(true);
     try {
       await setContentFavorite(next);
-      showToast(next ? "Starred clip · excluded from auto cleanup" : "Removed from favorites");
+      showToast(next ? t("Starred clip · excluded from auto cleanup") : t("Removed from favorites"));
     } catch (cause) {
-      showToast(`Could not update favorite: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Could not update favorite: {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setFavoriteBusy(false);
     }
@@ -425,13 +432,13 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
       await refreshContent();
       showToast(
         result.committed
-          ? "Screenshot synced · committed to Git"
+          ? t("Screenshot synced · committed to Git")
           : result.message === "No changes" || !result.message
-            ? "Screenshot already synced"
+            ? t("Screenshot already synced")
             : result.message,
       );
     } catch (cause) {
-      showToast(`Could not sync screenshot: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not sync screenshot: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setSyncing(false);
     }
@@ -443,9 +450,9 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     const text = body || clip.imagePath || clip.path;
     try {
       await writeClipboardText(text);
-      showToast("Clip content copied");
+      showToast(t("Clip content copied"));
     } catch {
-      showToast("Could not copy clip content", { tone: "error" });
+      showToast(t("Could not copy clip content"), { tone: "error" });
     }
   }
 
@@ -458,9 +465,9 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
       : clip.path;
     try {
       await writeClipboardText(fullPath);
-      showToast(syncDir ? `Full path copied · ${fullPath}` : `Path copied · ${fullPath}`);
+      showToast(syncDir ? t("Full path copied · {0}", fullPath) : t("Path copied · {0}", fullPath));
     } catch {
-      showToast("Could not copy path", { tone: "error" });
+      showToast(t("Could not copy path"), { tone: "error" });
     }
   }
 
@@ -469,21 +476,21 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     try {
       await revealContent(clip.path);
     } catch (cause) {
-      showToast(`Could not reveal clip: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Could not reveal clip: {0}", errorMessage(cause)), { tone: "error" });
     }
   }
 
   function handleExportPdf() {
     if (typeof window.print !== "function") {
-      showToast("Printing is not available in this environment", { tone: "error" });
+      showToast(t("Printing is not available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening print dialog · choose Save as PDF");
+    showToast(t("Opening print dialog · choose Save as PDF"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (cause) {
-        showToast(`Could not open print dialog: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Could not open print dialog: {0}", errorMessage(cause)), { tone: "error" });
       }
     }, 60);
   }
@@ -497,15 +504,15 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
       await deleteContent(target.path);
       setDeleting(false);
       onClose();
-      showToast(targetIsImage ? "Screenshot moved to Recently Deleted" : "Clip moved to Recently Deleted", {
+      showToast(targetIsImage ? t("Screenshot moved to Recently Deleted") : t("Clip moved to Recently Deleted"), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               const result = await undoDelete();
-              showToast(result.restoredPaths.length > 0 ? "Clip restored" : result.message || "Clip restored");
+              showToast(result.restoredPaths.length > 0 ? t("Clip restored") : result.message || t("Clip restored"));
             } catch (cause) {
-              showToast(`Could not undo delete: ${errorMessage(cause)}`, { tone: "error" });
+              showToast(t("Could not undo delete: {0}", errorMessage(cause)), { tone: "error" });
             }
           },
         },
@@ -513,7 +520,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
       });
     } catch (cause) {
       setDeleting(false);
-      showToast(`Could not delete clip: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not delete clip: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     }
   }
 
@@ -630,16 +637,16 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
 
   const moreItems: ClipMoreMenuItem[] = [
     { key: "reveal", label: revealLabel, icon: <FolderIcon />, onSelect: () => { void handleReveal(); }, disabled: !clip },
-    { key: "copy-path", label: "Copy full path on this device", icon: <CopyIcon />, onSelect: () => { void handleCopyFullPath(); }, disabled: !clip },
-    { key: "export-pdf", label: "Export PDF", icon: <ExportIcon />, onSelect: handleExportPdf, disabled: !clip },
+    { key: "copy-path", label: t("Copy full path on this device"), icon: <CopyIcon />, onSelect: () => { void handleCopyFullPath(); }, disabled: !clip },
+    { key: "export-pdf", label: t("Export PDF"), icon: <ExportIcon />, onSelect: handleExportPdf, disabled: !clip },
   ];
 
   const starButton = (
     <button
       className={cx("dt-btn", clip?.starred && "is-active")}
       type="button"
-      title={clip?.starred ? "Remove favorite (⌘⇧S)" : "Add favorite (⌘⇧S)"}
-      aria-label={clip?.starred ? "Unstar clip" : "Star clip"}
+      title={clip?.starred ? t("Remove favorite (⌘⇧S)") : t("Add favorite (⌘⇧S)")}
+      aria-label={clip?.starred ? t("Unstar clip") : t("Star clip")}
       aria-pressed={Boolean(clip?.starred)}
       disabled={!clip || favoriteBusy}
       onClick={() => void handleToggleFavorite()}
@@ -652,17 +659,17 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     <ContentModal open title={title} onClose={handleRequestClose} detail hideHead>
       {editing ? (
         <>
-          <div className="detail-toolbar in-modal clips-detail-toolbar" role="toolbar" aria-label="Clip editor toolbar">
+          <div className="detail-toolbar in-modal clips-detail-toolbar" role="toolbar" aria-label={t("Clip editor toolbar")}>
             <span className="dt-title" title={clip?.path ?? title}>
               {title}
-              <small>Editing</small>
+              <small>{t("Editing")}</small>
             </span>
             {starButton}
             <button
               className={cx("dt-btn", split && "accent")}
               type="button"
-              title="Toggle split preview (⌘\\)"
-              aria-label="Toggle split preview"
+              title={t("Toggle split preview (⌘\\\\)")}
+              aria-label={t("Toggle split preview")}
               aria-pressed={split}
               onClick={() => setSplit((value) => !value)}
             >
@@ -672,8 +679,8 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <button
               className="dt-btn"
               type="button"
-              title="Cancel (Esc)"
-              aria-label="Cancel editing"
+              title={t("Cancel (Esc)")}
+              aria-label={t("Cancel editing")}
               disabled={saving}
               onClick={cancelEdit}
             >
@@ -682,8 +689,8 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <button
               className="dt-btn save"
               type="button"
-              title="Save (⌘S)"
-              aria-label="Save clip"
+              title={t("Save (⌘S)")}
+              aria-label={t("Save clip")}
               disabled={saving}
               onClick={() => void handleSave()}
             >
@@ -692,22 +699,22 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <button
               className="dt-btn"
               type="button"
-              title="Close"
-              aria-label="Close clip details"
+              title={t("Close")}
+              aria-label={t("Close clip details")}
               disabled={saving}
               onClick={handleClose}
             >
               <XIcon className="ico" />
             </button>
           </div>
-          <div className="editor-toolbar" role="toolbar" aria-label="Markdown formatting">
+          <div className="editor-toolbar" role="toolbar" aria-label={t("Markdown formatting")}>
             {MARKDOWN_TOOLS.slice(0, 7).map(renderToolButton)}
             <span className="dt-sep" />
             {MARKDOWN_TOOLS.slice(7).map(renderToolButton)}
           </div>
           {saveError ? (
             <div className="clips-detail-error" role="alert">
-              <span>Could not save clip: {saveError}</span>
+              <span>{t("Could not save clip:")} {saveError}</span>
             </div>
           ) : null}
           {split ? (
@@ -718,7 +725,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 spellCheck={false}
-                aria-label="Clip content"
+                aria-label={t("Clip content")}
               />
               <Markdown className="preview-pane" content={draft} />
             </div>
@@ -729,13 +736,13 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               spellCheck={false}
-              aria-label="Clip content"
+              aria-label={t("Clip content")}
             />
           )}
         </>
       ) : (
         <>
-          <div className="detail-toolbar in-modal clips-detail-toolbar" role="toolbar" aria-label="Clip toolbar">
+          <div className="detail-toolbar in-modal clips-detail-toolbar" role="toolbar" aria-label={t("Clip toolbar")}>
             <span className="dt-title" title={clip?.path ?? title}>
               {title}
               <small>{subtitle}</small>
@@ -743,8 +750,8 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <button
               className="dt-btn"
               type="button"
-              title="Refresh (⌘R)"
-              aria-label="Refresh clip"
+              title={t("Refresh (⌘R)")}
+              aria-label={t("Refresh clip")}
               disabled={refreshing}
               onClick={() => void handleRefresh()}
             >
@@ -753,15 +760,15 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             {starButton}
             {isImage && clip ? (
               clip.synced === true ? (
-                <button className="dt-btn accent" type="button" disabled title="Synced to Git" aria-label="Screenshot synced to Git">
+                <button className="dt-btn accent" type="button" disabled title={t("Synced to Git")} aria-label={t("Screenshot synced to Git")}>
                   <CheckIcon className="ico" />
                 </button>
               ) : (
                 <button
                   className="dt-btn"
                   type="button"
-                  title="Sync screenshot to Git"
-                  aria-label="Sync screenshot to Git"
+                  title={t("Sync screenshot to Git")}
+                  aria-label={t("Sync screenshot to Git")}
                   disabled={syncing}
                   onClick={() => void handleSyncImage()}
                 >
@@ -772,15 +779,15 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <button
               className="dt-btn"
               type="button"
-              title="Copy content (⌘⇧C)"
-              aria-label="Copy clip content"
+              title={t("Copy content (⌘⇧C)")}
+              aria-label={t("Copy clip content")}
               disabled={!clip}
               onClick={() => void handleCopy()}
             >
               <CopyIcon className="ico" />
             </button>
             {canEdit && clip ? (
-              <button className="dt-btn" type="button" title="Edit (⌘E)" aria-label="Edit clip" onClick={startEdit}>
+              <button className="dt-btn" type="button" title={t("Edit (⌘E)")} aria-label={t("Edit clip")} onClick={startEdit}>
                 <EditIcon className="ico" />
               </button>
             ) : null}
@@ -788,8 +795,8 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
               <button
                 className="dt-btn danger"
                 type="button"
-                title="Delete (⌘Delete)"
-                aria-label="Delete clip"
+                title={t("Delete (⌘Delete)")}
+                aria-label={t("Delete clip")}
                 disabled={deleting}
                 onClick={() => void handleDelete()}
               >
@@ -800,14 +807,14 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
             <ClipMoreMenu
               items={moreItems}
               triggerClassName="dt-btn"
-              triggerTitle="More actions (⌘.)"
-              triggerLabel="More clip actions"
+              triggerTitle={t("More actions (⌘.)")}
+              triggerLabel={t("More clip actions")}
             />
             <button
               className="dt-btn"
               type="button"
-              title="Close (Esc)"
-              aria-label="Close clip details"
+              title={t("Close (Esc)")}
+              aria-label={t("Close clip details")}
               onClick={handleClose}
             >
               <XIcon className="ico" />
@@ -819,31 +826,31 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                 <div className="clips-detail-state-icon">
                   <ClipIcon className="ico" />
                 </div>
-                <h3>Could not load clip</h3>
-                <p>{error || "The clip could not be read from the local library."}</p>
+                <h3>{t("Could not load clip")}</h3>
+                <p>{error || t("The clip could not be read from the local library.")}</p>
                 <Button variant="soft" size="sm" leadingIcon={<RefreshIcon />} onClick={() => void refreshContent()}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               </div>
             ) : (
               <div className="clips-detail-state" role="status">
                 <Spinner />
-                <span>Loading clip…</span>
+                <span>{t("Loading clip…")}</span>
               </div>
             )
           ) : (
             <>
               {error ? (
                 <div className="clips-detail-error" role="alert">
-                  <span>Could not refresh clip: {error}</span>
-                  <button type="button" onClick={() => void refreshContent()}>Retry</button>
+                  <span>{t("Could not refresh clip:")} {error}</span>
+                  <button type="button" onClick={() => void refreshContent()}>{t("Retry")}</button>
                 </div>
               ) : null}
               {isImage ? (
                 <>
                   {imageSrc ? (
                     <div className="clips-detail-image">
-                      <img src={imageSrc} alt={clip.title || "Clipboard screenshot"} />
+                      <img src={imageSrc} alt={clip.title || t("Clipboard screenshot")} />
                     </div>
                   ) : (
                     <div className="clips-detail-image clips-detail-image--placeholder">
@@ -857,7 +864,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
                       <div className="clips-detail-image-meta">
                         <strong>{basename(clip.imagePath || clip.path)}</strong>
                         <span>
-                          {clip.imageMime || "image"} · {formatBytes(clip.sizeBytes)} · preview not embedded
+                          {clip.imageMime || "image"} · {formatBytes(clip.sizeBytes)} {t("· preview not embedded")}
                         </span>
                       </div>
                     </div>
@@ -873,7 +880,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
               ) : (
                 <Markdown
                   className="modal-transcript clips-detail-plain"
-                  content={displayBody || clip.title || "Empty clip"}
+                  content={displayBody || clip.title || t("Empty clip")}
                   filePath={clip.path}
                 />
               )}
@@ -1015,13 +1022,13 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
       const result = await syncClipImage(item.path);
       showToast(
         result.committed
-          ? "Screenshot synced · committed to Git"
+          ? t("Screenshot synced · committed to Git")
           : result.message === "No changes" || !result.message
-            ? "Screenshot already synced"
+            ? t("Screenshot already synced")
             : result.message,
       );
     } catch (cause) {
-      showToast(`Could not sync screenshot: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not sync screenshot: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setSyncingPath(null);
     }
@@ -1045,15 +1052,15 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
       } else {
         setIndex(Math.min(previousIndex, previousLength - 2));
       }
-      showToast(`Deleted ${item.name} (${formatBytes(item.sizeBytes)})`, {
+      showToast(t("Deleted {0} ({1})", item.name, formatBytes(item.sizeBytes)), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               const result = await undoDeleteImage();
-              showToast(result.restoredPaths.length > 0 ? "Image restored" : result.message || "Image restored");
+              showToast(result.restoredPaths.length > 0 ? t("Image restored") : result.message || t("Image restored"));
             } catch (cause) {
-              showToast(`Could not undo delete: ${errorMessage(cause)}`, { tone: "error" });
+              showToast(t("Could not undo delete: {0}", errorMessage(cause)), { tone: "error" });
             }
           },
         },
@@ -1061,7 +1068,7 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
       });
     } catch (cause) {
       setDeleting(false);
-      showToast(`Could not delete image: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not delete image: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     }
   }
 
@@ -1115,43 +1122,43 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
 
   const headMeta =
     items.length > 0
-      ? `${items.length} image${items.length === 1 ? "" : "s"} · ${formatBytes(totalBytes)} total${pendingCount > 0 ? ` · ${pendingCount} pending sync` : ""}`
+      ? t("{0} image{1} · {2} total{3}", items.length, items.length === 1 ? "" : "s", formatBytes(totalBytes), pendingCount > 0 ? t(" · {0} pending sync", pendingCount) : "")
       : loading || status === "idle"
-        ? "Loading images…"
+        ? t("Loading images…")
         : error
-          ? "Images unavailable"
-          : "No images";
+          ? t("Images unavailable")
+          : t("No images");
 
   const listBody =
     items.length === 0 ? (
       loading || status === "idle" ? (
         <div className="empty-state" role="status">
           <div className="es-icon"><Spinner /></div>
-          <h3>Loading images…</h3>
-          <p>Collecting screenshots from the clips folder.</p>
+          <h3>{t("Loading images…")}</h3>
+          <p>{t("Collecting screenshots from the clips folder.")}</p>
         </div>
       ) : error ? (
         <div className="empty-state" role="alert">
           <div className="es-icon"><TrinketIcon paint="clip" /></div>
-          <h3>Could not load images</h3>
+          <h3>{t("Could not load images")}</h3>
           <p>{error}</p>
           <Button variant="soft" size="sm" leadingIcon={<RefreshIcon />} onClick={() => void refresh()}>
-            Try again
+            {t("Try again")}
           </Button>
         </div>
       ) : (
         <div className="empty-state">
           <div className="es-icon"><TrinketIcon paint="clip" /></div>
-          <h3>No images left to clean up</h3>
-          <p>Clipboard screenshots you capture will appear here, sorted by size. New captures show up automatically.</p>
+          <h3>{t("No images left to clean up")}</h3>
+          <p>{t("Clipboard screenshots you capture will appear here, sorted by size. New captures show up automatically.")}</p>
         </div>
       )
     ) : (
       <>
         {error ? (
           <div className="clips-inline-error" role="alert">
-            <span>Could not refresh images: {error}</span>
-            <Button variant="soft" size="sm" onClick={() => void refresh()}>Retry</Button>
+            <span>{t("Could not refresh images:")} {error}</span>
+            <Button variant="soft" size="sm" onClick={() => void refresh()}>{t("Retry")}</Button>
           </div>
         ) : null}
         <div className="cleaner-list">
@@ -1163,11 +1170,11 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
               <span className="cleaner-row-copy">
                 <strong>{item.name}</strong>
                 <span>
-                  {formatBytes(item.sizeBytes)} · {item.pairedMd ? "Paired Markdown" : "Image only"}
+                  {formatBytes(item.sizeBytes)} · {item.pairedMd ? t("Paired Markdown") : t("Image only")}
                 </span>
               </span>
               <span className={item.synced ? "chip chip-local" : "chip chip-coral"}>
-                {item.synced ? "Synced" : "Pending sync"}
+                {item.synced ? t("Synced") : t("Pending sync")}
               </span>
               <ChevronRightIcon className="ico" />
             </button>
@@ -1180,8 +1187,8 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
               size="sm"
               onClick={() => setListLimit((value) => value + CLEANER_PAGE_SIZE)}
             >
-              Show more ({formatInt(Math.min(CLEANER_PAGE_SIZE, items.length - listLimit))} of{" "}
-              {formatInt(items.length - listLimit)} remaining)
+              {t("Show more (")}{formatInt(Math.min(CLEANER_PAGE_SIZE, items.length - listLimit))} of{" "}
+              {formatInt(items.length - listLimit)} {t("remaining)")}
             </Button>
           </div>
         ) : null}
@@ -1191,24 +1198,24 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
   const previewBody = selectedItem ? (
     <div className="cleaner-preview">
       <div className="cleaner-preview-bar clips-cleaner-bar">
-        <Button variant="soft" size="sm" onClick={goToList}>← All images</Button>
+        <Button variant="soft" size="sm" onClick={goToList}>{t("← All images")}</Button>
         <strong title={selectedItem.name}>{selectedItem.name}</strong>
         <span>
           {formatBytes(selectedItem.sizeBytes)}
           {previewDims ? ` · ${previewDims}` : ""} · {safeIndex + 1} / {items.length}
         </span>
         <span className={selectedItem.synced ? "chip chip-local" : "chip chip-coral"}>
-          {selectedItem.synced ? "Synced" : "Pending sync"}
+          {selectedItem.synced ? t("Synced") : t("Pending sync")}
         </span>
         <span className="spacer" />
-        <Button variant="soft" size="sm" title="Zoom out" aria-label="Zoom out" onClick={zoomOut}>−</Button>
+        <Button variant="soft" size="sm" title={t("Zoom out")} aria-label={t("Zoom out")} onClick={zoomOut}>−</Button>
         <span className="clips-cleaner-zoom" aria-live="polite">{Math.round(zoom * 100)}%</span>
-        <Button variant="soft" size="sm" title="Zoom in" aria-label="Zoom in" onClick={zoomIn}>＋</Button>
-        <Button variant="soft" size="sm" title="Reset zoom" onClick={resetZoom}>1:1</Button>
-        <Button variant="soft" size="sm" onClick={() => goRelative(-1)} disabled={items.length < 2 || deleting}>Prev</Button>
-        <Button variant="soft" size="sm" onClick={() => goRelative(1)} disabled={items.length < 2 || deleting}>Next</Button>
+        <Button variant="soft" size="sm" title={t("Zoom in")} aria-label={t("Zoom in")} onClick={zoomIn}>＋</Button>
+        <Button variant="soft" size="sm" title={t("Reset zoom")} onClick={resetZoom}>1:1</Button>
+        <Button variant="soft" size="sm" onClick={() => goRelative(-1)} disabled={items.length < 2 || deleting}>{t("Prev")}</Button>
+        <Button variant="soft" size="sm" onClick={() => goRelative(1)} disabled={items.length < 2 || deleting}>{t("Next")}</Button>
         {selectedItem.synced ? (
-          <Button variant="soft" size="sm" leadingIcon={<CheckIcon />} disabled>Synced</Button>
+          <Button variant="soft" size="sm" leadingIcon={<CheckIcon />} disabled>{t("Synced")}</Button>
         ) : (
           <Button
             variant="soft"
@@ -1217,11 +1224,11 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
             loading={syncingPath === selectedItem.path}
             onClick={() => void handleSync()}
           >
-            Sync
+            {t("Sync")}
           </Button>
         )}
         <Button variant="danger" size="sm" leadingIcon={<TrashIcon />} loading={deleting} onClick={() => void handleDelete()}>
-          Delete
+          {t("Delete")}
         </Button>
       </div>
       <div
@@ -1257,11 +1264,11 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
             {previewPending ? (
               <>
                 <Spinner />
-                <span>Loading preview…</span>
+                <span>{t("Loading preview…")}</span>
               </>
             ) : previewError ? (
               <>
-                <span>Preview unavailable · {previewError}</span>
+                <span>{t("Preview unavailable ·")} {previewError}</span>
                 <button
                   type="button"
                   className="clips-cleaner-retry"
@@ -1271,12 +1278,12 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
                     void refreshContent();
                   }}
                 >
-                  Retry
+                  {t("Retry")}
                 </button>
               </>
             ) : (
               <span>
-                No embedded preview data · {previewDetail?.imageMime || "image"} · {formatBytes(selectedItem.sizeBytes)}
+                {t("No embedded preview data ·")} {previewDetail?.imageMime || "image"} · {formatBytes(selectedItem.sizeBytes)}
               </span>
             )}
           </div>
@@ -1284,12 +1291,12 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
         {imageSrc && detailLoading ? (
           <div className="clips-cleaner-note">
             <Spinner />
-            <span>Refreshing preview…</span>
+            <span>{t("Refreshing preview…")}</span>
           </div>
         ) : null}
       </div>
       <div className="cleaner-preview-foot">
-        Scroll to zoom (0.5×–8×) · drag to pan · ← → navigate · Delete to remove · Esc close
+        {t("Scroll to zoom (0.5×–8×) · drag to pan · ← → navigate · Delete to remove · Esc close")}
       </div>
     </div>
   ) : null;
@@ -1307,16 +1314,16 @@ function ClipCleanerOverlay({ onClose }: { onClose: () => void }) {
         className="cleaner-shell"
         role="dialog"
         aria-modal="true"
-        aria-label="Image Cleanup"
+        aria-label={t("Image Cleanup")}
         tabIndex={-1}
       >
         <div className="cleaner-head">
           <div>
-            <h2>Image Cleanup</h2>
+            <h2>{t("Image Cleanup")}</h2>
             <div className="cleaner-meta">{headMeta}</div>
           </div>
           <span className="spacer" />
-          <IconButton label="Close Image Cleanup" onClick={onClose}>
+          <IconButton label={t("Close Image Cleanup")} onClick={onClose}>
             <XIcon />
           </IconButton>
         </div>
@@ -1437,7 +1444,7 @@ export default function ClipsPage() {
     if (!pendingCopyPath) return;
     if (contentDetailStatus === "error" && contentDetailPath === pendingCopyPath) {
       setPendingCopyPath(null);
-      showToast("Could not read clip content", { tone: "error" });
+      showToast(t("Could not read clip content"), { tone: "error" });
       return;
     }
     if (contentDetailStatus !== "ready" || !contentDetail) return;
@@ -1448,9 +1455,9 @@ export default function ClipsPage() {
     void (async () => {
       try {
         await writeSystemClipboard(text);
-        showToast("Clip content copied");
+        showToast(t("Clip content copied"));
       } catch {
-        showToast("Could not copy clip content", { tone: "error" });
+        showToast(t("Could not copy clip content"), { tone: "error" });
       }
     })();
   }, [pendingCopyPath, contentDetailStatus, contentDetail, contentDetailPath, showToast, writeSystemClipboard]);
@@ -1476,22 +1483,28 @@ export default function ClipsPage() {
   const storageLabel = storage
     ? `${formatGb(storage.clipsUsedGb)} / ${formatGb(effectiveQuotaGb)} GB`
     : overviewStatus === "error"
-      ? "Storage unavailable"
-      : "Storage —";
+      ? t("Storage unavailable")
+      : t("Storage —");
   const retentionTitle =
     retentionDays === undefined
-      ? "Auto cleanup rules"
+      ? t("Auto cleanup rules")
       : retentionDays === 0
-        ? "Auto cleanup is off"
-        : "Auto cleanup is on";
+        ? t("Auto cleanup is off")
+        : t("Auto cleanup is on");
   const retentionLine =
     retentionDays === undefined
-      ? "Loading cleanup rules from Settings…"
+      ? t("Loading cleanup rules from Settings…")
       : retentionDays === 0
-        ? "Unstarred text clips are kept until you delete them · Favorites and Notes are never cleaned up"
-        : `Unstarred text clips are cleaned up after ${retentionDays} day${retentionDays === 1 ? "" : "s"} · Favorites and Notes are never cleaned up`;
+        ? t("Unstarred text clips are kept until you delete them · Favorites and Notes are never cleaned up")
+        : t("Unstarred text clips are cleaned up after {0} day{1} · Favorites and Notes are never cleaned up", retentionDays, retentionDays === 1 ? "" : "s");
   const cleanupSummary = cleanup
-    ? `Last cleanup: removed ${formatInt(cleanup.removedCount)} file${cleanup.removedCount === 1 ? "" : "s"} · freed ${formatBytes(cleanup.freedBytes)}${cleanup.ranAt ? ` · ${formatClipTime(cleanup.ranAt)}` : ""}`
+    ? t(
+        "Last cleanup: removed {0} file{1} · freed {2}{3}",
+        formatInt(cleanup.removedCount),
+        cleanup.removedCount === 1 ? "" : "s",
+        formatBytes(cleanup.freedBytes),
+        cleanup.ranAt ? t(" · {0}", formatClipTime(cleanup.ranAt)) : "",
+      )
     : null;
   const allCount = storage ? storage.textClips + storage.images : null;
   const textCount = storage ? storage.textClips : null;
@@ -1499,8 +1512,8 @@ export default function ClipsPage() {
 
   const activeQuery = query.trim() || searchInput.trim();
   const hasFilters = kind !== "all" || starredOnly || Boolean(activeQuery);
-  let emptyTitle = "No clips yet";
-  let emptyDescription = "Copy text or take a screenshot and it will appear here automatically.";
+  let emptyTitle = t("No clips yet");
+  let emptyDescription = t("Copy text or take a screenshot and it will appear here automatically.");
   if (hasFilters) {
     if (starredOnly && kind !== "all") {
       emptyTitle = "No starred clips in this view";
@@ -1536,9 +1549,9 @@ export default function ClipsPage() {
     if (clipboardBusy) return;
     try {
       const next = await toggleClipboardWatch();
-      showToast(next.watching ? "Clipboard capture started" : "Clipboard capture paused");
+      showToast(next.watching ? t("Clipboard capture started") : t("Clipboard capture paused"));
     } catch (cause) {
-      showToast(`Could not update clipboard capture: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not update clipboard capture: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     }
   }
 
@@ -1548,16 +1561,16 @@ export default function ClipsPage() {
     try {
       const outcome = await readClipboardNow();
       if (!outcome.saved) {
-        showToast(outcome.message || "Nothing was saved from the clipboard");
+        showToast(outcome.message || t("Nothing was saved from the clipboard"));
         return;
       }
       const extras: string[] = [];
-      if (outcome.redacted) extras.push("secrets redacted");
-      if (outcome.vaultSaved) extras.push("secret saved to Vault");
-      const base = outcome.message || "Saved clip";
+      if (outcome.redacted) extras.push(t("secrets redacted"));
+      if (outcome.vaultSaved) extras.push(t("secret saved to Vault"));
+      const base = outcome.message || t("Saved clip");
       showToast(extras.length > 0 ? `${base} · ${extras.join(" · ")}` : base, { tone: "success" });
     } catch (cause) {
-      showToast(`Could not read clipboard: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not read clipboard: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setReadingClipboard(false);
     }
@@ -1578,11 +1591,11 @@ export default function ClipsPage() {
         const result = await cleanupClips();
         const summary =
           result.removedCount === 0
-            ? "No clips needed cleanup"
-            : `Removed ${formatInt(result.removedCount)} file${result.removedCount === 1 ? "" : "s"} · freed ${formatBytes(result.freedBytes)}`;
+            ? t("No clips needed cleanup")
+            : t("Removed {0} file{1} · freed {2}", formatInt(result.removedCount), result.removedCount === 1 ? "" : "s", formatBytes(result.freedBytes));
         showToast(result.message || summary, { tone: "success", duration: 4000 });
       } catch (cause) {
-        showToast(`Could not clean up clips: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+        showToast(t("Could not clean up clips: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
       } finally {
         setCleaningUp(false);
       }
@@ -1672,9 +1685,9 @@ export default function ClipsPage() {
     void (async () => {
       try {
         await setFavorite(item.path, next);
-        showToast(next ? "Starred clip · excluded from auto cleanup" : "Removed from favorites");
+        showToast(next ? t("Starred clip · excluded from auto cleanup") : t("Removed from favorites"));
       } catch (cause) {
-        showToast(`Could not update favorite: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Could not update favorite: {0}", errorMessage(cause)), { tone: "error" });
       }
     })();
   }
@@ -1696,13 +1709,13 @@ export default function ClipsPage() {
       const result = await syncClipImage(item.imagePath ?? item.path);
       showToast(
         result.committed
-          ? "Screenshot synced · committed to Git"
+          ? t("Screenshot synced · committed to Git")
           : result.message === "No changes" || !result.message
-            ? "Screenshot already synced"
+            ? t("Screenshot already synced")
             : result.message,
       );
     } catch (cause) {
-      showToast(`Could not sync screenshot: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not sync screenshot: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setSyncingPaths((prev) => {
         const next = new Set(prev);
@@ -1723,22 +1736,22 @@ export default function ClipsPage() {
       await deleteContent(item.path);
       deselect(item.path);
       if (openDetailPath === item.path) setOpenDetailPath(null);
-      showToast(isImageClip(item) ? "Screenshot moved to Recently Deleted" : "Clip moved to Recently Deleted", {
+      showToast(isImageClip(item) ? t("Screenshot moved to Recently Deleted") : t("Clip moved to Recently Deleted"), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               const result = await undoDelete();
-              showToast(result.restoredPaths.length > 0 ? "Clip restored" : result.message || "Clip restored");
+              showToast(result.restoredPaths.length > 0 ? t("Clip restored") : result.message || t("Clip restored"));
             } catch (cause) {
-              showToast(`Could not undo delete: ${errorMessage(cause)}`, { tone: "error" });
+              showToast(t("Could not undo delete: {0}", errorMessage(cause)), { tone: "error" });
             }
           },
         },
         duration: 6000,
       });
     } catch (cause) {
-      showToast(`Could not delete clip: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not delete clip: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setDeletingPaths((prev) => {
         const next = new Set(prev);
@@ -1752,7 +1765,7 @@ export default function ClipsPage() {
     if (batchBusy) return;
     const paths = selectedItems.map((item) => item.path);
     if (paths.length === 0) {
-      showToast("Select clips first");
+      showToast(t("Select clips first"));
       return;
     }
     setBatchBusy("note");
@@ -1760,10 +1773,10 @@ export default function ClipsPage() {
       await saveClipsAsNote(paths);
       clearSelection();
       setSelecting(false);
-      showToast(`Saved ${paths.length} clip${paths.length === 1 ? "" : "s"} as a new note`);
+      showToast(t("Saved {0} clip{1} as a new note", paths.length, paths.length === 1 ? "" : "s"));
       setPage("notes");
     } catch (cause) {
-      showToast(`Could not save clips as a note: ${errorMessage(cause)}`, { tone: "error", duration: 4000 });
+      showToast(t("Could not save clips as a note: {0}", errorMessage(cause)), { tone: "error", duration: 4000 });
     } finally {
       setBatchBusy(null);
     }
@@ -1773,7 +1786,7 @@ export default function ClipsPage() {
     if (batchBusy) return;
     const targets = selectedPendingImages;
     if (targets.length === 0) {
-      showToast("No pending screenshots in selection");
+      showToast(t("No pending screenshots in selection"));
       return;
     }
     setBatchBusy("sync");
@@ -1789,11 +1802,11 @@ export default function ClipsPage() {
     }
     setBatchBusy(null);
     if (failed === 0) {
-      showToast(`Synced ${synced} screenshot${synced === 1 ? "" : "s"} · committed to Git`);
+      showToast(t("Synced {0} screenshot{1} · committed to Git", synced, synced === 1 ? "" : "s"));
     } else if (synced > 0) {
-      showToast(`Synced ${synced} screenshot${synced === 1 ? "" : "s"} · ${failed} failed`, { tone: "error", duration: 4000 });
+      showToast(t("Synced {0} screenshot{1} · {2} failed", synced, synced === 1 ? "" : "s", failed), { tone: "error", duration: 4000 });
     } else {
-      showToast("Could not sync selected screenshots", { tone: "error", duration: 4000 });
+      showToast(t("Could not sync selected screenshots"), { tone: "error", duration: 4000 });
     }
   }
 
@@ -1802,7 +1815,7 @@ export default function ClipsPage() {
     const targets = selectedItems.slice();
     if (targets.length === 0) {
       setBatchDeleteOpen(false);
-      showToast("Select clips first");
+      showToast(t("Select clips first"));
       return;
     }
     setBatchDeleteOpen(false);
@@ -1824,11 +1837,11 @@ export default function ClipsPage() {
     if (openDetailPath && targets.some((item) => item.path === openDetailPath)) setOpenDetailPath(null);
     setBatchBusy(null);
     if (failed === 0) {
-      showToast(`Deleted ${deleted} clip${deleted === 1 ? "" : "s"}`);
+      showToast(t("Deleted {0} clip{1}", deleted, deleted === 1 ? "" : "s"));
     } else if (deleted > 0) {
-      showToast(`Deleted ${deleted} clip${deleted === 1 ? "" : "s"} · ${failed} failed: ${lastError}`, { tone: "error", duration: 4500 });
+      showToast(t("Deleted {0} clip{1} · {2} failed: {3}", deleted, deleted === 1 ? "" : "s", failed, lastError), { tone: "error", duration: 4500 });
     } else {
-      showToast(`Could not delete selected clips: ${lastError}`, { tone: "error", duration: 4500 });
+      showToast(t("Could not delete selected clips: {0}", lastError), { tone: "error", duration: 4500 });
     }
   }
 
@@ -1840,16 +1853,16 @@ export default function ClipsPage() {
   return (
     <section ref={pageRef} className="page active clips-page" aria-busy={loading || loadingMore}>
       {pageTop.collapsed ? (
-        <PageTopRestore title="Clips" onExpand={pageTop.expand} />
+        <PageTopRestore title={t("Clips")} onExpand={pageTop.expand} />
       ) : (
         <>
       <div className="page-head">
         <div>
-          <h1>Clips</h1>
-          <div className="eyebrow">CLIPS · AUTOMATIC RECORD</div>
+          <h1>{t("Clips")}</h1>
+          <div className="eyebrow">{t("CLIPS · AUTOMATIC RECORD")}</div>
         </div>
         <div className="page-head-actions">
-          <PageTopCollapseButton title="Clips" onClick={pageTop.collapse} />
+          <PageTopCollapseButton title={t("Clips")} onClick={pageTop.collapse} />
           <button
             id="clip-watch-chip"
             type="button"
@@ -1857,11 +1870,11 @@ export default function ClipsPage() {
             aria-pressed={watching}
             aria-busy={clipboardBusy || undefined}
             disabled={clipboardBusy}
-            title={watching ? "Clipboard capture is active — click to pause" : "Clipboard capture is paused — click to start"}
+            title={watching ? t("Clipboard capture is active — click to pause") : t("Clipboard capture is paused — click to start")}
             onClick={() => void handleToggleWatch()}
           >
             {watching ? <i aria-hidden="true" /> : null}
-            {watching ? "Clipboard capture" : "Capture paused"}
+            {watching ? t("Clipboard capture") : t("Capture paused")}
           </button>
           <Button
             variant="primary"
@@ -1870,48 +1883,48 @@ export default function ClipsPage() {
             loading={readingClipboard}
             disabled={clipboardBusy || readingClipboard}
             onClick={() => void handleReadClipboardNow()}
-            title="Save the current clipboard content as a clip"
+            title={t("Save the current clipboard content as a clip")}
           >
-            Read clipboard now
+            {t("Read clipboard now")}
           </Button>
           <ClipMoreMenu
             items={[
               {
                 key: "refresh",
-                label: refreshAction.loading ? "Refreshing…" : "Refresh clips",
+                label: refreshAction.loading ? t("Refreshing…") : t("Refresh clips"),
                 icon: <RefreshIcon className="ico" />,
                 onSelect: handleRefresh,
                 disabled: refreshAction.loading,
               },
               {
                 key: "cleanup",
-                label: "Image Cleanup",
+                label: t("Image Cleanup"),
                 icon: <TrashIcon className="ico" />,
                 onSelect: handleOpenCleaner,
               },
               {
                 key: "cleanup-now",
-                label: cleaningUp ? "Cleaning up…" : "Clean up now",
+                label: cleaningUp ? t("Cleaning up…") : t("Clean up now"),
                 icon: <ClockIcon className="ico" />,
                 onSelect: () => setCleanupConfirmOpen(true),
                 disabled: cleaningUp || clipboardBusy,
               },
               {
                 key: "rules",
-                label: "Cleanup rules",
+                label: t("Cleanup rules"),
                 icon: <SettingsIcon className="ico" />,
                 onSelect: () => setPage("settings"),
               },
               {
                 key: "select",
-                label: selecting ? "Done selecting" : "Select clips",
+                label: selecting ? t("Done selecting") : t("Select clips"),
                 icon: <CheckIcon className="ico" />,
                 onSelect: toggleSelectionMode,
               },
             ]}
             triggerClassName="clips-head-more"
-            triggerTitle="More clip actions"
-            triggerLabel="More clip tools"
+            triggerTitle={t("More clip actions")}
+            triggerLabel={t("More clip tools")}
           />
         </div>
       </div>
@@ -1927,10 +1940,10 @@ export default function ClipsPage() {
             <div className="clips-quota-bar" aria-hidden="true">
               <i style={{ width: `${quotaPercent}%` }} />
             </div>
-            <div>{storage ? `${storageLabel} used` : storageLabel}</div>
+            <div>{storage ? t("{0} used", storageLabel) : storageLabel}</div>
             {storage ? (
               <div>
-                · {formatInt(storage.textClips)} text · {formatInt(storage.images)} images
+                · {t("{0} text · {1} images", formatInt(storage.textClips), formatInt(storage.images))}
               </div>
             ) : null}
             {cleanupSummary ? <div className="clips-ret-last">{cleanupSummary}</div> : null}
@@ -1940,13 +1953,13 @@ export default function ClipsPage() {
 
       <div className="filter-row clips-toolbar" id="clip-filters">
         <button type="button" className={cx("filter-pill", kind === "all" && "active")} onClick={() => applyKind("all")}>
-          All {countSpan(allCount)}
+          {t("All")} {countSpan(allCount)}
         </button>
         <button type="button" className={cx("filter-pill", kind === "text" && "active")} onClick={() => applyKind("text")}>
-          Text {countSpan(textCount)}
+          {t("Text")} {countSpan(textCount)}
         </button>
         <button type="button" className={cx("filter-pill", kind === "image" && "active")} onClick={() => applyKind("image")}>
-          Images {countSpan(imageCount)}
+          {t("Images")} {countSpan(imageCount)}
         </button>
         <button
           type="button"
@@ -1954,7 +1967,7 @@ export default function ClipsPage() {
           onClick={toggleStarredFilter}
           aria-pressed={starredOnly}
         >
-          ★ Starred
+          {t("★ Starred")}
         </button>
         <span className="clips-search">
           <Input
@@ -1962,12 +1975,12 @@ export default function ClipsPage() {
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Search clips…"
-            aria-label="Search clips"
+            placeholder={t("Search clips…")}
+            aria-label={t("Search clips")}
             leading={<SearchIcon />}
             trailing={
               searchInput ? (
-                <button type="button" className="clips-search-clear" aria-label="Clear search" onClick={clearSearch}>
+                <button type="button" className="clips-search-clear" aria-label={t("Clear search")} onClick={clearSearch}>
                   <XIcon />
                 </button>
               ) : undefined
@@ -1978,7 +1991,7 @@ export default function ClipsPage() {
         <span className="clips-sort">
           <Select
             selectSize="sm"
-            aria-label="Sort clips"
+            aria-label={t("Sort clips")}
             value={sort}
             onChange={(event) => handleSortChange(event.target.value as ContentSort)}
             options={SORT_OPTIONS}
@@ -1989,15 +2002,15 @@ export default function ClipsPage() {
       )}
 
       {selecting ? (
-        <div className="clip-batch-bar" role="region" aria-label="Selected clips actions">
-          <span>{selectedItems.length} selected</span>
+        <div className="clip-batch-bar" role="region" aria-label={t("Selected clips actions")}>
+          <span>{t("{0} selected", selectedItems.length)}</span>
           <span className="batch-spacer" />
           <button
             type="button"
             onClick={() => void handleSaveSelectionAsNote()}
             disabled={selectedItems.length === 0 || batchBusy !== null}
           >
-            {batchBusy === "note" ? "Saving…" : "Save as note"}
+            {batchBusy === "note" ? t("Saving…") : t("Save as note")}
           </button>
           <button
             type="button"
@@ -2005,12 +2018,12 @@ export default function ClipsPage() {
             disabled={selectedPendingImages.length === 0 || batchBusy !== null}
             title={
               selectedPendingImages.length === 0
-                ? "Select pending screenshots to sync"
-                : "Sync pending screenshots in the selection"
+                ? t("Select pending screenshots to sync")
+                : t("Sync pending screenshots in the selection")
             }
           >
             {batchBusy === "sync"
-              ? "Syncing…"
+              ? t("Syncing…")
               : `Sync selected screenshots${selectedPendingImages.length > 0 ? ` (${selectedPendingImages.length})` : ""}`}
           </button>
           <button
@@ -2019,10 +2032,10 @@ export default function ClipsPage() {
             onClick={() => setBatchDeleteOpen(true)}
             disabled={selectedItems.length === 0 || batchBusy !== null}
           >
-            {batchBusy === "delete" ? "Deleting…" : "Delete selected"}
+            {batchBusy === t("delete") ? t("Deleting…") : t("Delete selected")}
           </button>
           <button type="button" onClick={cancelSelecting} disabled={batchBusy !== null}>
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       ) : null}
@@ -2032,18 +2045,18 @@ export default function ClipsPage() {
           <div className="es-icon">
             <Spinner />
           </div>
-          <h3>Loading clips…</h3>
-          <p>Reading your clipboard history from the local library.</p>
+          <h3>{t("Loading clips…")}</h3>
+          <p>{t("Reading your clipboard history from the local library.")}</p>
         </div>
       ) : showErrorState ? (
         <div className="empty-state paper" role="alert">
           <div className="es-icon">
             <TrinketIcon paint="clip" />
           </div>
-          <h3>Could not load clips</h3>
-          <p>{error || "The clips list could not be loaded from the local library."}</p>
+          <h3>{t("Could not load clips")}</h3>
+          <p>{error || t("The clips list could not be loaded from the local library.")}</p>
           <Button variant="soft" size="sm" leadingIcon={<RefreshIcon />} onClick={() => void loadClips()}>
-            Try again
+            {t("Try again")}
           </Button>
         </div>
       ) : showEmptyState ? (
@@ -2055,7 +2068,7 @@ export default function ClipsPage() {
           <p>{emptyDescription}</p>
           {hasFilters ? (
             <Button variant="soft" size="sm" onClick={resetFilters}>
-              Show all clips
+              {t("Show all clips")}
             </Button>
           ) : null}
         </div>
@@ -2063,7 +2076,7 @@ export default function ClipsPage() {
         <>
           {error ? (
             <div className="clips-inline-error" role="alert">
-              <span>Could not load clips: {error}</span>
+              <span>{t("Could not load clips:")} {error}</span>
               <Button
                 variant="soft"
                 size="sm"
@@ -2072,7 +2085,7 @@ export default function ClipsPage() {
                   else void loadMoreClips();
                 }}
               >
-                Retry
+                {t("Retry")}
               </Button>
             </div>
           ) : null}
@@ -2090,7 +2103,7 @@ export default function ClipsPage() {
               const syncing = syncingPaths.has(item.path);
               const previewText = item.preview?.trim() ?? "";
               const titleText = item.title?.trim() ?? "";
-              const bodyText = previewText || titleText || (image ? "" : "Empty clip");
+              const bodyText = previewText || titleText || (image ? "" : t("Empty clip"));
               const showTitle =
                 !image &&
                 Boolean(titleText) &&
@@ -2122,7 +2135,7 @@ export default function ClipsPage() {
                   <button
                     className="clip-select"
                     type="button"
-                    aria-label={selected ? "Deselect clip" : "Select clip"}
+                    aria-label={selected ? t("Deselect clip") : t("Select clip")}
                     aria-pressed={selected}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -2134,23 +2147,23 @@ export default function ClipsPage() {
                     <div className="clip-image">
                       <ClipThumbnail imagePath={item.imagePath} fileName={fileName} />
                       <div className="clip-overlay-top">
-                        <span className="clip-kind">SCREENSHOT</span>
+                        <span className="clip-kind">{t("SCREENSHOT")}</span>
                         <span className="clips-overlay-chips">
-                          {item.starred ? <span className="chip chip-fav">★ Starred</span> : null}
+                          {item.starred ? <span className="chip chip-fav">{t("★ Starred")}</span> : null}
                           <span className={imageSynced ? "chip chip-local" : "chip chip-coral"}>
-                            {imageSynced ? "Synced" : "Pending sync"}
+                            {imageSynced ? t("Synced") : t("Pending sync")}
                           </span>
                         </span>
                       </div>
                       <div className="clip-overlay-bottom">
                         <span>{displayTime}</span>
-                        <span>{imageSynced ? "Committed to Git" : "Local only"}</span>
+                        <span>{imageSynced ? t("Committed to Git") : t("Local only")}</span>
                       </div>
                       <div className="clip-hover-actions">
                         <button
                           type="button"
                           className={cx("card-action", item.starred && "is-active")}
-                          title={item.starred ? "Unstar clip" : "Star clip"}
+                          title={item.starred ? t("Unstar clip") : t("Star clip")}
                           aria-pressed={item.starred}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -2158,18 +2171,18 @@ export default function ClipsPage() {
                           }}
                         >
                           <StarIcon className="ico" />
-                          {item.starred ? "Starred" : "Star"}
+                          {item.starred ? t("Starred") : t("Star")}
                         </button>
                         {imageSynced ? (
-                          <button type="button" className="card-action" disabled title="Synced to Git">
+                          <button type="button" className="card-action" disabled title={t("Synced to Git")}>
                             <CheckIcon className="ico" />
-                            Synced
+                            {t("Synced")}
                           </button>
                         ) : (
                           <button
                             type="button"
                             className="card-action"
-                            title="Sync screenshot to Git"
+                            title={t("Sync screenshot to Git")}
                             disabled={syncing}
                             onClick={(event) => {
                               event.stopPropagation();
@@ -2177,37 +2190,37 @@ export default function ClipsPage() {
                             }}
                           >
                             {syncing ? <Spinner /> : <RefreshIcon className="ico" />}
-                            {syncing ? "Syncing…" : "Sync"}
+                            {syncing ? t("Syncing…") : t("Sync")}
                           </button>
                         )}
                         <button
                           type="button"
                           className="card-action"
-                          title="Copy clip content"
+                          title={t("Copy clip content")}
                           onClick={(event) => {
                             event.stopPropagation();
                             handleCopyClip(item);
                           }}
                         >
                           <CopyIcon className="ico" />
-                          Copy
+                          {t("Copy")}
                         </button>
                         <button
                           type="button"
                           className="card-action"
-                          title="Open clip details"
+                          title={t("Open clip details")}
                           onClick={(event) => {
                             event.stopPropagation();
                             handleOpenDetail(item);
                           }}
                         >
                           <EyeIcon className="ico" />
-                          Open
+                          {t("Open")}
                         </button>
                         <button
                           type="button"
                           className="card-action danger"
-                          title="Delete clip"
+                          title={t("Delete clip")}
                           disabled={deleting}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -2215,17 +2228,17 @@ export default function ClipsPage() {
                           }}
                         >
                           {deleting ? <Spinner /> : <TrashIcon className="ico" />}
-                          {deleting ? "Deleting…" : "Delete"}
+                          {deleting ? t("Deleting…") : t("Delete")}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <div className="clip-body">
                       <div className="clip-top">
-                        <span className="clip-kind">TEXT · {(item.source || "Clipboard").toUpperCase()}</span>
+                        <span className="clip-kind">{t("TEXT ·")} {clipSourceLabel(item.source)}</span>
                         <span className="clips-card-chips">
-                          {item.unread && !item.starred ? <span className="chip chip-coral">Unread</span> : null}
-                          {item.starred ? <span className="chip chip-fav">★ Starred</span> : null}
+                          {item.unread && !item.starred ? <span className="chip chip-coral">{t("Unread")}</span> : null}
+                          {item.starred ? <span className="chip chip-fav">{t("★ Starred")}</span> : null}
                         </span>
                       </div>
                       {showTitle ? <div className="clip-title">{item.title}</div> : null}
@@ -2236,14 +2249,14 @@ export default function ClipsPage() {
                           {tags.map((tag) => (
                             <span key={tag} className="chip chip-muted">#{tag}</span>
                           ))}
-                          {tags.length === 0 && item.starred ? <span>Starred · kept forever</span> : null}
+                          {tags.length === 0 && item.starred ? <span>{t("Starred · kept forever")}</span> : null}
                         </span>
                       </div>
                       <div className="card-actions">
                         <button
                           type="button"
                           className={cx("card-action", item.starred && "is-active")}
-                          title={item.starred ? "Unstar clip" : "Star clip"}
+                          title={item.starred ? t("Unstar clip") : t("Star clip")}
                           aria-pressed={item.starred}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -2251,36 +2264,36 @@ export default function ClipsPage() {
                           }}
                         >
                           <StarIcon className="ico" />
-                          {item.starred ? "Starred" : "Star"}
+                          {item.starred ? t("Starred") : t("Star")}
                         </button>
                         <button
                           type="button"
                           className="card-action"
-                          title="Copy clip content"
+                          title={t("Copy clip content")}
                           onClick={(event) => {
                             event.stopPropagation();
                             handleCopyClip(item);
                           }}
                         >
                           <CopyIcon className="ico" />
-                          Copy
+                          {t("Copy")}
                         </button>
                         <button
                           type="button"
                           className="card-action"
-                          title="Open clip details"
+                          title={t("Open clip details")}
                           onClick={(event) => {
                             event.stopPropagation();
                             handleOpenDetail(item);
                           }}
                         >
                           <EyeIcon className="ico" />
-                          Open
+                          {t("Open")}
                         </button>
                         <button
                           type="button"
                           className="card-action danger push"
-                          title="Delete clip"
+                          title={t("Delete clip")}
                           disabled={deleting}
                           onClick={(event) => {
                             event.stopPropagation();
@@ -2288,7 +2301,7 @@ export default function ClipsPage() {
                           }}
                         >
                           {deleting ? <Spinner /> : <TrashIcon className="ico" />}
-                          {deleting ? "Deleting…" : "Delete"}
+                          {deleting ? t("Deleting…") : t("Delete")}
                         </button>
                       </div>
                     </div>
@@ -2303,8 +2316,8 @@ export default function ClipsPage() {
               <div className={cx("pagination-bar", !hasMore && !loadingMore && "done")}>
                 <span>
                   {hasMore
-                    ? `Showing ${formatInt(items.length)} of ${formatInt(total)} clip${total === 1 ? "" : "s"}`
-                    : `All ${formatInt(total)} clip${total === 1 ? "" : "s"} loaded`}
+                    ? t("Showing {0} of {1} clip{2}", formatInt(items.length), formatInt(total), total === 1 ? "" : "s")
+                    : t("All {0} clip{1} loaded", formatInt(total), total === 1 ? "" : "s")}
                 </span>
                 {hasMore ? (
                   <Button
@@ -2315,17 +2328,17 @@ export default function ClipsPage() {
                     disabled={loading || status === "error"}
                     onClick={() => void loadMoreClips()}
                   >
-                    {loadingMore ? "Loading…" : "Load more"}
+                    {loadingMore ? t("Loading…") : t("Load more")}
                   </Button>
                 ) : null}
               </div>
               <div ref={sentinelRef} className="clips-sentinel" aria-hidden="true" />
               <div className="clips-footer">
                 <span>
-                  {formatInt(total)} clip{total === 1 ? "" : "s"} total
+                  {t("{0} clip{1} total", formatInt(total), total === 1 ? "" : "s")}
                 </span>
                 <button type="button" className="link-btn" onClick={handleBackToTop}>
-                  Back to top ↑
+                  {t("Back to top ↑")}
                 </button>
               </div>
             </>
@@ -2336,28 +2349,28 @@ export default function ClipsPage() {
       <Dialog
         open={batchDeleteOpen}
         onClose={() => {
-          if (batchBusy !== "delete") setBatchDeleteOpen(false);
+          if (batchBusy !== t("delete")) setBatchDeleteOpen(false);
         }}
-        title={`Delete ${selectedItems.length} selected clip${selectedItems.length === 1 ? "" : "s"}?`}
+        title={t("Delete {0} selected clip{1}?", selectedItems.length, selectedItems.length === 1 ? "" : "s")}
         size="sm"
         footer={
           <>
             <Button
               variant="soft"
               size="sm"
-              disabled={batchBusy === "delete"}
+              disabled={batchBusy === t("delete")}
               onClick={() => setBatchDeleteOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="danger" size="sm" onClick={() => void handleBatchDelete()}>
-              Delete {selectedItems.length}
+              {t("Delete")} {selectedItems.length}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          Batch deletion removes the selected clips immediately. Unlike single-clip delete, batch delete has no undo.
+          {t("Batch deletion removes the selected clips immediately. Unlike single-clip delete, batch delete has no undo.")}
         </p>
       </Dialog>
 
@@ -2366,7 +2379,7 @@ export default function ClipsPage() {
         onClose={() => {
           if (!cleaningUp) setCleanupConfirmOpen(false);
         }}
-        title="Clean up clips now?"
+        title={t("Clean up clips now?")}
         size="sm"
         footer={
           <>
@@ -2376,17 +2389,16 @@ export default function ClipsPage() {
               disabled={cleaningUp}
               onClick={() => setCleanupConfirmOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="primary" size="sm" loading={cleaningUp} onClick={handleCleanupNow}>
-              Clean up now
+              {t("Clean up now")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          Cleanup applies the retention and quota rules from Settings. Unstarred text clips past
-          retention and older clips over quota are moved to the trash; Favorites and Notes are kept.
+          {t("Cleanup applies the retention and quota rules from Settings. Unstarred text clips past retention and older clips over quota are moved to the trash; Favorites and Notes are kept.")}
         </p>
       </Dialog>
 

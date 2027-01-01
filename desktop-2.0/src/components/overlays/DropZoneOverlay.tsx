@@ -11,6 +11,7 @@ import {
   isMarkdownFile,
   isTextFile,
 } from "./overlayUtils";
+import { t } from "../../i18n";
 
 const FALLBACK_IMPORT_LIMIT_KB = 2048;
 const MAX_IMPORT_FILES = 20;
@@ -61,13 +62,13 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     if (!file) return;
     if (!isTextFile(file)) {
       showToast(
-        `${file.name} (${formatBytes(file.size)}) is not a text file. Preview here supports text/Markdown only; binary files need the desktop file picker.`,
+        t("{0} ({1}) is not a text file. Preview here supports text/Markdown only; binary files need the desktop file picker.", file.name, formatBytes(file.size)),
         { tone: "error", duration: 5000 },
       );
       return;
     }
     if (file.size > limitBytes) {
-      showToast(`${file.name} (${formatBytes(file.size)}) is over the ${limitLabel} limit and was not opened.`, {
+      showToast(t("{0} ({1}) is over the {2} limit and was not opened.", file.name, formatBytes(file.size), limitLabel), {
         tone: "error",
         duration: 5000,
       });
@@ -78,7 +79,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
       const content = await file.text();
       setPreview({ name: file.name, content });
     } catch (cause) {
-      showToast(`Could not read ${file.name}: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Could not read {0}: {1}", file.name, errorMessage(cause)), { tone: "error" });
     } finally {
       setBusy(null);
     }
@@ -87,7 +88,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
   async function handleImport() {
     if (busy) return;
     if (files.length > MAX_IMPORT_FILES) {
-      showToast(`Import supports up to ${MAX_IMPORT_FILES} files at a time. Nothing was imported.`, {
+      showToast(t("Import supports up to {0} files at a time. Nothing was imported.", MAX_IMPORT_FILES), {
         tone: "error",
         duration: 5000,
       });
@@ -99,11 +100,11 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     try {
       for (const file of files) {
         if (!isTextFile(file)) {
-          skipped.push(`${file.name}: unsupported file type`);
+          skipped.push(t("{0}: unsupported file type", file.name));
           continue;
         }
         if (file.size > limitBytes) {
-          skipped.push(`${file.name}: over ${limitLabel}`);
+          skipped.push(t("{0}: over {1}", file.name, limitLabel));
           continue;
         }
         let content: string;
@@ -114,7 +115,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
           continue;
         }
         if (!content.trim()) {
-          skipped.push(`${file.name}: empty file`);
+          skipped.push(t("{0}: empty file", file.name));
           continue;
         }
         const title = file.name.replace(/\.[^.]+$/, "") || file.name;
@@ -130,9 +131,9 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     }
 
     if (imported.length === 0) {
-      const firstReason = skipped[0] ?? "nothing eligible";
-      const more = skipped.length > 1 ? ` (+${skipped.length - 1} more)` : "";
-      showToast(`No files imported · ${firstReason}${more}`, { tone: "error", duration: 6000 });
+      const firstReason = skipped[0] ?? t("nothing eligible");
+      const more = skipped.length > 1 ? t(" (+{0} more)", skipped.length - 1) : "";
+      showToast(t("No files imported · {0}{1}", firstReason, more), { tone: "error", duration: 6000 });
       return;
     }
 
@@ -140,18 +141,18 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     if (skipped.length === 0) {
       const message =
         imported.length === 1
-          ? `Imported ${imported[0].name} → ${imported[0].path}`
-          : `Imported ${imported.length} files to Notes`;
+          ? t("Imported {0} → {1}", imported[0].name, imported[0].path)
+          : t("Imported {0} files to Notes", imported.length);
       showToast(message, {
         tone: "success",
-        action: { label: "Open Notes", onClick: () => setPage("notes") },
+        action: { label: t("Open Notes"), onClick: () => setPage("notes") },
       });
     } else {
       showToast(
-        `Imported ${imported.length} of ${files.length} files · skipped ${skipped.length} (${skipped[0]})`,
+        t("Imported {0} of {1} files · skipped {2} ({3})", imported.length, files.length, skipped.length, skipped[0]),
         {
           duration: 6000,
-          action: { label: "Open Notes", onClick: () => setPage("notes") },
+          action: { label: t("Open Notes"), onClick: () => setPage("notes") },
         },
       );
     }
@@ -165,8 +166,8 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
         const binary = !isTextFile(file);
         const meta = [
           formatBytes(file.size),
-          tooBig ? `over ${limitLabel} limit` : null,
-          binary ? "non-text · skipped on import" : null,
+          tooBig ? t("over {0} limit", limitLabel) : null,
+          binary ? t("non-text · skipped on import") : null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -187,11 +188,11 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     <>
       <div className="drop-preview-head">
         <div>
-          <h2>Preview · {preview.name}</h2>
-          <p>Read-only preview of the dropped file. Nothing has been added to GitMemo.</p>
+          <h2>{t("Preview ·")} {preview.name}</h2>
+          <p>{t("Read-only preview of the dropped file. Nothing has been added to GitMemo.")}</p>
         </div>
         <IconButton
-          label="Close"
+          label={t("Close")}
           id="drop-cancel-btn"
           disabled={busy !== null}
           onClick={handleClose}
@@ -208,7 +209,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
       </div>
       <div className="drop-preview-foot">
         <Button variant="soft" size="sm" disabled={busy !== null} onClick={() => setPreview(null)}>
-          Back to options
+          {t("Back to options")}
         </Button>
         <Button
           variant="forest"
@@ -218,7 +219,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
           disabled={busy !== null}
           onClick={() => void handleImport()}
         >
-          Import to GitMemo
+          {t("Import to GitMemo")}
         </Button>
       </div>
     </>
@@ -226,13 +227,13 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
     <>
       <div className="drop-head">
         <div>
-          <h2>Handle dropped files</h2>
+          <h2>{t("Handle dropped files")}</h2>
           <p>
-            Choose whether to preview the original file or import it into GitMemo-managed storage as notes.
+            {t("Choose whether to preview the original file or import it into GitMemo-managed storage as notes.")}
           </p>
         </div>
         <IconButton
-          label="Close"
+          label={t("Close")}
           id="drop-cancel-btn"
           disabled={busy !== null}
           onClick={handleClose}
@@ -252,14 +253,14 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
         >
           <strong>
             <FilesIcon className="ico" />
-            Open file
+            {t("Open file")}
           </strong>
           <span>
             {busy === "open"
-              ? "Reading file…"
+              ? t("Reading file…")
               : single
-                ? "Preview the file here without importing it. Read-only preview supports text and Markdown files."
-                : "Open works one file at a time. Preview is read-only and supports text and Markdown files."}
+                ? t("Preview the file here without importing it. Read-only preview supports text and Markdown files.")
+                : t("Open works one file at a time. Preview is read-only and supports text and Markdown files.")}
           </span>
         </button>
         <button
@@ -272,18 +273,17 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
         >
           <strong>
             <ImportIcon className="ico" />
-            Import to GitMemo
+            {t("Import to GitMemo")}
           </strong>
           <span>
             {busy === "import"
-              ? "Importing…"
-              : `Copy text/Markdown files into GitMemo as manual notes in Notes. Supports multiple files (up to ${MAX_IMPORT_FILES}); binary and oversized files are skipped.`}
+              ? t("Importing…")
+              : t("Copy text/Markdown files into GitMemo as manual notes in Notes. Supports multiple files (up to {0}); binary and oversized files are skipped.", MAX_IMPORT_FILES)}
           </span>
         </button>
       </div>
       <div className="drop-note">
-        Single imported files are limited to {limitLabel}; larger files are rejected. Open previews one text/Markdown
-        file in place; Import creates manual notes from text/Markdown files and skips binary files.
+        {t("Single imported files are limited to")} {limitLabel}{t("; larger files are rejected. Open previews one text/Markdown file in place; Import creates manual notes from text/Markdown files and skips binary files.")}
       </div>
     </>
   );
@@ -301,7 +301,7 @@ export default function DropZoneOverlay({ files, onClose }: { files: File[]; onC
         className={cx("drop-card", preview && "drop-card--preview")}
         role="dialog"
         aria-modal="true"
-        aria-label={preview ? `Preview ${preview.name}` : "Handle dropped files"}
+        aria-label={preview ? t("Preview {0}", preview.name) : t("Handle dropped files")}
         tabIndex={-1}
       >
         {cardContent}

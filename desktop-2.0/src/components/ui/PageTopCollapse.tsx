@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDownIcon } from "./icons";
+import { t } from "../../i18n";
 
 /** Persisted expand/collapse state for a page's title + filter region. */
 export function usePageTopCollapse(storageKey: string) {
@@ -32,11 +33,11 @@ export function PageTopCollapseButton({ title, onClick }: { title: string; onCli
     <button
       type="button"
       className="page-top-collapse-btn"
-      title={`Collapse ${title} header and filters`}
-      aria-label={`Collapse ${title} header and filters`}
+      title={t("Collapse {0} header and filters", title)}
+      aria-label={t("Collapse {0} header and filters", title)}
       onClick={onClick}
     >
-      <span>Collapse</span>
+      <span>{t("Collapse")}</span>
       <ChevronDownIcon className="ico" aria-hidden="true" />
     </button>
   );
@@ -47,14 +48,14 @@ export function PageTopRestore({ title, onExpand }: { title: string; onExpand: (
     <button
       type="button"
       className="page-top-restore"
-      title={`Expand ${title} header and filters`}
-      aria-label={`Expand ${title} header and filters`}
+      title={t("Expand {0} header and filters", title)}
+      aria-label={t("Expand {0} header and filters", title)}
       aria-expanded={false}
       onClick={onExpand}
     >
       <span className="page-top-restore-title">{title}</span>
       <span className="page-top-restore-cue">
-        <span>Show header &amp; filters</span>
+        <span>{t("Show header &amp; filters")}</span>
         <ChevronDownIcon className="ico" aria-hidden="true" />
       </span>
     </button>

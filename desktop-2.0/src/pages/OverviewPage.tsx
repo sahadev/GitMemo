@@ -30,6 +30,8 @@ import {
   type PageId,
   usePendingOpenPath,
 } from "../hooks";
+import { getLocale, t } from "../i18n";
+import { formatClock, formatMonthDay } from "../utils/datetime";
 
 type OverviewState = ReturnType<typeof useOverview>;
 type OverviewStats = OverviewState["stats"];
@@ -95,16 +97,19 @@ function formatSize(value: number): string {
 }
 
 function formatEyebrowDate(date: Date): string {
-  const weekday = WEEKDAY_NAMES[date.getDay()];
+  const weekday = t(WEEKDAY_NAMES[date.getDay()]);
+  if (getLocale() === "zh") {
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekday}`;
+  }
   const month = MONTH_NAMES[date.getMonth()];
   return `${weekday}, ${date.getDate()} ${month} ${date.getFullYear()}`.toUpperCase();
 }
 
 function greetingFor(date: Date): string {
   const hour = date.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return t("Good morning");
+  if (hour < 18) return t("Good afternoon");
+  return t("Good evening");
 }
 
 function deriveQuickNoteTitle(content: string): string {
@@ -112,32 +117,32 @@ function deriveQuickNoteTitle(content: string): string {
     .split(/\r?\n/)
     .map((line) => line.replace(/^#+\s*/, "").trim())
     .find(Boolean);
-  return (firstLine || "Quick note").slice(0, 60);
+  return (firstLine || t("Quick note")).slice(0, 60);
 }
 
 function errorText(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   const text = String(error);
-  return text || "Unknown error";
+  return text || t("Unknown error");
 }
 
 function activityChip(item: ActivityItem): { className: string; label: string } {
   switch (item.type) {
     case "note":
       if (item.path.startsWith("notes/scratch/") || item.source.toLowerCase() === "scratch") {
-        return { className: "chip chip-scratch", label: "Note" };
+        return { className: "chip chip-scratch", label: t("Note") };
       }
-      return { className: "chip chip-note", label: "Note" };
+      return { className: "chip chip-note", label: t("Note") };
     case "plan":
-      return { className: "chip chip-plan", label: "Plan" };
+      return { className: "chip chip-plan", label: t("Plan") };
     case "conversation":
-      return { className: "chip chip-conv", label: "Conversation" };
+      return { className: "chip chip-conv", label: t("Conversation") };
     case "clip":
-      return { className: "chip chip-clip", label: "Clip" };
+      return { className: "chip chip-clip", label: t("Clip") };
     case "import":
-      return { className: "chip chip-import", label: "Import" };
+      return { className: "chip chip-import", label: t("Import") };
     case "config":
-      return { className: "chip chip-config", label: "Config" };
+      return { className: "chip chip-config", label: t("Config") };
     default: {
       const label = String(item.type || "item");
       return {
@@ -167,27 +172,45 @@ function activityTarget(type: string): PageId {
 
 function activityStateLabel(state: string): string {
   if (!state) return "—";
+  const normalized = state.toLowerCase();
+  if (normalized === "synced") return t("Synced");
+  if (normalized === "new") return t("New");
+  if (normalized === "draft") return t("Draft");
   return state.charAt(0).toUpperCase() + state.slice(1);
+}
+
+function formatActivityTime(item: ActivityItem): string {
+  const date = item.timestamp ? new Date(item.timestamp) : null;
+  if (!date || Number.isNaN(date.getTime())) return item.timeLabel || "—";
+  const now = new Date();
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (sameDay(date, now)) return t("Today {0}", formatClock(date));
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(date, yesterday)) return t("Yesterday {0}", formatClock(date));
+  if (date.getFullYear() === now.getFullYear()) return formatMonthDay(date, { time: true });
+  return formatMonthDay(date, { year: true });
 }
 
 function describeRemote(remote: string): string {
   const trimmed = remote.trim();
-  if (!trimmed) return "Backed up to Git";
+  if (!trimmed) return t("Backed up to Git");
   const scpMatch = trimmed.match(/^(?:ssh:\/\/)?[^@\s]+@([^:/]+)[:/]/i);
-  if (scpMatch) return `Backed up to Git · ${scpMatch[1]}`;
+  if (scpMatch) return t("Backed up to Git · {0}", scpMatch[1]);
   try {
     const parsed = new URL(trimmed);
-    if (parsed.hostname) return `Backed up to Git · ${parsed.hostname}`;
+    if (parsed.hostname) return t("Backed up to Git · {0}", parsed.hostname);
   } catch {
     /* Fall back to the plain summary when the remote is not a URL. */
   }
-  return "Backed up to Git";
+  return t("Backed up to Git");
 }
 
 function joinLabels(labels: string[]): string {
   if (labels.length <= 1) return labels[0] ?? "";
-  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-  return `${labels.slice(0, -1).join(", ")}, and ${labels[labels.length - 1]}`;
+  if (labels.length === 2) return t("{0} and {1}", labels[0], labels[1]);
+  return t("{0}, and {1}", labels.slice(0, -1).join(", "), labels[labels.length - 1]);
 }
 
 interface OnboardingItem {
@@ -240,9 +263,9 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
     setClipboardStarting(true);
     try {
       await startClipboardWatch();
-      showToast("Clipboard capture enabled", { tone: "success" });
+      showToast(t("Clipboard capture enabled"), { tone: "success" });
     } catch (error) {
-      showToast(`Could not enable clipboard capture: ${errorText(error)}`, {
+      showToast(t("Could not enable clipboard capture: {0}", errorText(error)), {
         tone: "error",
         duration: 4800,
       });
@@ -264,50 +287,50 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
   const items: OnboardingItem[] = [
     {
       id: "install",
-      title: "Installation complete",
-      description: "GitMemo is set up and ready to use",
+      title: t("Installation complete"),
+      description: t("GitMemo is set up and ready to use"),
       done: true,
     },
     {
       id: "save",
-      title: "Do your first /save",
-      description: "Claude Code, Cursor, or Codex captured a session",
+      title: t("Do your first /save"),
+      description: t("Claude Code, Cursor, or Codex captured a session"),
       done: (stats?.conversations.total ?? 0) > 0,
     },
     {
       id: "clipboard",
-      title: "Enable clipboard capture",
+      title: t("Enable clipboard capture"),
       description: clipboardOn
         ? "Clipboard capture is on · copied text (20+ chars) is auto-saved"
         : "Auto-save copied text (20+ chars)",
       done: clipboardDone,
       action: {
-        label: clipboardStarting ? "Starting…" : "Enable",
+        label: clipboardStarting ? t("Starting…") : t("Enable"),
         onClick: () => void handleEnableClipboard(),
         disabled: clipboardStarting,
       },
     },
     {
       id: "remote",
-      title: "Connect a Git remote",
+      title: t("Connect a Git remote"),
       description: remoteDone
         ? describeRemote(remote)
         : gitStatusStatus === "error"
-          ? "Couldn't load Git status · review Sync settings"
+          ? t("Couldn't load Git status · review Sync settings")
           : "Connect a remote repository to back up your library",
       done: remoteDone,
-      action: { label: "Sync settings", onClick: openSettings },
+      action: { label: t("Sync settings"), onClick: openSettings },
     },
     {
       id: "editor",
-      title: "Configure editor integration",
+      title: t("Configure editor integration"),
       description: editorsDone
-        ? `${joinLabels(connectedEditors)} connected`
+        ? t("{0} connected", joinLabels(connectedEditors))
         : integrationsStatus === "error"
-          ? "Couldn't load editor integrations · open Settings"
-          : "Connect Claude Code, Cursor, or Codex to capture sessions",
+          ? t("Couldn't load editor integrations · open Settings")
+          : t("Connect Claude Code, Cursor, or Codex to capture sessions"),
       done: editorsDone,
-      action: { label: "Open settings", onClick: openSettings },
+      action: { label: t("Open settings"), onClick: openSettings },
     },
   ];
 
@@ -315,15 +338,15 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
   const allDone = doneCount === items.length;
   const remaining = items.length - doneCount;
   const progressText = allDone
-    ? "All done! Every setup step is complete."
-    : `${remaining} step${remaining === 1 ? "" : "s"} left to finish setting up GitMemo.`;
+    ? t("All done! Every setup step is complete.")
+    : t("{0} step{1} left to finish setting up GitMemo.", remaining, remaining === 1 ? "" : "s");
 
   if (skipped || allDone) return null;
 
   const handleSkip = () => {
     setSkipped(true);
     writeStoredFlag(ONBOARDING_SKIPPED_KEY, true);
-    showToast("Onboarding checklist skipped");
+    showToast(t("Onboarding checklist skipped"));
   };
 
   return (
@@ -331,15 +354,15 @@ function OnboardingCard({ stats }: { stats: OverviewStats }) {
       <div className="onboard-head">
         <div>
           <h3>
-            Get started with GitMemo{" "}
+            {t("Get started with GitMemo")}{" "}
             <span className="chip chip-local" style={{ verticalAlign: "middle" }}>
-              {allDone ? "All done!" : `${doneCount} of ${items.length} done`}
+              {allDone ? t("All done!") : t("{0} of {1} done", doneCount, items.length)}
             </span>
           </h3>
           <p>{progressText}</p>
         </div>
         <button type="button" className="link-btn" onClick={handleSkip}>
-          Skip
+          {t("Skip")}
         </button>
       </div>
       <div className="onboard-progress" aria-hidden="true">
@@ -384,20 +407,20 @@ function CliWarning({ cli }: { cli: CliState }) {
     ? cli.installedVersion.startsWith("v")
       ? cli.installedVersion
       : `v${cli.installedVersion}`
-    : "unknown version";
+    : t("unknown version");
   const heading =
     cli.status === "outdated"
-      ? `GitMemo CLI ${version} is below the minimum supported version (${cli.minRequiredVersion}).`
-      : `GitMemo CLI is not installed (minimum supported version ${cli.minRequiredVersion}).`;
+      ? t("GitMemo CLI {0} is below the minimum supported version ({1}).", version, cli.minRequiredVersion)
+      : t("GitMemo CLI is not installed (minimum supported version {0}).", cli.minRequiredVersion);
   const detail =
     cli.status === "outdated"
-      ? "Update to keep /save and capture working."
-      : "Install it to keep /save and capture working.";
+      ? t("Update to keep /save and capture working.")
+      : t("Install it to keep /save and capture working.");
 
   const handleDismiss = () => {
     setDismissed(true);
     writeStoredFlag(CLI_DISMISSED_KEY, true);
-    showToast("CLI warning dismissed");
+    showToast(t("CLI warning dismissed"));
   };
 
   return (
@@ -407,10 +430,10 @@ function CliWarning({ cli }: { cli: CliState }) {
         <strong>{heading}</strong> {detail}
       </span>
       <Button variant="soft" size="sm" onClick={() => setPage("settings")}>
-        Open settings
+        {t("Open settings")}
       </Button>
       <button type="button" className="link-btn" style={{ fontSize: 10 }} onClick={handleDismiss}>
-        Dismiss
+        {t("Dismiss")}
       </button>
     </div>
   );
@@ -457,7 +480,7 @@ function QuickNotePanel() {
   const handleSave = async () => {
     const content = draft.trim();
     if (!content) {
-      showToast("Quick note content is required", { tone: "error" });
+      showToast(t("Quick note content is required"), { tone: "error" });
       return;
     }
     if (savingRef.current) return;
@@ -468,7 +491,7 @@ function QuickNotePanel() {
         const result = await saveContent(savedPath, content);
         const nextPath = result.path || savedPath;
         if (nextPath !== savedPath) setSavedPath(nextPath);
-        showToast(`Quick note updated · ${nextPath}`, { tone: "success" });
+        showToast(t("Quick note updated · {0}", nextPath), { tone: "success" });
       } else {
         const result = await createNote({
           title: deriveQuickNoteTitle(content),
@@ -476,10 +499,10 @@ function QuickNotePanel() {
           kind: "scratch",
         });
         setSavedPath(result.path);
-        showToast(`Quick note saved · ${result.path}`, { tone: "success" });
+        showToast(t("Quick note saved · {0}", result.path), { tone: "success" });
       }
     } catch (error) {
-      showToast(`Could not save quick note: ${errorText(error)}`, { tone: "error" });
+      showToast(t("Could not save quick note: {0}", errorText(error)), { tone: "error" });
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -499,7 +522,7 @@ function QuickNotePanel() {
     if (event.key === "Escape") {
       if (draft) {
         setDraft("");
-        showToast("Draft cleared");
+        showToast(t("Draft cleared"));
       } else {
         event.currentTarget.blur();
       }
@@ -508,11 +531,11 @@ function QuickNotePanel() {
 
   const handleInsertTemplate = () => {
     if (draft.trim()) {
-      showToast("Clear the draft before inserting the template");
+      showToast(t("Clear the draft before inserting the template"));
       return;
     }
     setDraft(QUICK_NOTE_TEMPLATE);
-    showToast("Template inserted");
+    showToast(t("Template inserted"));
     scheduleFocusAtEnd();
   };
 
@@ -522,18 +545,18 @@ function QuickNotePanel() {
       !navigator.clipboard ||
       typeof navigator.clipboard.readText !== "function"
     ) {
-      showToast("Clipboard access is not available", { tone: "error" });
+      showToast(t("Clipboard access is not available"), { tone: "error" });
       return;
     }
     let text = "";
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      showToast("Could not read the clipboard", { tone: "error" });
+      showToast(t("Could not read the clipboard"), { tone: "error" });
       return;
     }
     if (!text.trim()) {
-      showToast("Clipboard is empty", { tone: "error" });
+      showToast(t("Clipboard is empty"), { tone: "error" });
       return;
     }
     const hadDraft = draft.trim().length > 0;
@@ -541,14 +564,14 @@ function QuickNotePanel() {
       const trimmed = prev.replace(/\s+$/, "");
       return trimmed ? `${trimmed}\n\n${text}` : text;
     });
-    showToast(hadDraft ? "Clipboard text appended" : "Clipboard text pasted");
+    showToast(hadDraft ? t("Clipboard text appended") : t("Clipboard text pasted"));
     scheduleFocusAtEnd();
   };
 
   const handleNew = () => {
     setDraft("");
     setSavedPath(null);
-    showToast("New quick note started");
+    showToast(t("New quick note started"));
     textareaRef.current?.focus();
   };
 
@@ -561,9 +584,9 @@ function QuickNotePanel() {
   return (
     <div className="quick-note-panel" data-collapsed={collapsed ? "true" : "false"}>
       <div className="quick-note-head">
-        <h3>Quick note</h3>
+        <h3>{t("Quick note")}</h3>
         <div className="qn-head-tools">
-          {!collapsed ? <span className="qn-hint">⌘S saves · Esc clears</span> : null}
+          {!collapsed ? <span className="qn-hint">{t("⌘S saves · Esc clears")}</span> : null}
           {!collapsed ? (
             <span className="qn-head-actions">
               <Button
@@ -574,7 +597,7 @@ function QuickNotePanel() {
                 disabled={!draft.trim()}
                 onClick={() => void handleSave()}
               >
-                Save
+                {t("Save")}
               </Button>
               {savedPath ? (
                 <Button
@@ -583,7 +606,7 @@ function QuickNotePanel() {
                   trailingIcon={<ArrowRightIcon className="ico" />}
                   onClick={() => setPage("notes")}
                 >
-                  Open in Notes
+                  {t("Open in Notes")}
                 </Button>
               ) : null}
               <Button
@@ -592,7 +615,7 @@ function QuickNotePanel() {
                 leadingIcon={<NoteIcon className="ico" />}
                 onClick={handleInsertTemplate}
               >
-                Insert template
+                {t("Insert template")}
               </Button>
               <Button
                 variant="soft"
@@ -600,7 +623,7 @@ function QuickNotePanel() {
                 leadingIcon={<ClipIcon className="ico" />}
                 onClick={() => void handlePasteClipboard()}
               >
-                Paste clipboard
+                {t("Paste clipboard")}
               </Button>
               <Button
                 variant="soft"
@@ -608,7 +631,7 @@ function QuickNotePanel() {
                 leadingIcon={<PlusIcon className="ico" />}
                 onClick={handleNew}
               >
-                New
+                {t("New")}
               </Button>
             </span>
           ) : null}
@@ -619,7 +642,7 @@ function QuickNotePanel() {
             onClick={handleToggleCollapsed}
           >
             <ChevronDownIcon className="ico" />
-            <span>{collapsed ? "Expand" : "Collapse"}</span>
+            <span>{collapsed ? t("Expand") : t("Collapse")}</span>
           </button>
         </div>
       </div>
@@ -635,15 +658,15 @@ function QuickNotePanel() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Write a quick note. The first line becomes the title; it saves as a scratch note in Notes."
-            aria-label="Quick note"
+            placeholder={t("Write a quick note. The first line becomes the title; it saves as a scratch note in Notes.")}
+            aria-label={t("Quick note")}
           />
         </div>
         {savedPath ? (
           <div className="qn-path">
             <NoteIcon className="ico" />
             <code>{savedPath}</code>
-            <span>Saved as Scratch note</span>
+            <span>{t("Saved as Scratch note")}</span>
           </div>
         ) : null}
       </div>
@@ -652,7 +675,7 @@ function QuickNotePanel() {
 }
 
 function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean }) {
-  const fallback = loading ? "Loading…" : "—";
+  const fallback = loading ? t("Loading…") : "—";
 
   return (
     <div className="stats-grid five" aria-busy={loading || stats === null}>
@@ -661,15 +684,15 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
           <span className="stat-icon">
             <TrinketIcon paint="folder" />
           </span>
-          <span className="stat-tag">Total items</span>
+          <span className="stat-tag">{t("Total items")}</span>
         </div>
         <div className={`stat-num${stats ? "" : " ov-placeholder"}`}>
           {stats ? formatInt(stats.totalItems) : "—"}
         </div>
-        <div className="stat-label">Library total</div>
+        <div className="stat-label">{t("Library total")}</div>
         <div className="stat-sub">
           {stats
-            ? `Repository ${formatSize(stats.repositorySizeMb)} MB · ${formatInt(stats.unpushedItems)} unpushed`
+            ? t("Repository {0} MB · {1} unpushed", formatSize(stats.repositorySizeMb), formatInt(stats.unpushedItems))
             : fallback}
         </div>
       </article>
@@ -679,22 +702,22 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
           <span className="stat-icon">
             <TrinketIcon paint="note" />
           </span>
-          <span className="stat-tag">Notes</span>
+          <span className="stat-tag">{t("Notes")}</span>
         </div>
         <div className={`stat-num${stats ? "" : " ov-placeholder"}`}>
           {stats ? formatInt(stats.notes.total) : "—"}
         </div>
-        <div className="stat-label">Unified notes</div>
+        <div className="stat-label">{t("Unified notes")}</div>
         <div
           className="stat-sub"
           title={
             stats
-              ? `Plan ${formatInt(stats.notes.plan)} · Legacy daily ${formatInt(stats.notes.daily)}`
+              ? t("Plan {0} · Legacy daily {1}", formatInt(stats.notes.plan), formatInt(stats.notes.daily))
               : undefined
           }
         >
           {stats
-            ? `Manual ${formatInt(stats.notes.manual)} · Scratch ${formatInt(stats.notes.scratch)}`
+            ? t("Manual {0} · Scratch {1}", formatInt(stats.notes.manual), formatInt(stats.notes.scratch))
             : fallback}
         </div>
       </article>
@@ -704,15 +727,15 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
           <span className="stat-icon cool">
             <TrinketIcon paint="chat" />
           </span>
-          <span className="stat-tag">Conversations</span>
+          <span className="stat-tag">{t("Conversations")}</span>
         </div>
         <div className={`stat-num${stats ? "" : " ov-placeholder"}`}>
           {stats ? formatInt(stats.conversations.total) : "—"}
         </div>
-        <div className="stat-label">AI conversations</div>
+        <div className="stat-label">{t("AI conversations")}</div>
         <div
           className="stat-sub"
-          title={stats ? `Other / legacy ${formatInt(stats.conversations.other)}` : undefined}
+          title={stats ? t("Other / legacy {0}", formatInt(stats.conversations.other)) : undefined}
         >
           {stats
             ? `Claude Code ${formatInt(stats.conversations.claudeCode)} · Codex ${formatInt(stats.conversations.codex)}`
@@ -725,15 +748,15 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
           <span className="stat-icon coral">
             <TrinketIcon paint="clip" />
           </span>
-          <span className="stat-tag">Clips</span>
+          <span className="stat-tag">{t("Clips")}</span>
         </div>
         <div className={`stat-num${stats ? "" : " ov-placeholder"}`}>
           {stats ? formatInt(stats.clips.total) : "—"}
         </div>
-        <div className="stat-label">Clipboard records</div>
+        <div className="stat-label">{t("Clipboard records")}</div>
         <div className="stat-sub">
           {stats
-            ? `Text ${formatInt(stats.clips.text)} · Images ${formatInt(stats.clips.images)}`
+            ? t("Text {0} · Images {1}", formatInt(stats.clips.text), formatInt(stats.clips.images))
             : fallback}
         </div>
       </article>
@@ -743,14 +766,14 @@ function StatsGrid({ stats, loading }: { stats: OverviewStats; loading: boolean 
           <span className="stat-icon gold">
             <TrinketIcon paint="star" />
           </span>
-          <span className="stat-tag">Favorites</span>
+          <span className="stat-tag">{t("Favorites")}</span>
         </div>
         <div className={`stat-num${stats ? "" : " ov-placeholder"}`}>
           {stats ? formatInt(stats.favorites) : "—"}
         </div>
-        <div className="stat-label">Favorites</div>
+        <div className="stat-label">{t("Favorites")}</div>
         <div className="stat-sub">
-          {stats ? "Across Note · Clip · Conversation" : fallback}
+          {stats ? t("Across Note · Clip · Conversation") : fallback}
         </div>
       </article>
     </div>
@@ -786,7 +809,7 @@ function RecentActivityPanel({
     <div className="overview-grid single">
       <div className="panel flush recent-panel" data-hidden={hidden ? "true" : "false"}>
         <div className="panel-head">
-          <h3>Recent activity</h3>
+          <h3>{t("Recent activity")}</h3>
           <div className="activity-tools">
             <button
               type="button"
@@ -794,7 +817,7 @@ function RecentActivityPanel({
               onClick={() => void refresh()}
               disabled={loading}
             >
-              Refresh
+              {t("Refresh")}
             </button>
             <button
               type="button"
@@ -802,16 +825,16 @@ function RecentActivityPanel({
               onClick={toggleHidden}
               aria-expanded={!hidden}
             >
-              {hidden ? "Show" : "Hide"}
+              {hidden ? t("Show") : t("Hide")}
             </button>
           </div>
         </div>
 
         {error ? (
           <div className="activity-error" role="alert">
-            <span>Couldn't load recent activity: {error}</span>
+            <span>{t("Couldn't load recent activity:")} {error}</span>
             <button type="button" onClick={() => void refresh()} disabled={loading}>
-              Retry
+              {t("Retry")}
             </button>
           </div>
         ) : null}
@@ -819,12 +842,12 @@ function RecentActivityPanel({
         {!hidden ? (
           <>
             <div className="activity-head">
-              <span>Time</span>
-              <span>Title</span>
-              <span>Type</span>
-              <span>Location</span>
-              <span>State</span>
-              <span>Source</span>
+              <span>{t("Time")}</span>
+              <span>{t("Title")}</span>
+              <span>{t("Type")}</span>
+              <span>{t("Location")}</span>
+              <span>{t("State")}</span>
+              <span>{t("Source")}</span>
             </div>
             {recentActivity.length > 0 ? (
               <div className="activity-table">
@@ -840,9 +863,9 @@ function RecentActivityPanel({
                         setPage(activityTarget(item.type));
                       }}
                     >
-                      <span className="act-time">{item.timeLabel || "—"}</span>
+                      <span className="act-time">{formatActivityTime(item)}</span>
                       <span className="act-title" title={item.title}>
-                        {item.title || "Untitled"}
+                        {item.title || t("Untitled")}
                       </span>
                       <span>
                         <span className={chip.className}>{chip.label}</span>
@@ -851,7 +874,7 @@ function RecentActivityPanel({
                         {item.path}
                       </span>
                       <span>{activityStateLabel(item.state)}</span>
-                      <span>{item.source || "—"}</span>
+                      <span>{item.source ? t(item.source) : "—"}</span>
                     </button>
                   );
                 })}
@@ -859,14 +882,14 @@ function RecentActivityPanel({
             ) : showInitialLoading ? (
               <div className="ov-activity-state" role="status">
                 <span className="ui-spinner" aria-hidden="true" />
-                <span>Loading recent activity…</span>
+                <span>{t("Loading recent activity…")}</span>
               </div>
             ) : error ? null : (
               <EmptyState
                 compact
                 icon={<ClockIcon className="ico" />}
-                title="No recent activity yet"
-                description="Notes, clips, conversations, and imports will appear here as you work."
+                title={t("No recent activity yet")}
+                description={t("Notes, clips, conversations, and imports will appear here as you work.")}
               />
             )}
           </>
@@ -885,16 +908,16 @@ export default function OverviewPage() {
   }, [loadOverview]);
 
   const now = new Date();
-  const headline = error ? "Your library needs attention." : "Your library is in order.";
+  const headline = error ? t("Your library needs attention.") : t("Your library is in order.");
 
   return (
     <section className="page active" aria-busy={loading}>
       <div className="page-head">
         <div>
           <h1>
-            {greetingFor(now)}. {headline}
+            {t("{0}. {1}", greetingFor(now), headline)}
           </h1>
-          <div className="eyebrow">OVERVIEW · {formatEyebrowDate(now)}</div>
+          <div className="eyebrow">{t("OVERVIEW ·")} {formatEyebrowDate(now)}</div>
         </div>
         <div className="page-head-actions">
           <Button
@@ -904,7 +927,7 @@ export default function OverviewPage() {
             loading={loading}
             onClick={() => void refresh()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>

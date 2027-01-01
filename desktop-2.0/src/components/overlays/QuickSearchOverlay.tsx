@@ -26,6 +26,7 @@ import {
   pageForItem,
 } from "./overlayUtils";
 import { useOverlaySearch } from "./useOverlaySearch";
+import { t } from "../../i18n";
 
 function renderSnippet(text: string): ReactNode {
   return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) => {
@@ -121,7 +122,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
     body = (
       <div className="search-overlay-status" role="status" aria-live="polite">
         <Spinner />
-        <span>Searching the library…</span>
+        <span>{t("Searching the library…")}</span>
       </div>
     );
   } else if (error) {
@@ -130,11 +131,11 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
         <div className="ui-empty__icon">
           <SearchIcon className="ico" />
         </div>
-        <h3 className="ui-empty__title">Search failed</h3>
+        <h3 className="ui-empty__title">{t("Search failed")}</h3>
         <p className="ui-empty__desc">{error}</p>
         <div className="ui-empty__action">
           <Button variant="soft" size="sm" onClick={retry}>
-            Retry
+            {t("Retry")}
           </Button>
         </div>
       </div>
@@ -146,16 +147,16 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
           <div className="ui-empty__icon">
             <SearchIcon className="ico" />
           </div>
-          <h3 className="ui-empty__title">Search the whole library</h3>
+          <h3 className="ui-empty__title">{t("Search the whole library")}</h3>
           <p className="ui-empty__desc">
-            No content yet. Create a note or import files, then search across everything here.
+            {t("No content yet. Create a note or import files, then search across everything here.")}
           </p>
           <div className="ui-empty__action search-overlay-empty-actions">
             <Button variant="soft" size="sm" onClick={() => goToPage("notes")}>
-              Notes
+              {t("Notes")}
             </Button>
             <Button variant="soft" size="sm" onClick={() => goToPage("imports")}>
-              Imports
+              {t("Imports")}
             </Button>
           </div>
         </div>
@@ -166,13 +167,13 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
           <div className="ui-empty__icon">
             <SearchIcon className="ico" />
           </div>
-          <h3 className="ui-empty__title">Nothing matches “{trimmed}”</h3>
+          <h3 className="ui-empty__title">{t("Nothing matches “")}{trimmed}”</h3>
           <p className="ui-empty__desc">
-            Try a different keyword or one of these rescue terms, or open the full Search page.
+            {t("Try a different keyword or one of these rescue terms, or open the full Search page.")}
           </p>
           {rescues.length > 0 ? (
             <div className="rescue-row search-rescue-row">
-              <span>Try:</span>
+              <span>{t("Try:")}</span>
               {rescues.map((rescue) => (
                 <button key={rescue} type="button" onClick={() => applySuggestion(rescue)}>
                   {rescue}
@@ -182,7 +183,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
           ) : null}
           <div className="ui-empty__action">
             <Button variant="soft" size="sm" onClick={() => goToPage("search")}>
-              Open full Search
+              {t("Open full Search")}
             </Button>
           </div>
         </div>
@@ -193,8 +194,8 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
       <>
         <div className="search-group-label">
           {trimmed
-            ? `Results · ${typeof total === "number" && total > items.length ? `${items.length} of ${total}` : items.length}`
-            : "Recent & all content"}
+            ? t("Results · {0}", typeof total === "number" && total > items.length ? t("{0} of {1}", items.length, total) : items.length)
+            : t("Recent & all content")}
         </div>
         {items.map((item, index) => {
           const chip = chipFor(item);
@@ -246,7 +247,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
         className="search-card"
         role="dialog"
         aria-modal="true"
-        aria-label="Quick search"
+        aria-label={t("Quick search")}
         tabIndex={-1}
       >
         <div className="search-input-row">
@@ -255,19 +256,19 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
             ref={inputRef}
             type="text"
             value={input}
-            placeholder="Search the whole library…"
+            placeholder={t("Search the whole library…")}
             autoComplete="off"
             spellCheck={false}
-            aria-label="Search the whole library"
+            aria-label={t("Search the whole library")}
             onChange={(event) => {
               setInput(event.target.value);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
           />
-          <Kbd>ESC</Kbd>
+          <Kbd>{t("ESC")}</Kbd>
           <IconButton
-            label="Close search"
+            label={t("Close search")}
             size="sm"
             className="search-overlay-close"
             onClick={close}
@@ -278,13 +279,13 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
         <div
           className="search-results"
           role="listbox"
-          aria-label="Search results"
+          aria-label={t("Search results")}
           aria-busy={showPending}
         >
           {!showPending && items.length > 0 && debounced !== trimmed ? (
             <div className="search-overlay-status search-overlay-status--inline" role="status">
               <Spinner />
-              <span>Searching…</span>
+              <span>{t("Searching…")}</span>
             </div>
           ) : null}
           {body}

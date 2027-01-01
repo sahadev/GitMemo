@@ -27,8 +27,9 @@ import {
   useClipboard,
 } from "../hooks";
 import "./vault.css";
+import { t, tCount } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MIN_PASSWORD_LENGTH = 8;
 const CLIPBOARD_CLEAR_MS = 30_000;
 
@@ -40,23 +41,23 @@ interface KindMeta {
 }
 
 const KIND_META: Record<string, KindMeta> = {
-  password: { label: "Password", short: "PWD", chipClass: "chip-coral", badgeColor: "var(--coral)" },
-  api_key: { label: "API key", short: "KEY", chipClass: "chip-import", badgeColor: "var(--coral)" },
-  token: { label: "Token", short: "TOK", chipClass: "chip-clip", badgeColor: "var(--forest)" },
-  jwt: { label: "JWT", short: "JWT", chipClass: "chip-conv", badgeColor: "#5A4B7C" },
-  private_key: { label: "Private key", short: "KEY", chipClass: "chip-config", badgeColor: "#4A5F7C" },
-  keystore_password: { label: "Keystore password", short: "KSP", chipClass: "chip-plan", badgeColor: "#7E5B1C" },
-  secret: { label: "Secret", short: "SEC", chipClass: "chip-muted", badgeColor: "var(--forest-2)" },
+  password: { label: t("Password"), short: "PWD", chipClass: "chip-coral", badgeColor: "var(--coral)" },
+  api_key: { label: t("API key"), short: "KEY", chipClass: "chip-import", badgeColor: "var(--coral)" },
+  token: { label: t("Token"), short: "TOK", chipClass: "chip-clip", badgeColor: "var(--forest)" },
+  jwt: { label: t("JWT"), short: "JWT", chipClass: "chip-conv", badgeColor: "#5A4B7C" },
+  private_key: { label: t("Private key"), short: "KEY", chipClass: "chip-config", badgeColor: "#4A5F7C" },
+  keystore_password: { label: t("Keystore password"), short: "KSP", chipClass: "chip-plan", badgeColor: "#7E5B1C" },
+  secret: { label: t("Secret"), short: "SEC", chipClass: "chip-muted", badgeColor: "var(--forest-2)" },
 };
 
 function kindMeta(kind: VaultEntryKind | string): KindMeta {
   const known = KIND_META[kind];
   if (known) return known;
   const words = String(kind || "secret").replace(/[_-]+/g, " ").trim();
-  const label = words ? words.charAt(0).toUpperCase() + words.slice(1) : "Secret";
+  const label = words ? words.charAt(0).toUpperCase() + words.slice(1) : t("Secret");
   return {
     label,
-    short: label.replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "SEC",
+    short: label.replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || t("SEC"),
     chipClass: "chip-muted",
     badgeColor: "var(--forest-2)",
   };
@@ -65,7 +66,7 @@ function kindMeta(kind: VaultEntryKind | string): KindMeta {
 function errorMessage(cause: unknown): string {
   if (cause instanceof Error && cause.message) return cause.message;
   if (typeof cause === "string" && cause.trim()) return cause.trim();
-  return "Something went wrong";
+  return t("Something went wrong");
 }
 
 function parseDate(value: string | null | undefined): Date | null {
@@ -82,24 +83,16 @@ function formatShortDate(value: string | null | undefined): string {
   const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const dayDiff = Math.round((todayStart - dateStart) / 86_400_000);
   const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  if (dayDiff === 0) return `Today ${time}`;
-  if (dayDiff === 1) return `Yesterday ${time}`;
-  if (date.getFullYear() === now.getFullYear()) {
-    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${time}`;
-  }
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  if (dayDiff === 0) return t("Today {0}", time);
+  if (dayDiff === 1) return t("Yesterday {0}", time);
+  if (date.getFullYear() === now.getFullYear()) return formatMonthDay(date, { time: true });
+  return formatMonthDay(date, { year: true });
 }
 
 function formatLongDate(value: string | null | undefined): string {
   const date = parseDate(value);
   if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 function shortFingerprint(value: string): string {
@@ -175,18 +168,18 @@ export default function VaultPage() {
   const statusLoaded = status !== null;
 
   const stateLabel = !enabled
-    ? "Off"
+    ? t("Off")
     : !initialized
-      ? "Not initialized"
+      ? t("Not initialized")
       : locked
-        ? "Locked"
-        : "Unlocked";
+        ? t("Locked")
+        : t("Unlocked");
   const stateChipClass = !enabled
     ? "chip chip-muted"
     : !initialized || locked
       ? "chip chip-coral"
       : "chip chip-local";
-  const countLabel = `${entryCount} ${entryCount === 1 ? "entry" : "entries"}`;
+  const countLabel = tCount(entryCount, "entry", "entries");
 
   const deleteTarget = useMemo(
     () => (deleteTargetId ? entries.find((entry) => entry.id === deleteTargetId) ?? null : null),
@@ -290,7 +283,7 @@ export default function VaultPage() {
       await updateSettings({ vaultEnabled: true });
       await loadVaultStatus();
       setEnableConfirmOpen(false);
-      showToast("Vault enabled", { tone: "success" });
+      showToast(t("Vault enabled"), { tone: "success" });
     } catch (cause) {
       setEnableError(errorMessage(cause));
     } finally {
@@ -310,7 +303,7 @@ export default function VaultPage() {
       await loadVaultStatus();
       setUnlockPassword("");
       setDisableConfirmOpen(false);
-      showToast("Vault disabled");
+      showToast(t("Vault disabled"));
     } catch (cause) {
       setDisableError(errorMessage(cause));
     } finally {
@@ -324,11 +317,11 @@ export default function VaultPage() {
       if (loading) return;
       setCreateValidationError(null);
       if (Array.from(newPassword).length < MIN_PASSWORD_LENGTH) {
-        setCreateValidationError("Password must be at least 8 characters.");
+        setCreateValidationError(t("Password must be at least 8 characters."));
         return;
       }
       if (newPassword !== confirmPassword) {
-        setCreateValidationError("Passwords do not match.");
+        setCreateValidationError(t("Passwords do not match."));
         return;
       }
       try {
@@ -336,7 +329,7 @@ export default function VaultPage() {
         setNewPassword("");
         setConfirmPassword("");
         setCreateValidationError(null);
-        showToast("Vault created and unlocked", { tone: "success" });
+        showToast(t("Vault created and unlocked"), { tone: "success" });
       } catch {
         // The hook exposes the backend error through `actionError`.
       }
@@ -351,7 +344,7 @@ export default function VaultPage() {
       try {
         await unlockVault(unlockPassword);
         setUnlockPassword("");
-        showToast("Vault unlocked", { tone: "success" });
+        showToast(t("Vault unlocked"), { tone: "success" });
       } catch {
         // The hook exposes the wrong-password error through `actionError`.
       }
@@ -366,9 +359,9 @@ export default function VaultPage() {
       await lockVault();
       setUnlockPassword("");
       setDeleteTargetId(null);
-      showToast("Vault locked");
+      showToast(t("Vault locked"));
     } catch (cause) {
-      showToast(`Could not lock vault: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Could not lock vault: {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setLocking(false);
     }
@@ -381,7 +374,7 @@ export default function VaultPage() {
       try {
         await revealVaultEntry(id);
       } catch (cause) {
-        showToast(`Could not reveal entry: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Could not reveal entry: {0}", errorMessage(cause)), { tone: "error" });
       } finally {
         setRevealingId(null);
       }
@@ -396,15 +389,15 @@ export default function VaultPage() {
   const handleCopySecret = useCallback(
     async (secret: string) => {
       if (!secret) {
-        showToast("There is no secret to copy");
+        showToast(t("There is no secret to copy"));
         return;
       }
       try {
         await writeClipboardText(secret);
         scheduleClipboardClear(secret);
-        showToast("Secret copied — clipboard clears after 30 seconds if unchanged", { tone: "success" });
+        showToast(t("Secret copied — clipboard clears after 30 seconds if unchanged"), { tone: "success" });
       } catch (cause) {
-        showToast(`Could not copy secret: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Could not copy secret: {0}", errorMessage(cause)), { tone: "error" });
       }
     },
     [scheduleClipboardClear, showToast],
@@ -432,7 +425,7 @@ export default function VaultPage() {
         clearRevealed();
       }
       setDeleteTargetId(null);
-      showToast("Vault entry deleted");
+      showToast(t("Vault entry deleted"));
     } catch (cause) {
       setDeleteError(errorMessage(cause));
     } finally {
@@ -447,16 +440,16 @@ export default function VaultPage() {
     (loading || vault.entriesLoadedAt === null);
 
   const statusErrorMessage =
-    statusLoaded && statusState === "error" ? error || "Could not load vault status." : statusLoaded ? error : null;
+    statusLoaded && statusState === "error" ? error || t("Could not load vault status.") : statusLoaded ? error : null;
   const settingsLoadErrorMessage =
-    settingsStatus === "error" ? settingsError || "Could not load settings." : null;
+    settingsStatus === "error" ? settingsError || t("Could not load settings.") : null;
 
   return (
     <section className="page active vault-page">
       <div className="page-head">
         <div>
-          <h1>Vault</h1>
-          <div className="eyebrow">VAULT · LOCAL ENCRYPTED STORE</div>
+          <h1>{t("Vault")}</h1>
+          <div className="eyebrow">{t("VAULT · LOCAL ENCRYPTED STORE")}</div>
         </div>
         <div className="page-head-actions">
           {statusLoaded ? (
@@ -477,12 +470,12 @@ export default function VaultPage() {
               title={
                 !settingsData
                   ? settingsLoadErrorMessage
-                    ? "Settings unavailable"
-                    : "Settings are still loading"
-                  : "Turn off local Vault capture"
+                    ? t("Settings unavailable")
+                    : t("Settings are still loading")
+                  : t("Turn off local Vault capture")
               }
             >
-              Disable vault
+              {t("Disable vault")}
             </Button>
           ) : null}
           <Button
@@ -493,7 +486,7 @@ export default function VaultPage() {
             disabled={statusState === "loading" && !statusLoaded}
             onClick={() => void handleRefresh()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>
@@ -504,8 +497,8 @@ export default function VaultPage() {
             <div className="vault-lock vault-lock--error">
               <LockIcon className="ico" />
             </div>
-            <h2>Could not load vault</h2>
-            <p>{error || "The local vault status is unavailable."}</p>
+            <h2>{t("Could not load vault")}</h2>
+            <p>{error || t("The local vault status is unavailable.")}</p>
             <div className="vault-state-actions">
               <Button
                 variant="forest"
@@ -513,41 +506,41 @@ export default function VaultPage() {
                 loading={refreshing}
                 onClick={() => void handleRefresh()}
               >
-                Try again
+                {t("Try again")}
               </Button>
             </div>
           </div>
         ) : !statusLoaded ? (
           <div className="vault-card vault-state-card" role="status">
             <Spinner className="vault-state-spinner" />
-            <p className="vault-state-label">Loading vault status…</p>
+            <p className="vault-state-label">{t("Loading vault status…")}</p>
           </div>
         ) : (
           <>
             {statusErrorMessage ? (
               <div className="vault-banner" role="alert">
-                <span className="vault-banner__text">Vault refresh failed: {statusErrorMessage}</span>
+                <span className="vault-banner__text">{t("Vault refresh failed:")} {statusErrorMessage}</span>
                 <Button
                   variant="soft"
                   size="sm"
                   loading={refreshing}
                   onClick={() => void handleRefresh()}
                 >
-                  Retry
+                  {t("Retry")}
                 </Button>
               </div>
             ) : null}
 
             {settingsLoadErrorMessage ? (
               <div className="vault-banner" role="alert">
-                <span className="vault-banner__text">Settings unavailable: {settingsLoadErrorMessage}</span>
+                <span className="vault-banner__text">{t("Settings unavailable:")} {settingsLoadErrorMessage}</span>
                 <Button
                   variant="soft"
                   size="sm"
                   loading={settingsLoading}
                   onClick={() => void loadSettings()}
                 >
-                  Retry
+                  {t("Retry")}
                 </Button>
               </div>
             ) : null}
@@ -557,16 +550,15 @@ export default function VaultPage() {
                 <div className="vault-lock">
                   <LockIcon className="ico" />
                 </div>
-                <h2>Vault is off</h2>
+                <h2>{t("Vault is off")}</h2>
                 <p>
-                  Vault is a local encrypted store for raw sensitive clipboard items. It is never
-                  indexed, never synced to Git, and stays separate from search and AI features.
+                  {t("Vault is a local encrypted store for raw sensitive clipboard items. It is never indexed, never synced to Git, and stays separate from search and AI features.")}
                 </p>
                 {entryCount > 0 ? (
                   <p className="vault-card-sub">
                     {entryCount === 1
-                      ? "1 encrypted entry remains stored on this device. Re-enable Vault to unlock it."
-                      : `${entryCount} encrypted entries remain stored on this device. Re-enable Vault to unlock them.`}
+                      ? t("1 encrypted entry remains stored on this device. Re-enable Vault to unlock it.")
+                      : t("{0} encrypted entries remain stored on this device. Re-enable Vault to unlock them.", entryCount)}
                   </p>
                 ) : null}
                 {enableError ? (
@@ -589,12 +581,12 @@ export default function VaultPage() {
                       setEnableConfirmOpen(true);
                     }}
                   >
-                    Enable Vault
+                    {t("Enable Vault")}
                   </Button>
                 </div>
                 <div className="vault-note">
                   <LockIcon className="ico" />
-                  <span>Stored locally only · never synced to Git · default off</span>
+                  <span>{t("Stored locally only · never synced to Git · default off")}</span>
                 </div>
               </div>
             ) : !initialized ? (
@@ -602,33 +594,32 @@ export default function VaultPage() {
                 <div className="vault-lock">
                   <LockIcon className="ico" />
                 </div>
-                <h2>Create vault password</h2>
+                <h2>{t("Create vault password")}</h2>
                 <p>
-                  Choose a master password of at least 8 characters. It cannot be recovered —
-                  GitMemo never stores or syncs it.
+                  {t("Choose a master password of at least 8 characters. It cannot be recovered — GitMemo never stores or syncs it.")}
                 </p>
                 <form className="vault-form vault-form--column" onSubmit={(event) => void handleCreateVault(event)}>
                   <Input
-                    label="Password"
+                    label={t("Password")}
                     type="password"
                     value={newPassword}
                     onChange={(event) => {
                       setNewPassword(event.target.value);
                       setCreateValidationError(null);
                     }}
-                    placeholder="At least 8 characters"
+                    placeholder={t("At least 8 characters")}
                     autoComplete="new-password"
                     disabled={loading}
                   />
                   <Input
-                    label="Confirm password"
+                    label={t("Confirm password")}
                     type="password"
                     value={confirmPassword}
                     onChange={(event) => {
                       setConfirmPassword(event.target.value);
                       setCreateValidationError(null);
                     }}
-                    placeholder="Re-enter password"
+                    placeholder={t("Re-enter password")}
                     autoComplete="new-password"
                     disabled={loading}
                   />
@@ -638,12 +629,12 @@ export default function VaultPage() {
                     </div>
                   ) : null}
                   <Button type="submit" variant="forest" block loading={loading}>
-                    Initialize vault
+                    {t("Initialize vault")}
                   </Button>
                 </form>
                 <div className="vault-note">
                   <LockIcon className="ico" />
-                  <span>Argon2id + XChaCha20-Poly1305 · Stored locally only · never synced to Git</span>
+                  <span>{t("Argon2id + XChaCha20-Poly1305 · Stored locally only · never synced to Git")}</span>
                 </div>
               </div>
             ) : locked ? (
@@ -651,20 +642,20 @@ export default function VaultPage() {
                 <div className="vault-lock">
                   <LockIcon className="ico" />
                 </div>
-                <h2>Local vault is locked</h2>
+                <h2>{t("Local vault is locked")}</h2>
                 <p>
-                  Unlock with your master password to view, copy, or delete entries.{" "}
+                  {t("Unlock with your master password to view, copy, or delete entries.")}{" "}
                   {entryCount === 1
-                    ? "1 encrypted entry remains hidden on this device."
-                    : `${entryCount} encrypted entries remain hidden on this device.`}
+                    ? t("1 encrypted entry remains hidden on this device.")
+                    : t("{0} encrypted entries remain hidden on this device.", entryCount)}
                 </p>
                 <form className="vault-form" onSubmit={(event) => void handleUnlockVault(event)}>
                   <Input
                     type="password"
-                    aria-label="Vault password"
+                    aria-label={t("Vault password")}
                     value={unlockPassword}
                     onChange={(event) => setUnlockPassword(event.target.value)}
-                    placeholder="Vault password"
+                    placeholder={t("Vault password")}
                     autoComplete="current-password"
                     autoFocus
                     disabled={loading}
@@ -675,7 +666,7 @@ export default function VaultPage() {
                     loading={loading}
                     disabled={unlockPassword.length === 0}
                   >
-                    Unlock
+                    {t("Unlock")}
                   </Button>
                 </form>
                 {actionError ? (
@@ -685,7 +676,7 @@ export default function VaultPage() {
                 ) : null}
                 <div className="vault-note">
                   <LockIcon className="ico" />
-                  <span>Stored locally only · never synced to Git</span>
+                  <span>{t("Stored locally only · never synced to Git")}</span>
                 </div>
               </div>
             ) : (
@@ -693,8 +684,8 @@ export default function VaultPage() {
                 <div className="vault-entries">
                   <div className="vault-entries-head">
                     <div className="vault-entries-title">
-                      <div className="eyebrow">VAULT · UNLOCKED</div>
-                      <h2>Local vault</h2>
+                      <div className="eyebrow">{t("VAULT · UNLOCKED")}</div>
+                      <h2>{t("Local vault")}</h2>
                     </div>
                     <div className="vault-head-actions">
                       <Button
@@ -705,7 +696,7 @@ export default function VaultPage() {
                         disabled={loading && !refreshingEntries}
                         onClick={() => void handleRefreshEntries()}
                       >
-                        Refresh entries
+                        {t("Refresh entries")}
                       </Button>
                       <Button
                         variant="forest"
@@ -715,7 +706,7 @@ export default function VaultPage() {
                         disabled={loading && !locking}
                         onClick={() => void handleLockVault()}
                       >
-                        Lock
+                        {t("Lock")}
                       </Button>
                     </div>
                   </div>
@@ -729,15 +720,15 @@ export default function VaultPage() {
                   {showEntriesLoading ? (
                     <div className="vault-entries-state" role="status">
                       <Spinner />
-                      <span>Loading vault entries…</span>
+                      <span>{t("Loading vault entries…")}</span>
                     </div>
                   ) : entries.length === 0 ? (
                     <EmptyState
                       compact
                       className="vault-empty"
                       icon={<LockIcon className="ico" />}
-                      title="No vault entries"
-                      description="Sensitive clipboard items are saved here encrypted when Vault is unlocked and capture is on."
+                      title={t("No vault entries")}
+                      description={t("Sensitive clipboard items are saved here encrypted when Vault is unlocked and capture is on.")}
                     />
                   ) : (
                     <div className="vault-entry-list" role="list">
@@ -755,7 +746,7 @@ export default function VaultPage() {
                             </span>
                             <div className="vault-entry-copy">
                               <strong className="vault-entry-title" title={entry.title}>
-                                {entry.title || "Untitled secret"}
+                                {entry.title || t("Untitled secret")}
                               </strong>
                               <div className="vault-entry-meta">
                                 <span className={`chip ${meta.chipClass}`}>{meta.label}</span>
@@ -765,7 +756,7 @@ export default function VaultPage() {
                                   </span>
                                 ))}
                                 <span className="vault-entry-source" title={entry.source || undefined}>
-                                  Source: {entry.source || "unknown"}
+                                  {t("Source:")} {entry.source || "unknown"}
                                 </span>
                               </div>
                               <div className="vault-entry-foot">
@@ -777,11 +768,11 @@ export default function VaultPage() {
                                 </span>
                                 <span className="vault-entry-dot" aria-hidden="true">·</span>
                                 <span title={formatLongDate(entry.createdAt)}>
-                                  Created {formatShortDate(entry.createdAt)}
+                                  {t("Created")} {formatShortDate(entry.createdAt)}
                                 </span>
                                 <span className="vault-entry-dot" aria-hidden="true">·</span>
                                 <span title={formatLongDate(entry.updatedAt)}>
-                                  Updated {formatShortDate(entry.updatedAt)}
+                                  {t("Updated")} {formatShortDate(entry.updatedAt)}
                                 </span>
                               </div>
                             </div>
@@ -795,7 +786,7 @@ export default function VaultPage() {
                                 disabled={(loading && !isRevealing) || (revealingId !== null && !isRevealing)}
                                 onClick={() => void handleRevealEntry(entry.id)}
                               >
-                                Reveal
+                                {t("Reveal")}
                               </Button>
                               <Button
                                 variant="soft"
@@ -805,7 +796,7 @@ export default function VaultPage() {
                                 disabled={loading}
                                 onClick={() => requestDeleteEntry(entry.id)}
                               >
-                                Delete
+                                {t("Delete")}
                               </Button>
                             </div>
                           </div>
@@ -817,8 +808,7 @@ export default function VaultPage() {
                   <div className="vault-note">
                     <LockIcon className="ico" />
                     <span>
-                      Stored locally only · never synced to Git · copied secrets clear from clipboard
-                      after 30s if unchanged
+                      {t("Stored locally only · never synced to Git · copied secrets clear from clipboard after 30s if unchanged")}
                     </span>
                   </div>
                 </div>
@@ -830,11 +820,11 @@ export default function VaultPage() {
 
       <ContentModal
         open={revealed !== null}
-        title={revealed ? revealed.title || "Untitled secret" : "Vault entry"}
+        title={revealed ? revealed.title || t("Untitled secret") : t("Vault entry")}
         onClose={handleCloseRevealed}
         footer={
           <Button variant="soft" size="sm" onClick={handleCloseRevealed}>
-            Close
+            {t("Close")}
           </Button>
         }
       >
@@ -849,31 +839,31 @@ export default function VaultPage() {
                   {tag}
                 </span>
               ))}
-              <span className="vault-detail-source">Source: {revealed.source || "unknown"}</span>
+              <span className="vault-detail-source">{t("Source:")} {revealed.source || "unknown"}</span>
             </div>
 
             <dl className="vault-detail-grid">
               <div>
-                <dt>Fingerprint</dt>
+                <dt>{t("Fingerprint")}</dt>
                 <dd className="vault-mono">{revealed.fingerprint || "—"}</dd>
               </div>
               <div>
-                <dt>Entry ID</dt>
+                <dt>{t("Entry ID")}</dt>
                 <dd className="vault-mono">{revealed.id}</dd>
               </div>
               <div>
-                <dt>Created</dt>
+                <dt>{t("Created")}</dt>
                 <dd>{formatLongDate(revealed.createdAt)}</dd>
               </div>
               <div>
-                <dt>Updated</dt>
+                <dt>{t("Updated")}</dt>
                 <dd>{formatLongDate(revealed.updatedAt)}</dd>
               </div>
             </dl>
 
             <div className="vault-detail-section">
               <div className="vault-detail-head">
-                <span className="vault-detail-label">Secret</span>
+                <span className="vault-detail-label">{t("Secret")}</span>
                 <div className="vault-detail-actions">
                   <Button
                     variant="soft"
@@ -882,7 +872,7 @@ export default function VaultPage() {
                     aria-pressed={secretVisible}
                     onClick={() => setSecretVisible((visible) => !visible)}
                   >
-                    {secretVisible ? "Hide" : "Show"}
+                    {secretVisible ? t("Hide") : t("Show")}
                   </Button>
                   <Button
                     variant="soft"
@@ -890,7 +880,7 @@ export default function VaultPage() {
                     leadingIcon={<CopyIcon className="ico" />}
                     onClick={() => void handleCopySecret(revealed.secret)}
                   >
-                    Copy secret
+                    {t("Copy secret")}
                   </Button>
                 </div>
               </div>
@@ -898,19 +888,18 @@ export default function VaultPage() {
                 {secretVisible ? revealed.secret || "—" : "••••••••••••••••"}
               </pre>
               <p className="vault-detail-hint">
-                Copying a secret is treated as a sensitive action. The clipboard clears after 30
-                seconds if it still contains the copied value.
+                {t("Copying a secret is treated as a sensitive action. The clipboard clears after 30 seconds if it still contains the copied value.")}
               </p>
             </div>
 
             <div className="vault-detail-section">
               <div className="vault-detail-head">
-                <span className="vault-detail-label">Note</span>
+                <span className="vault-detail-label">{t("Note")}</span>
               </div>
               {revealed.note.trim() ? (
                 <div className="vault-note-box">{revealed.note}</div>
               ) : (
-                <p className="vault-detail-empty">No note attached.</p>
+                <p className="vault-detail-empty">{t("No note attached.")}</p>
               )}
             </div>
           </div>
@@ -925,7 +914,7 @@ export default function VaultPage() {
           setEnableError(null);
         }}
         size="sm"
-        title="Enable Vault?"
+        title={t("Enable Vault?")}
         footer={
           <>
             <Button
@@ -937,7 +926,7 @@ export default function VaultPage() {
                 setEnableError(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="forest"
@@ -945,19 +934,17 @@ export default function VaultPage() {
               loading={settingsBusy || settingsSaving}
               onClick={() => void handleEnableVault()}
             >
-              Enable vault
+              {t("Enable vault")}
             </Button>
           </>
         }
       >
         <div className="vault-dialog-copy">
           <p className="confirm-msg">
-            Vault keeps raw sensitive clipboard items encrypted in a local store on this device.
-            Entries are never indexed, never synced to Git, and stay separate from search and AI
-            features.
+            {t("Vault keeps raw sensitive clipboard items encrypted in a local store on this device. Entries are never indexed, never synced to Git, and stay separate from search and AI features.")}
           </p>
           <p className="confirm-msg">
-            You will create a master password next. It cannot be recovered if forgotten.
+            {t("You will create a master password next. It cannot be recovered if forgotten.")}
           </p>
         </div>
         {enableError ? (
@@ -975,7 +962,7 @@ export default function VaultPage() {
           setDisableError(null);
         }}
         size="sm"
-        title="Disable Vault?"
+        title={t("Disable Vault?")}
         footer={
           <>
             <Button
@@ -987,7 +974,7 @@ export default function VaultPage() {
                 setDisableError(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -995,19 +982,18 @@ export default function VaultPage() {
               loading={settingsBusy || settingsSaving}
               onClick={() => void handleDisableVault()}
             >
-              Disable vault
+              {t("Disable vault")}
             </Button>
           </>
         }
       >
         <div className="vault-dialog-copy">
           <p className="confirm-msg">
-            Vault will stop storing sensitive clipboard items
-            {unlocked ? ", the vault will be locked, and revealed data will be cleared from this view" : ""}.
+            {t("Vault will stop storing sensitive clipboard items")}
+            {unlocked ? t(", the vault will be locked, and revealed data will be cleared from this view") : ""}.
           </p>
           <p className="confirm-msg">
-            Existing encrypted entries and your master password stay on this device. Re-enable Vault
-            later to unlock them again.
+            {t("Existing encrypted entries and your master password stay on this device. Re-enable Vault later to unlock them again.")}
           </p>
         </div>
         {disableError ? (
@@ -1021,11 +1007,11 @@ export default function VaultPage() {
         open={deleteTargetId !== null}
         onClose={closeDeleteDialog}
         size="sm"
-        title="Delete vault entry?"
+        title={t("Delete vault entry?")}
         footer={
           <>
             <Button variant="soft" size="sm" disabled={deleting} onClick={closeDeleteDialog}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -1033,19 +1019,18 @@ export default function VaultPage() {
               loading={deleting}
               onClick={() => void handleConfirmDelete()}
             >
-              Delete entry
+              {t("Delete entry")}
             </Button>
           </>
         }
       >
         <div className="vault-dialog-copy">
           <p className="confirm-msg">
-            This removes the encrypted entry{" "}
-            <strong>{deleteTarget?.title || "Untitled secret"}</strong> from the local vault. It
-            cannot be undone.
+            {t("This removes the encrypted entry")}{" "}
+            <strong>{deleteTarget?.title || t("Untitled secret")}</strong> {t("from the local vault. It cannot be undone.")}
           </p>
           <p className="confirm-msg">
-            Vault entries exist only on this device — there is no Git copy to restore from.
+            {t("Vault entries exist only on this device — there is no Git copy to restore from.")}
           </p>
         </div>
         {deleteError ? (

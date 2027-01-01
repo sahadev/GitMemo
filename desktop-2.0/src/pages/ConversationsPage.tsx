@@ -59,6 +59,8 @@ import {
   useShortcutSettings,
 } from "../hooks";
 import "./conversations.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 type ConversationSource = ConversationsFilter["source"];
 type ConversationSort = ConversationsFilter["sort"];
@@ -87,36 +89,35 @@ interface WindowWithFind extends Window {
 }
 
 const SOURCE_OPTIONS: Array<{ value: ConversationSource; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "claude-code", label: "Claude Code" },
-  { value: "codex", label: "Codex" },
-  { value: "other", label: "Other" },
+  { value: "all", label: t("All") },
+  { value: "claude-code", label: t("Claude Code") },
+  { value: "codex", label: t("Codex") },
+  { value: "other", label: t("Other") },
 ];
 
 const SORT_OPTIONS: Array<{ value: ConversationSort; label: string }> = [
-  { value: "updated", label: "Recently updated" },
-  { value: "created", label: "Recently created" },
-  { value: "title", label: "Title A–Z" },
+  { value: "updated", label: t("Recently updated") },
+  { value: "created", label: t("Recently created") },
+  { value: "title", label: t("Title A–Z") },
 ];
 
 const FORMAT_BUTTONS: Array<{ action: EditFormat; label: ReactNode; title: string }> = [
-  { action: "heading", label: "H2", title: "Heading" },
-  { action: "bold", label: <b>B</b>, title: "Bold (⌘B)" },
-  { action: "italic", label: <i>I</i>, title: "Italic (⌘I)" },
-  { action: "strike", label: <s>S</s>, title: "Strikethrough" },
-  { action: "code", label: "</>", title: "Inline code" },
-  { action: "link", label: "↗", title: "Link" },
-  { action: "quote", label: "”", title: "Quote" },
+  { action: "heading", label: "H2", title: t("Heading") },
+  { action: "bold", label: <b>B</b>, title: t("Bold (⌘B)") },
+  { action: "italic", label: <i>I</i>, title: t("Italic (⌘I)") },
+  { action: "strike", label: <s>S</s>, title: t("Strikethrough") },
+  { action: "code", label: "</>", title: t("Inline code") },
+  { action: "link", label: "↗", title: t("Link") },
+  { action: "quote", label: "”", title: t("Quote") },
 ];
 
 const LIST_FORMAT_BUTTONS: Array<{ action: EditFormat; label: ReactNode; title: string }> = [
-  { action: "bullet", label: "•", title: "Bullet list" },
-  { action: "ordered", label: "1.", title: "Numbered list" },
-  { action: "codeblock", label: "{ }", title: "Code block" },
+  { action: "bullet", label: "•", title: t("Bullet list") },
+  { action: "ordered", label: "1.", title: t("Numbered list") },
+  { action: "codeblock", label: "{ }", title: t("Code block") },
 ];
 
 const INT_FORMAT = new Intl.NumberFormat("en-US");
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function formatInt(value: number): string {
   return INT_FORMAT.format(value);
@@ -143,17 +144,15 @@ function formatClock(date: Date): string {
 function formatListDate(date: Date | null, fallback: string, now: Date): string {
   if (!date) return fallback || "—";
   const dayDiff = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
-  if (dayDiff === 0) return `Today ${formatClock(date)}`;
-  if (dayDiff === 1) return `Yesterday ${formatClock(date)}`;
-  const month = MONTHS_SHORT[date.getMonth()] ?? "";
-  if (date.getFullYear() === now.getFullYear()) return `${date.getDate()} ${month}`.trim();
-  return `${date.getDate()} ${month} ${date.getFullYear()}`.trim();
+  if (dayDiff === 0) return t("Today {0}", formatClock(date));
+  if (dayDiff === 1) return t("Yesterday {0}", formatClock(date));
+  if (date.getFullYear() === now.getFullYear()) return formatMonthDay(date);
+  return formatMonthDay(date, { year: true });
 }
 
 function formatDetailDate(date: Date | null, fallback: string): string {
   if (!date) return fallback || "—";
-  const month = MONTHS_SHORT[date.getMonth()] ?? "";
-  return `${date.getDate()} ${month} ${date.getFullYear()}, ${formatClock(date)}`;
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 function timestampFallback(ts: number): Date | null {
@@ -194,9 +193,9 @@ function toolKey(item: { tool?: string; source?: string }): Exclude<Conversation
 
 function sourceLabel(item: { tool?: string; source?: string }): string {
   const tool = toolKey(item);
-  if (tool === "claude-code") return "Claude Code";
-  if (tool === "codex") return "Codex";
-  return item.source && item.source !== "Conversation" ? item.source : "Other";
+  if (tool === "claude-code") return t("Claude Code");
+  if (tool === "codex") return t("Codex");
+  return item.source && item.source !== "Conversation" ? item.source : t("Other");
 }
 
 function sourceChipClass(item: { tool?: string; source?: string }): string {
@@ -207,7 +206,7 @@ function sourceChipClass(item: { tool?: string; source?: string }): string {
 
 function fallbackTitle(path: string): string {
   const name = path.split("/").pop()?.replace(/\.(md|markdown)$/i, "") ?? "";
-  return name || path || "Untitled conversation";
+  return name || path || t("Untitled conversation");
 }
 
 function isConversationPath(path: string | null | undefined): path is string {
@@ -279,7 +278,7 @@ export default function ConversationsPage() {
   const { meta: overviewMeta } = useOverview();
   const pageTop = usePageTopCollapse("gitmemo-conversations-page-top-collapsed");
   const { markRead } = useUnread();
-  const { copyText, copied } = useTimedCopy<string>({ resetDelay: 1600, errorPrefix: "Copy failed" });
+  const { copyText, copied } = useTimedCopy<string>({ resetDelay: 1600, errorPrefix: t("Copy failed") });
   const platform = usePlatformFlags();
   const panel = useResizablePanel("conversations-list", 360, 280, 520);
   useRelativeTimeTick(60_000);
@@ -362,13 +361,13 @@ export default function ConversationsPage() {
     conv.query.trim() !== "" ||
     searchInput.trim() !== "";
   const now = new Date();
-  const sortLabel = SORT_OPTIONS.find((option) => option.value === conv.sort)?.label ?? "Recently updated";
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === conv.sort)?.label ?? t("Recently updated");
   const revealLabel =
     platform.os === "windows"
-      ? "Reveal in File Explorer"
+      ? t("Reveal in File Explorer")
       : platform.os === "linux"
-        ? "Reveal in File Manager"
-        : "Reveal in Finder";
+        ? t("Reveal in File Manager")
+        : t("Reveal in Finder");
 
   useEffect(() => {
     if (didInitRef.current) return;
@@ -515,7 +514,7 @@ export default function ConversationsPage() {
 
   function guardEditing(): boolean {
     if (!editing) return true;
-    showToast("Save or cancel the current edit first");
+    showToast(t("Save or cancel the current edit first"));
     return false;
   }
 
@@ -541,7 +540,7 @@ export default function ConversationsPage() {
 
   async function handleSelect(item: ContentItem) {
     if (editing) {
-      showToast("Save or cancel the current edit first");
+      showToast(t("Save or cancel the current edit first"));
       return;
     }
     setSortOpen(false);
@@ -574,7 +573,7 @@ export default function ConversationsPage() {
 
   function handleSortButtonClick() {
     if (editing) {
-      showToast("Save or cancel the current edit first");
+      showToast(t("Save or cancel the current edit first"));
       return;
     }
     setSortOpen((open) => !open);
@@ -619,14 +618,14 @@ export default function ConversationsPage() {
     setCapturing(true);
     try {
       const result = await conv.captureConversationsNow();
-      const counts = `${formatInt(result.newCount)} new · ${formatInt(result.updatedCount)} updated · ${formatInt(result.skippedCount)} skipped`;
-      showToast(`${result.message || "Capture complete"} — ${counts}`, {
+      const counts = t("{0} new · {1} updated · {2} skipped", formatInt(result.newCount), formatInt(result.updatedCount), formatInt(result.skippedCount));
+      showToast(`${result.message || t("Capture complete")} — ${counts}`, {
         tone: result.newCount > 0 || result.updatedCount > 0 ? "success" : "default",
         duration: 4200,
       });
       if (activeDetailPath && !editing) void detailView.refreshContent();
     } catch (cause) {
-      showToast(`Capture failed: ${errorText(cause)}`, { tone: "error" });
+      showToast(t("Capture failed: {0}", errorText(cause)), { tone: "error" });
     } finally {
       setCapturing(false);
     }
@@ -638,11 +637,11 @@ export default function ConversationsPage() {
   }
 
   function handleCopyPath(path: string) {
-    void handleCopy(path, "path", "Relative path copied");
+    void handleCopy(path, "path", t("Relative path copied"));
   }
 
   function handleCopyTitle(title: string) {
-    void handleCopy(title, "title", "Title copied");
+    void handleCopy(title, "title", t("Title copied"));
   }
 
   function handleCopyFullPath() {
@@ -653,7 +652,7 @@ export default function ConversationsPage() {
     void handleCopy(
       target,
       "full-path",
-      syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`,
+      syncDir ? t("Full path copied · {0}", target) : t("Path copied · {0}", detail.path),
     );
   }
 
@@ -663,7 +662,7 @@ export default function ConversationsPage() {
     try {
       await detailView.revealContent(detail.path);
     } catch (cause) {
-      showToast(`Couldn't reveal conversation: ${errorText(cause)}`, { tone: "error" });
+      showToast(t("Couldn't reveal conversation: {0}", errorText(cause)), { tone: "error" });
     }
   }
 
@@ -673,9 +672,9 @@ export default function ConversationsPage() {
     setStarBusy(true);
     try {
       await detailView.setContentFavorite(next);
-      showToast(next ? "Added to favorites" : "Removed from favorites", { tone: "success" });
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"), { tone: "success" });
     } catch (cause) {
-      showToast(`Couldn't update favorite: ${errorText(cause)}`, { tone: "error" });
+      showToast(t("Couldn't update favorite: {0}", errorText(cause)), { tone: "error" });
     } finally {
       setStarBusy(false);
     }
@@ -732,11 +731,11 @@ export default function ConversationsPage() {
     const selected = value.slice(start, end);
     const fallback =
       action === "heading"
-        ? "Heading"
+        ? t("Heading")
         : action === "quote"
-          ? "Quote"
+          ? t("Quote")
           : action === "bullet" || action === "ordered"
-            ? "Item"
+            ? t("Item")
             : action === "codeblock"
               ? "code"
               : "text";
@@ -816,7 +815,7 @@ export default function ConversationsPage() {
     const finder = window as WindowWithFind;
     if (typeof finder.find === "function") {
       const found = finder.find(query, false, backwards, true, false, true, false);
-      if (!found) showToast("No more matches");
+      if (!found) showToast(t("No more matches"));
     }
   }
 
@@ -834,7 +833,7 @@ export default function ConversationsPage() {
   function handleCancelEdit() {
     if (saving) return;
     resetEditingFields();
-    showToast("Editing cancelled · changes discarded");
+    showToast(t("Editing cancelled · changes discarded"));
   }
 
   async function handleSave() {
@@ -846,13 +845,13 @@ export default function ConversationsPage() {
     try {
       const result = await detailView.saveContentDetail(content);
       resetEditingFields();
-      showToast(result.committed ? "Conversation saved · committed to Git" : "Conversation saved", {
+      showToast(result.committed ? t("Conversation saved · committed to Git") : t("Conversation saved"), {
         tone: "success",
       });
     } catch (cause) {
       const message = errorText(cause);
       setSaveError(message);
-      showToast(`Couldn't save conversation: ${message}`, { tone: "error" });
+      showToast(t("Couldn't save conversation: {0}", message), { tone: "error" });
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -896,17 +895,17 @@ export default function ConversationsPage() {
       setExpanded(false);
       setMoreOpen(false);
       setDeleting(false);
-      showToast(result.message || "Conversation moved to Recently Deleted", {
+      showToast(result.message || t("Conversation moved to Recently Deleted"), {
         duration: 7000,
         action: result.canUndo
           ? {
-              label: "Undo",
+              label: t("Undo"),
               onClick: async () => {
                 try {
                   const undone = await conv.undoDelete();
-                  showToast(undone.message || "Conversation restored", { tone: "success" });
+                  showToast(undone.message || t("Conversation restored"), { tone: "success" });
                 } catch (cause) {
-                  showToast(`Couldn't undo delete: ${errorText(cause)}`, { tone: "error" });
+                  showToast(t("Couldn't undo delete: {0}", errorText(cause)), { tone: "error" });
                 }
               },
             }
@@ -918,7 +917,7 @@ export default function ConversationsPage() {
     } catch (cause) {
       const message = errorText(cause);
       setDeleteError(message);
-      showToast(`Couldn't delete conversation: ${message}`, { tone: "error" });
+      showToast(t("Couldn't delete conversation: {0}", message), { tone: "error" });
     } finally {
       setDeleting(false);
     }
@@ -936,8 +935,8 @@ export default function ConversationsPage() {
   const findCount = countMatches(stripFrontmatter(draft), findQuery.trim());
   const findLabel = findQuery.trim()
     ? findCount > 0
-      ? `${findCount} match${findCount === 1 ? "" : "es"}`
-      : "No matches"
+      ? t("{0} match{1}", findCount, findCount === 1 ? "" : "es")
+      : t("No matches")
     : "";
   const canUndo = history.index > 0;
   const canRedo = history.index < history.entries.length - 1;
@@ -961,18 +960,18 @@ export default function ConversationsPage() {
       <div
         className={expanded ? "detail-toolbar in-modal" : "detail-toolbar sticky"}
         role="toolbar"
-        aria-label="Conversation toolbar"
+        aria-label={t("Conversation toolbar")}
       >
         <span className="dt-title">
           {detail.title || fallbackTitle(detail.path)}
-          <small>Editing{detail.model ? ` · ${detail.model}` : ""}</small>
+          <small>{t("Editing")}{detail.model ? ` · ${detail.model}` : ""}</small>
         </span>
         <div className="dt-spacer" />
         <button
           className={`dt-btn${detail.starred ? " is-active" : ""}`}
           type="button"
-          title={`${detail.starred ? "Remove favorite" : "Add favorite"} (⌘⇧S)`}
-          aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+          title={`${detail.starred ? t("Remove favorite") : t("Add favorite")} (⌘⇧S)`}
+          aria-label={detail.starred ? t("Remove favorite") : t("Add favorite")}
           aria-pressed={detail.starred}
           onClick={() => void handleToggleStar()}
           disabled={starBusy}
@@ -982,8 +981,8 @@ export default function ConversationsPage() {
         <button
           className={`dt-btn${splitPreview ? " accent" : ""}`}
           type="button"
-          title="Toggle split preview (⌘\\)"
-          aria-label="Toggle split preview"
+          title={t("Toggle split preview (⌘\\\\)")}
+          aria-label={t("Toggle split preview")}
           aria-pressed={splitPreview}
           onClick={toggleSplitPreview}
           disabled={saving}
@@ -994,8 +993,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Cancel (Esc)"
-          aria-label="Cancel editing"
+          title={t("Cancel (Esc)")}
+          aria-label={t("Cancel editing")}
           onClick={handleCancelEdit}
           disabled={saving}
         >
@@ -1004,8 +1003,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn save"
           type="button"
-          title="Save (⌘S)"
-          aria-label="Save conversation"
+          title={t("Save (⌘S)")}
+          aria-label={t("Save conversation")}
           onClick={() => void handleSave()}
           disabled={saving}
         >
@@ -1016,18 +1015,18 @@ export default function ConversationsPage() {
       <div
         className={expanded ? "detail-toolbar in-modal" : "detail-toolbar sticky"}
         role="toolbar"
-        aria-label="Conversation toolbar"
+        aria-label={t("Conversation toolbar")}
       >
         <button
           className="dt-title conv-title-copy"
           type="button"
-          title="Click to copy title"
+          title={t("Click to copy title")}
           onClick={() => handleCopyTitle(detail.title || fallbackTitle(detail.path))}
         >
           {detail.title || fallbackTitle(detail.path)}
           <small>
             {sourceLabel(detail)}
-            {detail.messages != null ? ` · ${formatInt(detail.messages)} messages` : ""}
+            {detail.messages != null ? t(" · {0} messages", formatInt(detail.messages)) : ""}
             {detail.model ? ` · ${detail.model}` : ""}
           </small>
         </button>
@@ -1035,8 +1034,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Refresh (⌘R)"
-          aria-label="Refresh conversation"
+          title={t("Refresh (⌘R)")}
+          aria-label={t("Refresh conversation")}
           onClick={() => void handleRefreshDetail()}
           disabled={detailLoading}
         >
@@ -1045,8 +1044,8 @@ export default function ConversationsPage() {
         <button
           className={`dt-btn${detail.starred ? " is-active" : ""}`}
           type="button"
-          title={`${detail.starred ? "Remove favorite" : "Add favorite"} (⌘⇧S)`}
-          aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+          title={`${detail.starred ? t("Remove favorite") : t("Add favorite")} (⌘⇧S)`}
+          aria-label={detail.starred ? t("Remove favorite") : t("Add favorite")}
           aria-pressed={detail.starred}
           onClick={() => void handleToggleStar()}
           disabled={starBusy}
@@ -1057,8 +1056,8 @@ export default function ConversationsPage() {
           <button
             className="dt-btn"
             type="button"
-            title="Open in large view"
-            aria-label="Open in large view"
+            title={t("Open in large view")}
+            aria-label={t("Open in large view")}
             onClick={() => setExpanded(true)}
           >
             <ExpandIcon className="ico" />
@@ -1067,8 +1066,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title={canEdit ? "Edit (⌘E)" : "Read-only conversation"}
-          aria-label={canEdit ? "Edit conversation" : "Read-only conversation"}
+          title={canEdit ? t("Edit (⌘E)") : t("Read-only conversation")}
+          aria-label={canEdit ? t("Edit conversation") : t("Read-only conversation")}
           onClick={startEdit}
           disabled={!canEdit}
         >
@@ -1077,8 +1076,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Copy path"
-          aria-label="Copy path"
+          title={t("Copy path")}
+          aria-label={t("Copy path")}
           onClick={() => handleCopyPath(detail.path)}
         >
           {copied === "path" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
@@ -1087,8 +1086,8 @@ export default function ConversationsPage() {
           <button
             className="dt-btn danger"
             type="button"
-            title="Delete (⌘Delete)"
-            aria-label="Delete conversation"
+            title={t("Delete (⌘Delete)")}
+            aria-label={t("Delete conversation")}
             onClick={openDeleteDialog}
           >
             <TrashIcon className="ico" />
@@ -1099,8 +1098,8 @@ export default function ConversationsPage() {
           <button
             className="dt-btn"
             type="button"
-            title="More actions (⌘.)"
-            aria-label="More actions"
+            title={t("More actions (⌘.)")}
+            aria-label={t("More actions")}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((open) => !open)}
@@ -1129,7 +1128,7 @@ export default function ConversationsPage() {
                 }}
               >
                 <CopyIcon className="ico" />
-                Copy full path on this device
+                {t("Copy full path on this device")}
               </button>
             </div>
           ) : null}
@@ -1140,8 +1139,8 @@ export default function ConversationsPage() {
             <button
               className="dt-btn"
               type="button"
-              title="Close (Esc)"
-              aria-label="Close large view"
+              title={t("Close (Esc)")}
+              aria-label={t("Close large view")}
               onClick={() => setExpanded(false)}
             >
               <XIcon className="ico" />
@@ -1156,64 +1155,64 @@ export default function ConversationsPage() {
     <div className="conv-detail-scroll">
       {detailStatus === "error" && detailError ? (
         <div className="conv-detail-error" role="alert">
-          <span>Couldn't refresh this conversation: {detailError}</span>
+          <span>{t("Couldn't refresh this conversation:")} {detailError}</span>
           <button type="button" onClick={() => void detailView.refreshContent()}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : null}
       {!detail.exists ? (
         <div className="conv-detail-error" role="status">
-          <span>This conversation file is missing on disk. Restore it or choose another conversation.</span>
+          <span>{t("This conversation file is missing on disk. Restore it or choose another conversation.")}</span>
         </div>
       ) : null}
       <div className="detail-top">
         <div className="detail-chips">
           <span className={sourceChipClass(detail)}>{sourceLabel(detail)}</span>
-          {detail.starred ? <span className="chip chip-fav">★ Starred</span> : null}
+          {detail.starred ? <span className="chip chip-fav">{t("★ Starred")}</span> : null}
           {detail.exists ? (
             !canEdit ? (
-              <span className="chip chip-muted">Read-only</span>
+              <span className="chip chip-muted">{t("Read-only")}</span>
             ) : null
           ) : (
-            <span className="chip chip-coral">Missing on disk</span>
+            <span className="chip chip-coral">{t("Missing on disk")}</span>
           )}
         </div>
       </div>
       <h2 className="detail-title conv-detail-title">{detail.title || fallbackTitle(detail.path)}</h2>
       <div className="conv-meta-grid">
         <div>
-          <span>Source</span>
+          <span>{t("Source")}</span>
           <strong>{sourceLabel(detail)}</strong>
         </div>
         <div>
-          <span>Captured</span>
+          <span>{t("Captured")}</span>
           <strong>{formatDetailDate(itemCapturedDate(detail), detail.date)}</strong>
         </div>
         <div>
-          <span>Updated</span>
+          <span>{t("Updated")}</span>
           <strong>{formatDetailDate(itemUpdatedDate(detail), detail.modifiedAt || detail.date)}</strong>
         </div>
         <div>
-          <span>Messages</span>
+          <span>{t("Messages")}</span>
           <strong>{detail.messages != null ? formatInt(detail.messages) : "—"}</strong>
         </div>
         <div>
-          <span>Model</span>
+          <span>{t("Model")}</span>
           <strong title={detail.model ?? undefined}>{detail.model || "—"}</strong>
         </div>
         <div>
-          <span>Project</span>
+          <span>{t("Project")}</span>
           <strong title={detail.project ?? undefined}>{detail.project || "—"}</strong>
         </div>
         <div className="conv-meta-wide">
-          <span>Session ID</span>
+          <span>{t("Session ID")}</span>
           <strong className="ui-mono" title={detail.sessionId ?? undefined}>
             {detail.sessionId || "—"}
           </strong>
         </div>
         <div className="conv-meta-wide">
-          <span>Path</span>
+          <span>{t("Path")}</span>
           <code title={detail.path}>{detail.path}</code>
         </div>
       </div>
@@ -1221,7 +1220,7 @@ export default function ConversationsPage() {
       {stripFrontmatter(detail.content).trim() ? (
         <Markdown className="modal-transcript" content={stripFrontmatter(detail.content)} filePath={detail.path} />
       ) : (
-        <div className="conv-empty-body">No transcript content is stored in this conversation file yet.</div>
+        <div className="conv-empty-body">{t("No transcript content is stored in this conversation file yet.")}</div>
       )}
     </div>
   ) : null;
@@ -1231,12 +1230,11 @@ export default function ConversationsPage() {
       {saveError ? (
         <div className="conv-save-error" role="alert">
           <span>
-            <strong>Couldn't save this conversation.</strong> {saveError} Your draft is still here — try
-            saving again or cancel.
+            <strong>{t("Couldn't save this conversation.")}</strong> {saveError} {t("Your draft is still here — try saving again or cancel.")}
           </span>
         </div>
       ) : null}
-      <div className="editor-toolbar" role="toolbar" aria-label="Markdown formatting">
+      <div className="editor-toolbar" role="toolbar" aria-label={t("Markdown formatting")}>
         {FORMAT_BUTTONS.map(formatButton)}
         <span className="dt-sep" />
         {LIST_FORMAT_BUTTONS.map(formatButton)}
@@ -1244,8 +1242,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Find (⌘F)"
-          aria-label="Find in document"
+          title={t("Find (⌘F)")}
+          aria-label={t("Find in document")}
           onMouseDown={(event) => event.preventDefault()}
           onClick={handleFindClick}
         >
@@ -1254,8 +1252,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Undo"
-          aria-label="Undo"
+          title={t("Undo")}
+          aria-label={t("Undo")}
           disabled={!canUndo}
           onMouseDown={(event) => event.preventDefault()}
           onClick={handleUndo}
@@ -1277,8 +1275,8 @@ export default function ConversationsPage() {
         <button
           className="dt-btn"
           type="button"
-          title="Redo"
-          aria-label="Redo"
+          title={t("Redo")}
+          aria-label={t("Redo")}
           disabled={!canRedo}
           onMouseDown={(event) => event.preventDefault()}
           onClick={handleRedo}
@@ -1314,17 +1312,17 @@ export default function ConversationsPage() {
                 closeFindBar();
               }
             }}
-            placeholder="Find in preview"
-            aria-label="Find in preview"
+            placeholder={t("Find in preview")}
+            aria-label={t("Find in preview")}
           />
           <span className="find-count">{findLabel}</span>
-          <button type="button" title="Previous" aria-label="Previous match" onClick={() => runFind(true)}>
+          <button type="button" title={t("Previous")} aria-label={t("Previous match")} onClick={() => runFind(true)}>
             ↑
           </button>
-          <button type="button" title="Next" aria-label="Next match" onClick={() => runFind(false)}>
+          <button type="button" title={t("Next")} aria-label={t("Next match")} onClick={() => runFind(false)}>
             ↓
           </button>
-          <button type="button" title="Close find" aria-label="Close find" onClick={closeFindBar}>
+          <button type="button" title={t("Close find")} aria-label={t("Close find")} onClick={closeFindBar}>
             ✕
           </button>
         </div>
@@ -1335,7 +1333,7 @@ export default function ConversationsPage() {
             ref={textareaRef}
             className="edit-area"
             spellCheck={false}
-            aria-label="Conversation Markdown"
+            aria-label={t("Conversation Markdown")}
             value={draft}
             onChange={(event) => handleDraftChange(event.target.value)}
             onKeyDown={handleTextareaKeyDown}
@@ -1347,7 +1345,7 @@ export default function ConversationsPage() {
           ref={textareaRef}
           className="edit-area"
           spellCheck={false}
-          aria-label="Conversation Markdown"
+          aria-label={t("Conversation Markdown")}
           value={draft}
           onChange={(event) => handleDraftChange(event.target.value)}
           onKeyDown={handleTextareaKeyDown}
@@ -1366,11 +1364,11 @@ export default function ConversationsPage() {
   const header = (
     <div className="page-head">
       <div>
-        <h1>Conversations</h1>
-        <div className="eyebrow">CONVERSATIONS · KEPT AS INDEPENDENT TYPE</div>
+        <h1>{t("Conversations")}</h1>
+        <div className="eyebrow">{t("CONVERSATIONS · KEPT AS INDEPENDENT TYPE")}</div>
       </div>
       <div className="page-head-actions">
-        <PageTopCollapseButton title="Conversations" onClick={pageTop.collapse} />
+        <PageTopCollapseButton title={t("Conversations")} onClick={pageTop.collapse} />
         <Button
           variant="primary"
           size="sm"
@@ -1378,14 +1376,14 @@ export default function ConversationsPage() {
           loading={capturing}
           onClick={() => void handleCapture()}
         >
-          Capture now
+          {t("Capture now")}
         </Button>
       </div>
     </div>
   );
 
   const toolbar = (
-    <div className="notes-toolbar conv-toolbar" role="toolbar" aria-label="Conversation filters">
+    <div className="notes-toolbar conv-toolbar" role="toolbar" aria-label={t("Conversation filters")}>
       {SOURCE_OPTIONS.map((option) => {
         const active = conv.source === option.value;
         return (
@@ -1406,7 +1404,7 @@ export default function ConversationsPage() {
         aria-pressed={conv.starredOnly}
         onClick={handleToggleStarredFilter}
       >
-        ★ Starred
+        {t("★ Starred")}
       </button>
       <button
         type="button"
@@ -1415,15 +1413,15 @@ export default function ConversationsPage() {
         onClick={handleToggleUnreadFilter}
       >
         <span className="conv-pill-dot" aria-hidden="true" />
-        Unread
+        {t("Unread")}
       </button>
       <span className="filter-spacer" />
       <div className="conv-search">
         <Input
           inputSize="sm"
           leading={<SearchIcon className="ico" />}
-          placeholder="Search conversations…"
-          aria-label="Search conversations"
+          placeholder={t("Search conversations…")}
+          aria-label={t("Search conversations")}
           value={searchInput}
           readOnly={editing}
           onChange={(event) => setSearchInput(event.target.value)}
@@ -1439,8 +1437,8 @@ export default function ConversationsPage() {
               <button
                 className="conv-input-clear"
                 type="button"
-                aria-label="Clear search"
-                title="Clear search"
+                aria-label={t("Clear search")}
+                title={t("Clear search")}
                 onClick={handleClearSearch}
               >
                 <XIcon className="ico" />
@@ -1450,7 +1448,7 @@ export default function ConversationsPage() {
         />
       </div>
       <span className="toolbar-meta" aria-live="polite">
-        {listLoading && !conv.loadedAt ? "Loading…" : `${formatInt(conv.total)} total`}
+        {listLoading && !conv.loadedAt ? t("Loading…") : t("{0} total", formatInt(conv.total))}
       </span>
       <div className="dt-menu-anchor" ref={sortAnchorRef}>
         <button
@@ -1485,10 +1483,10 @@ export default function ConversationsPage() {
         className="toolbar-btn"
         onClick={() => void handleRefreshList()}
         disabled={conv.loading}
-        title="Refresh conversations"
+        title={t("Refresh conversations")}
       >
         <RefreshIcon className={conv.loading ? "ico conv-spin" : "ico"} />
-        Refresh
+        {t("Refresh")}
       </button>
     </div>
   );
@@ -1497,7 +1495,7 @@ export default function ConversationsPage() {
     <div className="conv-loading-state" role="status" aria-live="polite">
       <div className="conv-loading-caption">
         <Spinner />
-        <span>Loading conversations…</span>
+        <span>{t("Loading conversations…")}</span>
       </div>
       <div className="conv-skeleton" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((index) => (
@@ -1515,11 +1513,11 @@ export default function ConversationsPage() {
     <EmptyState
       compact
       icon={<ChatIcon className="ico" />}
-      title="No conversations match"
-      description="Try another source or clear the Starred, Unread, or search filters. Captured sessions appear here automatically."
+      title={t("No conversations match")}
+      description={t("Try another source or clear the Starred, Unread, or search filters. Captured sessions appear here automatically.")}
       action={
         <Button variant="soft" size="sm" onClick={handleResetFilters}>
-          Show all conversations
+          {t("Show all conversations")}
         </Button>
       }
     />
@@ -1527,8 +1525,8 @@ export default function ConversationsPage() {
     <EmptyState
       compact
       icon={<ChatIcon className="ico" />}
-      title="No conversations yet"
-      description="Captured sessions from Claude Code, Codex, and other editors appear here automatically. Use Capture now to scan for new sessions."
+      title={t("No conversations yet")}
+      description={t("Captured sessions from Claude Code, Codex, and other editors appear here automatically. Use Capture now to scan for new sessions.")}
     />
   );
 
@@ -1536,8 +1534,8 @@ export default function ConversationsPage() {
     <EmptyState
       compact
       icon={<ChatIcon className="ico" />}
-      title="Couldn't load conversations"
-      description={conv.error ?? "Something went wrong while reading your local library."}
+      title={t("Couldn't load conversations")}
+      description={conv.error ?? t("Something went wrong while reading your local library.")}
       action={
         <div className="conv-empty-actions">
           <Button
@@ -1546,11 +1544,11 @@ export default function ConversationsPage() {
             leadingIcon={<RefreshIcon className="ico" />}
             onClick={() => void conv.refresh()}
           >
-            Retry
+            {t("Retry")}
           </Button>
           {activeFilters ? (
             <Button variant="ghost" size="sm" onClick={handleResetFilters}>
-              Show all conversations
+              {t("Show all conversations")}
             </Button>
           ) : null}
         </div>
@@ -1581,10 +1579,10 @@ export default function ConversationsPage() {
           >
             <div className="note-row-main">
               <div className="note-row-head">
-                {item.unread ? <span className="unread-dot" title="Unread" aria-label="Unread" /> : null}
+                {item.unread ? <span className="unread-dot" title={t("Unread")} aria-label={t("Unread")} /> : null}
                 <div className="note-row-title">{item.title || fallbackTitle(item.path)}</div>
               </div>
-              <div className="note-row-excerpt">{preview || "No preview available."}</div>
+              <div className="note-row-excerpt">{preview || t("No preview available.")}</div>
               <div className="note-row-meta">
                 <span className={sourceChipClass(item)}>{sourceLabel(item)}</span>
                 <span>{listDate}</span>
@@ -1592,19 +1590,19 @@ export default function ConversationsPage() {
               {item.messages != null || item.model || !item.exists ? (
                 <div className="conv-row-badges">
                   {item.messages != null ? (
-                    <span className="conv-badge">{formatInt(item.messages)} messages</span>
+                    <span className="conv-badge">{t("{0} messages", formatInt(item.messages))}</span>
                   ) : null}
                   {item.model ? (
                     <span className="conv-badge conv-badge-mono" title={item.model}>
                       {item.model}
                     </span>
                   ) : null}
-                  {!item.exists ? <span className="conv-badge conv-badge-missing">Missing</span> : null}
+                  {!item.exists ? <span className="conv-badge conv-badge-missing">{t("Missing")}</span> : null}
                 </div>
               ) : null}
             </div>
             {item.starred ? (
-              <span className="note-row-star" title="Starred" aria-label="Starred">
+              <span className="note-row-star" title={t("Starred")} aria-label={t("Starred")}>
                 <StarIcon className="ico" />
               </span>
             ) : null}
@@ -1613,16 +1611,16 @@ export default function ConversationsPage() {
       })}
       {conv.status === "ready" && conv.error ? (
         <div className="conv-inline-error" role="alert">
-          <span>Couldn't load more: {conv.error}</span>
+          <span>{t("Couldn't load more:")} {conv.error}</span>
           <button type="button" onClick={() => void conv.loadMore()}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : null}
       {conv.hasMore ? (
         <div className="list-pagination">
           <span>
-            Showing {formatInt(conv.items.length)} of {formatInt(conv.total)}
+            {t("Showing")} {formatInt(conv.items.length)} of {formatInt(conv.total)}
           </span>
           <Button
             variant="soft"
@@ -1631,13 +1629,13 @@ export default function ConversationsPage() {
             leadingIcon={<ChevronDownIcon className="ico" />}
             onClick={() => void conv.loadMore()}
           >
-            {conv.loadingMore ? "Loading…" : "Load more"}
+            {conv.loadingMore ? t("Loading…") : t("Load more")}
           </Button>
         </div>
       ) : (
         <div className="list-pagination done">
           <span>
-            Showing all {formatInt(conv.items.length)} of {formatInt(conv.total)}
+            {t("Showing all")} {formatInt(conv.items.length)} of {formatInt(conv.total)}
           </span>
         </div>
       )}
@@ -1649,25 +1647,25 @@ export default function ConversationsPage() {
     expanded && detail ? (
       <EmptyState
         icon={<ExpandIcon className="ico" />}
-        title="Opened in large view"
-        description="Close the large view to return to the split layout."
+        title={t("Opened in large view")}
+        description={t("Close the large view to return to the split layout.")}
       />
     ) : !activeDetailPath ? (
       <EmptyState
         icon={<ChatIcon className="ico" />}
-        title="Select a conversation"
-        description="Choose a conversation from the list to read its transcript. Use ↑ and ↓ to move between conversations."
+        title={t("Select a conversation")}
+        description={t("Choose a conversation from the list to read its transcript. Use ↑ and ↓ to move between conversations.")}
       />
     ) : detailLoading && !detail ? (
       <EmptyState
         icon={<Spinner />}
-        title="Loading conversation…"
-        description="Reading the transcript from your local library."
+        title={t("Loading conversation…")}
+        description={t("Reading the transcript from your local library.")}
       />
     ) : detailError && !detail ? (
       <EmptyState
         icon={<ChatIcon className="ico" />}
-        title="Couldn't read this conversation"
+        title={t("Couldn't read this conversation")}
         description={detailError}
         action={
           <div className="conv-empty-actions">
@@ -1677,10 +1675,10 @@ export default function ConversationsPage() {
               leadingIcon={<RefreshIcon className="ico" />}
               onClick={() => void detailView.refreshContent()}
             >
-              Retry
+              {t("Retry")}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => detailView.closeContent()}>
-              Close
+              {t("Close")}
             </Button>
           </div>
         }
@@ -1690,15 +1688,15 @@ export default function ConversationsPage() {
     ) : (
       <EmptyState
         icon={<ChatIcon className="ico" />}
-        title="Select a conversation"
-        description="Choose a conversation from the list to read its transcript."
+        title={t("Select a conversation")}
+        description={t("Choose a conversation from the list to read its transcript.")}
       />
     );
 
   return (
     <section
       className="page active conv-page"
-      aria-label="Conversations"
+      aria-label={t("Conversations")}
       style={
         {
           "--notes-toolbar-h": "56px",
@@ -1709,7 +1707,7 @@ export default function ConversationsPage() {
       }
     >
       {pageTop.collapsed ? (
-        <PageTopRestore title="Conversations" onExpand={pageTop.expand} />
+        <PageTopRestore title={t("Conversations")} onExpand={pageTop.expand} />
       ) : (
         <>
           {header}
@@ -1720,13 +1718,13 @@ export default function ConversationsPage() {
         className={`notes-layout${listCollapsed ? " list-collapsed" : ""}`}
         style={{ "--note-list-w": `${Math.round(panel.width)}px` } as CSSProperties}
       >
-        <div ref={listRef} className="note-list conv-list" aria-label="Conversation list" aria-busy={listLoading}>
+        <div ref={listRef} className="note-list conv-list" aria-label={t("Conversation list")} aria-busy={listLoading}>
           <div className="note-list-top">
-            <span>Conversations</span>
+            <span>{t("Conversations")}</span>
             <button
               type="button"
-              title="Collapse list"
-              aria-label="Collapse list"
+              title={t("Collapse list")}
+              aria-label={t("Collapse list")}
               onClick={() => setListCollapsedState(true)}
             >
               <ChevronLeftIcon className="ico" />
@@ -1737,12 +1735,12 @@ export default function ConversationsPage() {
         <div className="pane-collapsed-rail">
           <button
             type="button"
-            title="Expand conversation list"
-            aria-label="Expand conversation list"
+            title={t("Expand conversation list")}
+            aria-label={t("Expand conversation list")}
             onClick={() => setListCollapsedState(false)}
           >
             <ChevronRightIcon className="ico" />
-            <span className="pane-collapsed-label">Conversations</span>
+            <span className="pane-collapsed-label">{t("Conversations")}</span>
           </button>
         </div>
         <div
@@ -1750,11 +1748,11 @@ export default function ConversationsPage() {
           tabIndex={0}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize list pane"
+          aria-label={t("Resize list pane")}
           aria-valuemin={280}
           aria-valuemax={520}
           aria-valuenow={Math.round(panel.width)}
-          title="Drag to resize · ←/→ 16px · Shift 64px · Home/End · Double-click reset"
+          title={t("Drag to resize · ←/→ 16px · Shift 64px · Home/End · Double-click reset")}
           onPointerDown={panel.onPointerDown}
           onKeyDown={panel.onKeyDown}
           onDoubleClick={panel.onDoubleClick}
@@ -1777,21 +1775,21 @@ export default function ConversationsPage() {
       <Dialog
         open={deleteOpen}
         onClose={closeDeleteDialog}
-        title="Delete conversation?"
+        title={t("Delete conversation?")}
         size="sm"
         footer={
           <>
             <Button variant="soft" size="sm" onClick={closeDeleteDialog} disabled={deleting}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="danger" size="sm" loading={deleting} onClick={() => void handleConfirmDelete()}>
-              Delete conversation
+              {t("Delete conversation")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          This archived conversation will be moved to Recently Deleted. You can undo right after.
+          {t("This archived conversation will be moved to Recently Deleted. You can undo right after.")}
         </p>
         {deleteError ? (
           <p className="confirm-error" role="alert">

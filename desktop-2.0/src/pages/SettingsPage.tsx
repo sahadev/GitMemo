@@ -26,6 +26,7 @@ import {
   useRuntime,
   useSettings,
   useTheme,
+  useLocale,
   useTimedCopy,
   useToast,
   type Theme,
@@ -42,6 +43,7 @@ import type {
   SettingsUpdate,
 } from "../types/data";
 import "./settings.css";
+import { t } from "../i18n";
 
 /* -------------------------------------------------------------------------- */
 /* Constants and helpers                                                      */
@@ -58,82 +60,82 @@ const TOKEN_URL = "https://github.com/settings/tokens";
 const CLI_INSTALL_COMMAND = "npm install -g gitmemo-cli@latest";
 const IMPORT_LIMIT_MIN_KB = 500;
 const IMPORT_LIMIT_MAX_KB = 20480;
-const STATIC_RELEASE_LABEL = "28 Dec 2026 · 09:40";
+const STATIC_RELEASE_LABEL = t("28 Dec 2026 · 09:40");
 
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
-  { id: "general", label: "General" },
-  { id: "clipboard", label: "Clipboard" },
-  { id: "sync", label: "Sync" },
-  { id: "integrations", label: "Integrations" },
-  { id: "shortcuts", label: "Shortcuts" },
-  { id: "about", label: "About" },
+  { id: "general", label: t("General") },
+  { id: "clipboard", label: t("Clipboard") },
+  { id: "sync", label: t("Sync") },
+  { id: "integrations", label: t("Integrations") },
+  { id: "shortcuts", label: t("Shortcuts") },
+  { id: "about", label: t("About") },
 ];
 
 const SHORTCUT_DEFS: { key: ShortcutKey; label: string; desc: string; defaultKey: string }[] = [
   {
     key: "globalSearch",
-    label: "Global search",
-    desc: "System-wide shortcut that opens GitMemo search",
+    label: t("Global search"),
+    desc: t("System-wide shortcut that opens GitMemo search"),
     defaultKey: "CmdOrCtrl+Shift+G",
   },
   {
     key: "appSearch",
-    label: "App search",
-    desc: "Focus the search field in the app",
+    label: t("App search"),
+    desc: t("Focus the search field in the app"),
     defaultKey: "CmdOrCtrl+K",
   },
   {
     key: "quickNote",
-    label: "Quick note",
-    desc: "Focus the Overview quick note",
+    label: t("Quick note"),
+    desc: t("Focus the Overview quick note"),
     defaultKey: "CmdOrCtrl+N",
   },
   {
     key: "findInDocument",
-    label: "Find in document",
-    desc: "Open the in-document find bar",
+    label: t("Find in document"),
+    desc: t("Open the in-document find bar"),
     defaultKey: "CmdOrCtrl+F",
   },
   {
     key: "editSelected",
-    label: "Edit selected",
-    desc: "Edit the current object",
+    label: t("Edit selected"),
+    desc: t("Edit the current object"),
     defaultKey: "CmdOrCtrl+E",
   },
   {
     key: "deleteSelected",
-    label: "Delete selected",
-    desc: "Delete the current object",
+    label: t("Delete selected"),
+    desc: t("Delete the current object"),
     defaultKey: "CmdOrCtrl+Delete",
   },
   {
     key: "refreshSelected",
-    label: "Refresh selected",
-    desc: "Reload the current object from disk",
+    label: t("Refresh selected"),
+    desc: t("Reload the current object from disk"),
     defaultKey: "CmdOrCtrl+R",
   },
   {
     key: "favoriteSelected",
-    label: "Favorite selected",
-    desc: "Toggle favorite on the current object",
+    label: t("Favorite selected"),
+    desc: t("Toggle favorite on the current object"),
     defaultKey: "CmdOrCtrl+Shift+S",
   },
   {
     key: "toggleSplitPreview",
-    label: "Toggle split preview",
-    desc: "Toggle side-by-side Markdown preview",
+    label: t("Toggle split preview"),
+    desc: t("Toggle side-by-side Markdown preview"),
     defaultKey: "CmdOrCtrl+\\",
   },
   {
     key: "copySelected",
-    label: "Copy selected",
-    desc: "Copy the current clip content",
+    label: t("Copy selected"),
+    desc: t("Copy the current clip content"),
     defaultKey: "CmdOrCtrl+Shift+C",
   },
   {
     key: "moreActions",
-    label: "More actions",
-    desc: "Open the detail More menu",
+    label: t("More actions"),
+    desc: t("Open the detail More menu"),
     defaultKey: "CmdOrCtrl+.",
   },
 ];
@@ -153,31 +155,31 @@ const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
 };
 
 const RETENTION_OPTIONS: { value: number; label: string }[] = [
-  { value: 30, label: "30 days" },
-  { value: 90, label: "90 days" },
-  { value: 0, label: "Never" },
+  { value: 30, label: t("30 days") },
+  { value: 90, label: t("90 days") },
+  { value: 0, label: t("Never") },
 ];
 
 const QUOTA_OPTIONS: { value: number; label: string }[] = [
-  { value: 4, label: "4 GB" },
-  { value: 8, label: "8 GB" },
-  { value: 16, label: "16 GB" },
+  { value: 4, label: t("4 GB") },
+  { value: 8, label: t("8 GB") },
+  { value: 16, label: t("16 GB") },
 ];
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+  { value: "light", label: t("Light") },
+  { value: "dark", label: t("Dark") },
 ];
 
 const PROXY_MODE_OPTIONS: { value: ProxyMode; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "none", label: "Direct" },
-  { value: "custom", label: "Custom" },
+  { value: "system", label: t("System") },
+  { value: "none", label: t("Direct") },
+  { value: "custom", label: t("Custom") },
 ];
 
 const SENSITIVE_OPTIONS: { value: SensitiveClipboardAction; label: string }[] = [
-  { value: "redact", label: "Redact" },
-  { value: "plaintext", label: "Plaintext" },
+  { value: "redact", label: t("Redact") },
+  { value: "plaintext", label: t("Plaintext") },
 ];
 
 const MODIFIER_KEYS = new Set(["Meta", "Control", "Alt", "Shift", "AltGraph", "CapsLock", "OS", "Fn"]);
@@ -185,7 +187,7 @@ const MODIFIER_KEYS = new Set(["Meta", "Control", "Alt", "Shift", "AltGraph", "C
 function errorMessage(cause: unknown): string {
   if (cause instanceof Error && cause.message) return cause.message;
   if (typeof cause === "string" && cause) return cause;
-  return String(cause) || "Unknown error";
+  return String(cause) || t("Unknown error");
 }
 
 function formatVersion(value: string | null | undefined): string {
@@ -214,7 +216,7 @@ function formatLogHeading(entry: LogEntry): string {
 }
 
 function countLabel(count: number, noun: string, pluralNoun?: string): string {
-  return `${count} ${count === 1 ? noun : pluralNoun ?? `${noun}s`}`;
+  return t(count === 1 ? `{0} ${noun}` : `{0} ${pluralNoun ?? `${noun}s`}`, count);
 }
 
 function platformLabel(platform: string | null | undefined): string {
@@ -223,7 +225,7 @@ function platformLabel(platform: string | null | undefined): string {
     case "macos":
       return "macOS";
     case "windows":
-      return "Windows";
+      return t("Windows");
     case "linux":
       return "Linux";
     default:
@@ -245,29 +247,29 @@ function validateProxyUrl(value: string): boolean {
 function cliStatusMeta(status: CliStatus | undefined): { label: string; className: string } {
   switch (status) {
     case "ok":
-      return { label: "Installed", className: "chip chip-local" };
+      return { label: t("Installed"), className: "chip chip-local" };
     case "update-available":
-      return { label: "Update available", className: "chip chip-plan" };
+      return { label: t("Update available"), className: "chip chip-plan" };
     case "outdated":
-      return { label: "Too old", className: "chip chip-coral" };
+      return { label: t("Too old"), className: "chip chip-coral" };
     case "not-installed":
-      return { label: "Not installed", className: "chip chip-coral" };
+      return { label: t("Not installed"), className: "chip chip-coral" };
     default:
-      return { label: "Unknown", className: "chip chip-muted" };
+      return { label: t("Unknown"), className: "chip chip-muted" };
   }
 }
 
 function describeCli(cli: CliInfo): string {
   const min = cli.minRequiredVersion || "—";
-  const latest = cli.latestVersion ? ` · latest ${cli.latestVersion}` : "";
+  const latest = cli.latestVersion ? t(" · latest {0}", cli.latestVersion) : "";
   if (cli.status === "not-installed" || !cli.installedVersion) {
-    return `Not installed · minimum ${min}${latest}`;
+    return t("Not installed · minimum {0}{1}", min, latest);
   }
   const installed = formatVersion(cli.installedVersion);
-  if (cli.status === "outdated") return `${installed} · below minimum ${min}${latest}`;
-  if (cli.status === "update-available") return `${installed} · update available${latest}`;
-  if (cli.status === "unknown") return `${installed} · status unknown · minimum ${min}${latest}`;
-  return `${installed} · minimum ${min}${latest}`;
+  if (cli.status === "outdated") return t("{0} · below minimum {1}{2}", installed, min, latest);
+  if (cli.status === "update-available") return t("{0} · update available{1}", installed, latest);
+  if (cli.status === "unknown") return t("{0} · status unknown · minimum {1}{2}", installed, min, latest);
+  return t("{0} · minimum {1}{2}", installed, min, latest);
 }
 
 function remoteToWebBase(remote: string): string | null {
@@ -343,7 +345,7 @@ function sameShortcut(a: string, b: string): boolean {
 }
 
 function formatShortcutDisplay(value: string, isMac: boolean): string {
-  if (!value) return "Unset";
+  if (!value) return t("Unset");
   const parsed = parseShortcut(value);
   if (!parsed) return value;
   const parts: string[] = [];
@@ -353,7 +355,7 @@ function formatShortcutDisplay(value: string, isMac: boolean): string {
   if (parsed.alt) parts.push(isMac ? "⌥" : "Alt");
   if (parsed.shift) parts.push("⇧");
   const keyMap: Record<string, string> = {
-    Delete: isMac ? "⌫" : "Delete",
+    Delete: isMac ? "⌫" : t("Delete"),
     Backspace: "⌫",
     Enter: "↵",
     Escape: "Esc",
@@ -381,7 +383,7 @@ function shortcutPatch(key: ShortcutKey, value: string): Partial<KeyboardShortcu
 function ErrorBanner({
   message,
   onRetry,
-  retryLabel = "Retry",
+  retryLabel = t("Retry"),
   disabled = false,
 }: {
   message: string;
@@ -441,7 +443,7 @@ function ConfirmDialog({
       footer={
         <>
           <Button variant="soft" size="sm" onClick={onClose} disabled={loading}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant={destructive ? "danger" : "primary"}
@@ -477,7 +479,7 @@ function LogEntriesList({
   emptyHint?: string;
 }) {
   if (error && entries.length === 0) {
-    return <ErrorBanner message={`Couldn't load logs: ${error}`} onRetry={onRetry} disabled={loading} />;
+    return <ErrorBanner message={t("Couldn't load logs: {0}", error)} onRetry={onRetry} disabled={loading} />;
   }
   if (loading && entries.length === 0) {
     return (
@@ -503,7 +505,7 @@ function LogEntriesList({
   return (
     <>
       {error ? (
-        <ErrorBanner message={`Couldn't refresh logs: ${error}`} onRetry={onRetry} disabled={loading} />
+        <ErrorBanner message={t("Couldn't refresh logs: {0}", error)} onRetry={onRetry} disabled={loading} />
       ) : null}
       <div className="settings-log-list">
         {entries.map((entry, index) => (
@@ -543,8 +545,8 @@ function SyncLogsPanel({
         loading={loading}
         error={error}
         onRetry={onRefresh}
-        loadingLabel="Loading sync logs…"
-        emptyText="No sync logs yet."
+        loadingLabel={t("Loading sync logs…")}
+        emptyText={t("No sync logs yet.")}
       />
       <div className="settings-btn-row">
         <Button
@@ -554,7 +556,7 @@ function SyncLogsPanel({
           loading={loading}
           onClick={onRefresh}
         >
-          Refresh
+          {t("Refresh")}
         </Button>
         <Button
           variant="soft"
@@ -563,10 +565,10 @@ function SyncLogsPanel({
           disabled={logs.length === 0}
           onClick={onCopyAll}
         >
-          {copied ? "Copied" : "Copy all"}
+          {copied ? t("Copied") : t("Copy all")}
         </Button>
         <Button variant="soft" size="sm" disabled={logs.length === 0 || clearing} onClick={onClear}>
-          Clear
+          {t("Clear")}
         </Button>
       </div>
     </>
@@ -656,6 +658,7 @@ export default function SettingsPage() {
     stopClipboardWatch,
   } = useClipboard();
   const { theme, setTheme } = useTheme();
+  const { locale, setLocale } = useLocale();
   const { setPage } = usePage();
   const { os, capabilities } = usePlatformFlags();
   const { showToast } = useToast();
@@ -740,10 +743,8 @@ export default function SettingsPage() {
   const settingsPending = settingsLoading || settingsStatus === "idle";
   const versionLabel = formatVersion(appMeta?.version);
   const cliDetails = cli
-    ? `${cliStatusMeta(cli.status).label} · installed ${
-        cli.installedVersion ? formatVersion(cli.installedVersion) : "none"
-      } · minimum ${cli.minRequiredVersion || "—"}`
-    : "Not loaded";
+    ? t("{0} · installed {1} · minimum {2}", cliStatusMeta(cli.status).label, cli.installedVersion ? formatVersion(cli.installedVersion) : t("none"), cli.minRequiredVersion || "—")
+    : t("Not loaded");
 
   const savePatch = useCallback(
     async (
@@ -799,8 +800,8 @@ export default function SettingsPage() {
 
   const openExternalWithToast = (url: string, label: string) => {
     void openExternalUrl(url)
-      .then(() => showToast(`Opened ${label} in your browser`))
-      .catch((cause) => showToast(`Could not open ${label}: ${String(cause)}`, { tone: "error" }));
+      .then(() => showToast(t("Opened {0} in your browser", label)))
+      .catch((cause) => showToast(t("Could not open {0}: {1}", label, String(cause)), { tone: "error" }));
   };
 
   /* ------------------------------ General ------------------------------ */
@@ -808,19 +809,19 @@ export default function SettingsPage() {
   const handleThemeChange = (nextTheme: Theme) => {
     if (nextTheme === theme) return;
     setTheme(nextTheme);
-    showToast(nextTheme === "dark" ? "Dark appearance selected" : "Light appearance selected");
+    showToast(nextTheme === "dark" ? t("Dark appearance selected") : t("Light appearance selected"));
   };
 
   const handleAutostartChange = (next: boolean) => {
     if (!settings || settingsSaving) return;
-    void savePatch({ autostart: next }, next ? "Launch at login enabled" : "Launch at login disabled");
+    void savePatch({ autostart: next }, next ? t("Launch at login enabled") : t("Launch at login disabled"));
   };
 
   const handleControlCopyPasteChange = (next: boolean) => {
     if (!settings || settingsSaving) return;
     void savePatch(
       { controlCopyPaste: next },
-      next ? "Control copy/paste bridge enabled" : "Control copy/paste bridge disabled",
+      next ? t("Control copy/paste bridge enabled") : t("Control copy/paste bridge disabled"),
     );
   };
 
@@ -831,10 +832,10 @@ export default function SettingsPage() {
     void savePatch(
       { proxyMode: nextMode },
       nextMode === "system"
-        ? "Proxy mode set to System"
+        ? t("Proxy mode set to System")
         : nextMode === "none"
-          ? "Proxy mode set to Direct"
-          : "Custom proxy mode · enter a URL and validate",
+          ? t("Proxy mode set to Direct")
+          : t("Custom proxy mode · enter a URL and validate"),
     );
   };
 
@@ -842,18 +843,18 @@ export default function SettingsPage() {
     if (!settings || settingsSaving) return;
     const value = proxyDraft.trim();
     if (!validateProxyUrl(value)) {
-      const text = "Invalid proxy URL · expected http(s):// or socks4/5:// with a host";
+      const text = t("Invalid proxy URL · expected http(s):// or socks4/5:// with a host");
       setProxyStatus({ tone: "error", text });
-      showToast("Invalid proxy URL", { tone: "error" });
+      showToast(t("Invalid proxy URL"), { tone: "error" });
       return;
     }
     setProxyStatus(null);
     const result = await savePatch({ proxyMode: "custom", proxyUrl: value });
     if (result.ok) {
-      setProxyStatus({ tone: "success", text: "Valid · proxy saved" });
-      showToast("Proxy URL validated & saved", { tone: "success" });
+      setProxyStatus({ tone: "success", text: t("Valid · proxy saved") });
+      showToast(t("Proxy URL validated & saved"), { tone: "success" });
     } else {
-      setProxyStatus({ tone: "error", text: result.error ?? "Could not save proxy URL" });
+      setProxyStatus({ tone: "error", text: result.error ?? t("Could not save proxy URL") });
     }
   };
 
@@ -862,7 +863,7 @@ export default function SettingsPage() {
     const raw = importDraft.trim();
     const parsed = Number(raw);
     if (!raw || !Number.isFinite(parsed)) {
-      const text = `Enter a number between ${IMPORT_LIMIT_MIN_KB} and ${IMPORT_LIMIT_MAX_KB} KB`;
+      const text = t("Enter a number between {0} and {1} KB", IMPORT_LIMIT_MIN_KB, IMPORT_LIMIT_MAX_KB);
       setImportError(text);
       showToast(text, { tone: "error" });
       return;
@@ -874,12 +875,12 @@ export default function SettingsPage() {
       setImportDraft(String(clamped));
       showToast(
         clamped !== parsed
-          ? `Import file size limit clamped to ${clamped} KB and saved`
-          : `Import file size limit saved · ${clamped} KB`,
+          ? t("Import file size limit clamped to {0} KB and saved", clamped)
+          : t("Import file size limit saved · {0} KB", clamped),
         { tone: "success" },
       );
     } else {
-      setImportError(result.error ?? "Could not save import file size limit");
+      setImportError(result.error ?? t("Could not save import file size limit"));
     }
   };
 
@@ -891,14 +892,14 @@ export default function SettingsPage() {
     try {
       if (next) {
         await startClipboardWatch();
-        showToast("Clipboard capture started", { tone: "success" });
+        showToast(t("Clipboard capture started"), { tone: "success" });
       } else {
         await stopClipboardWatch();
-        showToast("Clipboard capture stopped", { tone: "success" });
+        showToast(t("Clipboard capture stopped"), { tone: "success" });
       }
     } catch (cause) {
       showToast(
-        `Could not ${next ? "start" : "stop"} clipboard capture: ${errorMessage(cause)}`,
+        t("Could not {0} clipboard capture: {1}", next ? "start" : "stop", errorMessage(cause)),
         { tone: "error", duration: 4800 },
       );
     } finally {
@@ -910,7 +911,7 @@ export default function SettingsPage() {
     if (!settings || settingsSaving) return;
     void savePatch(
       { clipboardAutoRefresh: next },
-      next ? "Clipboard auto-refresh enabled" : "Clipboard auto-refresh disabled",
+      next ? t("Clipboard auto-refresh enabled") : t("Clipboard auto-refresh disabled"),
     );
   };
 
@@ -918,15 +919,15 @@ export default function SettingsPage() {
     if (!settings || settingsSaving) return;
     const next = Number(raw);
     if (!Number.isFinite(next) || next === settings.textClipRetentionDays) return;
-    const label = RETENTION_OPTIONS.find((option) => option.value === next)?.label ?? `${next} days`;
-    void savePatch({ textClipRetentionDays: next }, `Text clip auto-expiry set to ${label}`);
+    const label = RETENTION_OPTIONS.find((option) => option.value === next)?.label ?? t("{0} days", next);
+    void savePatch({ textClipRetentionDays: next }, t("Text clip auto-expiry set to {0}", label));
   };
 
   const handleQuotaChange = (raw: string) => {
     if (!settings || settingsSaving) return;
     const next = Number(raw);
     if (!Number.isFinite(next) || next === settings.clipsQuotaGb) return;
-    void savePatch({ clipsQuotaGb: next }, `Clips storage quota set to ${next} GB`);
+    void savePatch({ clipsQuotaGb: next }, t("Clips storage quota set to {0} GB", next));
   };
 
   const handleAutoCommitToggle = (next: boolean) => {
@@ -937,7 +938,7 @@ export default function SettingsPage() {
     }
     void savePatch(
       { commitClipboardImages: next },
-      next ? "Auto-commit clipboard images enabled · nothing pending" : "Auto-commit clipboard images disabled",
+      next ? t("Auto-commit clipboard images enabled · nothing pending") : t("Auto-commit clipboard images disabled"),
     );
   };
 
@@ -953,18 +954,18 @@ export default function SettingsPage() {
         if (syncResult.ok) {
           showToast(
             pending > 0
-              ? `Synced ${countLabel(pending, "image")} · ${syncResult.message || "committed to Git"}`
-              : "Auto-commit clipboard images enabled",
+              ? t("Synced {0} · {1}", countLabel(pending, "image"), syncResult.message || t("committed to Git"))
+              : t("Auto-commit clipboard images enabled"),
             { tone: "success" },
           );
         } else {
-          showToast(`Auto-commit enabled · pending image sync failed: ${syncResult.message}`, {
+          showToast(t("Auto-commit enabled · pending image sync failed: {0}", syncResult.message), {
             tone: "error",
             duration: 4800,
           });
         }
       } catch (cause) {
-        showToast(`Auto-commit enabled · could not sync pending images: ${errorMessage(cause)}`, {
+        showToast(t("Auto-commit enabled · could not sync pending images: {0}", errorMessage(cause)), {
           tone: "error",
           duration: 4800,
         });
@@ -980,7 +981,7 @@ export default function SettingsPage() {
     void savePatch(
       { sensitiveClipboardAction: next },
       next === "redact"
-        ? "Sensitive clipboard set to Redact by default"
+        ? t("Sensitive clipboard set to Redact by default")
         : "Sensitive clipboard set to Plaintext (raw content stored)",
     );
   };
@@ -991,12 +992,12 @@ export default function SettingsPage() {
       setVaultDisableOpen(true);
       return;
     }
-    void savePatch({ vaultEnabled: true }, "Vault mode enabled · finish setup in Vault");
+    void savePatch({ vaultEnabled: true }, t("Vault mode enabled · finish setup in Vault"));
   };
 
   const handleConfirmVaultDisable = async () => {
     if (settingsSaving) return;
-    const result = await savePatch({ vaultEnabled: false }, "Vault mode disabled");
+    const result = await savePatch({ vaultEnabled: false }, t("Vault mode disabled"));
     if (result.ok) setVaultDisableOpen(false);
   };
 
@@ -1022,7 +1023,7 @@ export default function SettingsPage() {
     try {
       const result = await setRemote(value);
       const saved = result.remote ?? value;
-      showToast(saved ? `Remote repository saved · ${saved}` : "Remote repository cleared", {
+      showToast(saved ? t("Remote repository saved · {0}", saved) : t("Remote repository cleared"), {
         tone: "success",
         duration: 3200,
       });
@@ -1030,7 +1031,7 @@ export default function SettingsPage() {
     } catch (cause) {
       const text = errorMessage(cause);
       setRemoteError(text);
-      showToast(`Could not save remote: ${text}`, { tone: "error", duration: 4800 });
+      showToast(t("Could not save remote: {0}", text), { tone: "error", duration: 4800 });
     } finally {
       setSavingRemote(false);
     }
@@ -1052,7 +1053,7 @@ export default function SettingsPage() {
     if (savingBranch) return;
     const value = branchDraft.trim();
     if (!value) {
-      const text = "Branch name is required";
+      const text = t("Branch name is required");
       setBranchError(text);
       showToast(text, { tone: "error" });
       return;
@@ -1061,12 +1062,12 @@ export default function SettingsPage() {
     setSavingBranch(true);
     try {
       const result = await setBranch(value);
-      showToast(`Sync branch set to ${result.branch || value}`, { tone: "success" });
+      showToast(t("Sync branch set to {0}", result.branch || value), { tone: "success" });
       setBranchEditOpen(false);
     } catch (cause) {
       const text = errorMessage(cause);
       setBranchError(text);
-      showToast(`Could not change branch: ${text}`, { tone: "error", duration: 4800 });
+      showToast(t("Could not change branch: {0}", text), { tone: "error", duration: 4800 });
     } finally {
       setSavingBranch(false);
     }
@@ -1078,12 +1079,12 @@ export default function SettingsPage() {
     setSshCopyRequested(false);
     if (sshPublicKey) {
       void copyText(sshPublicKey, "ssh").then((ok) => {
-        if (ok) showToast("SSH public key copied", { tone: "success" });
-        else showToast("Could not copy SSH public key to the clipboard", { tone: "error" });
+        if (ok) showToast(t("SSH public key copied"), { tone: "success" });
+        else showToast(t("Could not copy SSH public key to the clipboard"), { tone: "error" });
         setCopyingSshKey(false);
       });
     } else {
-      showToast(`SSH public key unavailable: ${sshPublicKeyError || "No SSH public key found"}`, {
+      showToast(t("SSH public key unavailable: {0}", sshPublicKeyError || t("No SSH public key found")), {
         tone: "error",
         duration: 4800,
       });
@@ -1104,8 +1105,8 @@ export default function SettingsPage() {
     if (sshPublicKey) {
       setCopyingSshKey(true);
       void copyText(sshPublicKey, "ssh").then((ok) => {
-        if (ok) showToast("SSH public key copied", { tone: "success" });
-        else showToast("Could not copy SSH public key to the clipboard", { tone: "error" });
+        if (ok) showToast(t("SSH public key copied"), { tone: "success" });
+        else showToast(t("Could not copy SSH public key to the clipboard"), { tone: "error" });
         setCopyingSshKey(false);
       });
       return;
@@ -1119,9 +1120,9 @@ export default function SettingsPage() {
     setTestingRemote(true);
     try {
       const message = await testRemote();
-      showToast(message || "Remote reachable", { tone: "success" });
+      showToast(message || t("Remote reachable"), { tone: "success" });
     } catch (cause) {
-      showToast(`Remote test failed: ${errorMessage(cause)}`, { tone: "error", duration: 4800 });
+      showToast(t("Remote test failed: {0}", errorMessage(cause)), { tone: "error", duration: 4800 });
     } finally {
       setTestingRemote(false);
     }
@@ -1131,12 +1132,12 @@ export default function SettingsPage() {
     if (syncing) return;
     try {
       const result = await syncNow();
-      showToast(result.message || (result.ok ? "Synced" : "Sync failed"), {
+      showToast(result.message || (result.ok ? t("Synced") : t("Sync failed")), {
         tone: result.ok ? "success" : "error",
         duration: result.ok ? 3000 : 5000,
       });
     } catch (cause) {
-      showToast(`Sync failed: ${errorMessage(cause)}`, { tone: "error", duration: 5000 });
+      showToast(t("Sync failed: {0}", errorMessage(cause)), { tone: "error", duration: 5000 });
     }
   };
 
@@ -1146,7 +1147,7 @@ export default function SettingsPage() {
       .map((entry) => `=== ${entry.name} (${entry.modifiedAt}) ===\n${entry.content.trim()}`)
       .join("\n\n");
     const ok = await copyText(text, "logs");
-    if (ok) showToast("Sync logs copied", { tone: "success" });
+    if (ok) showToast(t("Sync logs copied"), { tone: "success" });
   };
 
   const handleConfirmClearSyncLogs = async () => {
@@ -1154,10 +1155,10 @@ export default function SettingsPage() {
     setClearingSyncLogs(true);
     try {
       await clearSyncLogs();
-      showToast("Sync logs cleared", { tone: "success" });
+      showToast(t("Sync logs cleared"), { tone: "success" });
       setClearSyncConfirmOpen(false);
     } catch (cause) {
-      showToast(`Could not clear sync logs: ${errorMessage(cause)}`, { tone: "error", duration: 4800 });
+      showToast(t("Could not clear sync logs: {0}", errorMessage(cause)), { tone: "error", duration: 4800 });
     } finally {
       setClearingSyncLogs(false);
     }
@@ -1165,19 +1166,19 @@ export default function SettingsPage() {
 
   const handleOpenCommit = async () => {
     if (!gitStatus || !gitStatus.lastCommitId) {
-      showToast("No commit to open yet", { tone: "error" });
+      showToast(t("No commit to open yet"), { tone: "error" });
       return;
     }
     const url = commitWebUrl(gitStatus.remote, gitStatus.lastCommitId);
     if (url) {
       void openExternalUrl(url)
-        .then(() => showToast("Opened commit in your browser"))
-        .catch((cause) => showToast(`Could not open commit: ${String(cause)}`, { tone: "error" }));
+        .then(() => showToast(t("Opened commit in your browser")))
+        .catch((cause) => showToast(t("Could not open commit: {0}", String(cause)), { tone: "error" }));
       return;
     }
     const ok = await copyText(gitStatus.lastCommitId, "commit");
     if (ok) {
-      showToast(`Commit ${gitStatus.lastCommitId} copied · no web URL for this remote`, { tone: "success" });
+      showToast(t("Commit {0} copied · no web URL for this remote", gitStatus.lastCommitId), { tone: "success" });
     }
   };
 
@@ -1193,7 +1194,7 @@ export default function SettingsPage() {
       const result = await updateIntegration(item.id, action);
       if (updateSkills) {
         showToast(
-          result.connected ? `${item.label} skills updated` : `${item.label} update finished · not detected`,
+          result.connected ? t("{0} skills updated", item.label) : t("{0} update finished · not detected", item.label),
           { tone: result.connected ? "success" : "default" },
         );
         return;
@@ -1205,7 +1206,7 @@ export default function SettingsPage() {
           : "";
       showToast(`${item.label} ${stateLabel}${extra}`, { tone: "success" });
     } catch (cause) {
-      showToast(`Could not update ${item.label}: ${errorMessage(cause)}`, {
+      showToast(t("Could not update {0}: {1}", item.label, errorMessage(cause)), {
         tone: "error",
         duration: 4500,
       });
@@ -1215,7 +1216,7 @@ export default function SettingsPage() {
   const handleDetectIntegrations = async () => {
     if (integrationsLoading || updatingEditor) return;
     await refreshIntegrations();
-    showToast("Integration detection finished");
+    showToast(t("Integration detection finished"));
   };
 
   /* ----------------------------- Shortcuts ----------------------------- */
@@ -1232,16 +1233,16 @@ export default function SettingsPage() {
       if (isModifierKey(event.key)) return;
       if (event.key === "Escape") {
         setRecordingShortcut(null);
-        showToast("Recording cancelled");
+        showToast(t("Recording cancelled"));
         return;
       }
       if (event.key === "+") {
-        showToast("The + key can't be recorded — use another key", { tone: "error" });
+        showToast(t("The + key can't be recorded — use another key"), { tone: "error" });
         return;
       }
       const normalized = shortcutFromEvent(event);
       if (!normalized) {
-        showToast("Use a modifier (Cmd/Ctrl/Alt/Shift) or an F-key");
+        showToast(t("Use a modifier (Cmd/Ctrl/Alt/Shift) or an F-key"));
         return;
       }
       const conflict = SHORTCUT_DEFS.find(
@@ -1249,17 +1250,17 @@ export default function SettingsPage() {
           entry.key !== shortcutKey && sameShortcut(settings.shortcuts[entry.key], normalized),
       );
       if (conflict) {
-        showToast(`Conflict with "${conflict.label}"`, { tone: "error" });
+        showToast(t("Conflict with \"{0}\"", conflict.label), { tone: "error" });
         return;
       }
       if (settingsSaving) {
-        showToast("Settings are still saving — try again in a moment", { tone: "error" });
+        showToast(t("Settings are still saving — try again in a moment"), { tone: "error" });
         return;
       }
       setRecordingShortcut(null);
       void savePatch(
         { shortcuts: shortcutPatch(shortcutKey, normalized) },
-        `${def.label} set to ${normalized}`,
+        t("{0} set to {1}", def.label, normalized),
       );
     };
     window.addEventListener("keydown", handleKeyDown, true);
@@ -1270,7 +1271,7 @@ export default function SettingsPage() {
     if (settingsSaving) return;
     if (recordingShortcut === key) {
       setRecordingShortcut(null);
-      showToast("Recording cancelled");
+      showToast(t("Recording cancelled"));
       return;
     }
     setRecordingShortcut(key);
@@ -1280,12 +1281,12 @@ export default function SettingsPage() {
     if (!settings || settingsSaving) return;
     if (recordingShortcut) setRecordingShortcut(null);
     if (settings.shortcuts[def.key] === def.defaultKey) {
-      showToast(`${def.label} is already at its default`);
+      showToast(t("{0} is already at its default", def.label));
       return;
     }
     await savePatch(
       { shortcuts: shortcutPatch(def.key, def.defaultKey) },
-      `${def.label} reset to default`,
+      t("{0} reset to default", def.label),
     );
   };
 
@@ -1294,7 +1295,7 @@ export default function SettingsPage() {
     if (recordingShortcut) setRecordingShortcut(null);
     setResettingAll(true);
     try {
-      await savePatch({ shortcuts: DEFAULT_SHORTCUTS }, "All shortcuts reset to defaults");
+      await savePatch({ shortcuts: DEFAULT_SHORTCUTS }, t("All shortcuts reset to defaults"));
     } finally {
       setResettingAll(false);
     }
@@ -1307,11 +1308,11 @@ export default function SettingsPage() {
     try {
       const result = await checkForUpdates();
       showToast(
-        result.message || (result.available ? "Update available" : "You're running the latest version"),
+        result.message || (result.available ? t("Update available") : t("You're running the latest version")),
         { tone: result.available ? "default" : "success", duration: 3200 },
       );
     } catch (cause) {
-      showToast(`Update check failed: ${errorMessage(cause)}`, { tone: "error", duration: 4800 });
+      showToast(t("Update check failed: {0}", errorMessage(cause)), { tone: "error", duration: 4800 });
     }
   };
 
@@ -1325,10 +1326,10 @@ export default function SettingsPage() {
     setClearingCrashLogs(true);
     try {
       await clearCrashLogs();
-      showToast("Crash logs cleared", { tone: "success" });
+      showToast(t("Crash logs cleared"), { tone: "success" });
       setClearCrashConfirmOpen(false);
     } catch (cause) {
-      showToast(`Could not clear crash logs: ${errorMessage(cause)}`, { tone: "error", duration: 4800 });
+      showToast(t("Could not clear crash logs: {0}", errorMessage(cause)), { tone: "error", duration: 4800 });
     } finally {
       setClearingCrashLogs(false);
     }
@@ -1337,10 +1338,10 @@ export default function SettingsPage() {
   /* ----------------------------- Renderers ----------------------------- */
 
   const renderSettingsGate = () => {
-    if (settingsPending) return <LoadingCard label="Loading settings…" />;
+    if (settingsPending) return <LoadingCard label={t("Loading settings…")} />;
     return (
       <ErrorBanner
-        message={`Couldn't load settings: ${settingsError ?? "Unknown error"}`}
+        message={t("Couldn't load settings: {0}", settingsError ?? t("Unknown error"))}
         onRetry={() => void loadSettings()}
       />
     );
@@ -1369,10 +1370,10 @@ export default function SettingsPage() {
     }
     const proxyDescription =
       settings.proxyMode === "system"
-        ? "Following the system proxy"
+        ? t("Following the system proxy")
         : settings.proxyMode === "none"
-          ? "Direct connection · no proxy"
-          : "Custom proxy URL below";
+          ? t("Direct connection · no proxy")
+          : t("Custom proxy URL below");
     const proxyModeTitle = capabilities.supportsSystemProxy
       ? undefined
       : "The System option is only available on macOS; other platforms use Direct or Custom.";
@@ -1380,19 +1381,19 @@ export default function SettingsPage() {
       <div className="settings-group" data-settings-group="general">
         <div className="settings-cols">
           <div className="settings-card">
-            <h3>General</h3>
-            <p>Appearance, language, launch behavior, and the entry point to image cleanup.</p>
+            <h3>{t("General")}</h3>
+            <p>{t("Appearance, language, launch behavior, and the entry point to image cleanup.")}</p>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Appearance</strong>
+                <strong>{t("Appearance")}</strong>
                 <span>
                   {theme === "dark"
-                    ? "Dark theme selected · saved to this device"
-                    : "Light theme · saved to this device"}
+                    ? t("Dark theme selected · saved to this device")
+                    : t("Light theme · saved to this device")}
                 </span>
               </div>
               <SegmentedControl
-                ariaLabel="Appearance"
+                ariaLabel={t("Appearance")}
                 options={THEME_OPTIONS}
                 value={theme}
                 onChange={handleThemeChange}
@@ -1400,18 +1401,31 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Language</strong>
-                <span>Desktop interface language · English only in this release</span>
+                <strong>{t("Language")}</strong>
+                <span>{t("Desktop interface language · English / 简体中文")}</span>
               </div>
-              <span className="chip chip-muted">English</span>
+              <SegmentedControl
+                ariaLabel={t("Language")}
+                options={[
+                  { value: "en", label: "English" },
+                  { value: "zh", label: "中文" },
+                ]}
+                value={locale}
+                onChange={(next) => {
+                  const nextLocale = next === "zh" ? "zh" : "en";
+                  if (nextLocale === locale) return;
+                  setLocale(nextLocale);
+                  window.location.reload();
+                }}
+              />
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Launch at login</strong>
-                <span>Restores clipboard and file watching on launch</span>
+                <strong>{t("Launch at login")}</strong>
+                <span>{t("Restores clipboard and file watching on launch")}</span>
               </div>
               <Switch
-                label="Launch at login"
+                label={t("Launch at login")}
                 checked={settings.autostart}
                 disabled={settingsSaving}
                 onCheckedChange={handleAutostartChange}
@@ -1419,46 +1433,45 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Mobile extra top safe area</strong>
-                <span>Mobile only · fixes abnormal top inset on Android devices · not applicable to desktop</span>
+                <strong>{t("Mobile extra top safe area")}</strong>
+                <span>{t("Mobile only · fixes abnormal top inset on Android devices · not applicable to desktop")}</span>
               </div>
               <Switch
-                label="Mobile extra top safe area (mobile only)"
+                label={t("Mobile extra top safe area (mobile only)")}
                 checked={false}
                 disabled
               />
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Large file cleanup</strong>
-                <span>Review and delete large clipboard images; deletions can be undone</span>
+                <strong>{t("Large file cleanup")}</strong>
+                <span>{t("Review and delete large clipboard images; deletions can be undone")}</span>
               </div>
               <Button
                 variant="soft"
                 size="sm"
                 onClick={() => {
                   setPage("clips");
-                  showToast("Opened Clips · use Image Cleanup in the page header");
+                  showToast(t("Opened Clips · use Image Cleanup in the page header"));
                 }}
               >
-                Open cleanup
+                {t("Open cleanup")}
               </Button>
             </div>
           </div>
 
           <div className="settings-card">
-            <h3>Network proxy</h3>
+            <h3>{t("Network proxy")}</h3>
             <p>
-              Applied to update checks and downloads. The System option is available on macOS; other platforms use
-              Direct or Custom.
+              {t("Applied to update checks and downloads. The System option is available on macOS; other platforms use Direct or Custom.")}
             </p>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Proxy mode</strong>
+                <strong>{t("Proxy mode")}</strong>
                 <span title={proxyModeTitle}>{proxyDescription}</span>
               </div>
               <SegmentedControl
-                ariaLabel="Proxy mode"
+                ariaLabel={t("Proxy mode")}
                 options={PROXY_MODE_OPTIONS}
                 value={settings.proxyMode}
                 onChange={handleProxyModeChange}
@@ -1480,7 +1493,7 @@ export default function SettingsPage() {
                     }
                   }}
                   placeholder="http://127.0.0.1:7890"
-                  aria-label="Custom proxy URL"
+                  aria-label={t("Custom proxy URL")}
                   disabled={settingsSaving}
                 />
                 <div className="settings-inline" style={{ marginTop: 8 }}>
@@ -1490,7 +1503,7 @@ export default function SettingsPage() {
                     disabled={settingsSaving}
                     onClick={() => void handleProxyValidate()}
                   >
-                    Validate &amp; save
+                    {t("Validate &amp; save")}
                   </Button>
                   <span
                     className={cx(
@@ -1507,14 +1520,14 @@ export default function SettingsPage() {
             ) : null}
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Control copy/paste bridge</strong>
+                <strong>{t("Control copy/paste bridge")}</strong>
                 <span>
-                  macOS only · maps Ctrl+C / Ctrl+V to Cmd+C / Cmd+V inside the app
+                  {t("macOS only · maps Ctrl+C / Ctrl+V to Cmd+C / Cmd+V inside the app")}
                   {!capabilities.supportsControlCopyPaste ? " · not available on this platform" : ""}
                 </span>
               </div>
               <Switch
-                label="Control copy/paste bridge"
+                label={t("Control copy/paste bridge")}
                 checked={settings.controlCopyPaste}
                 disabled={settingsSaving || !capabilities.supportsControlCopyPaste}
                 onCheckedChange={handleControlCopyPasteChange}
@@ -1537,7 +1550,7 @@ export default function SettingsPage() {
     const importLimitChip = formatLimitKb(settings.importFileSizeLimitKb);
     const pendingHint =
       !clipImagesLoading && pendingCount > 0
-        ? ` · ${countLabel(pendingCount, "image")} waiting to sync`
+        ? t(" · {0} waiting to sync", countLabel(pendingCount, "image"))
         : "";
     const clipboardLoaded = clipboardStatusState === "ready" && clipboardStatus !== null;
     const clipboardChecked = clipboardLoaded
@@ -1548,25 +1561,24 @@ export default function SettingsPage() {
       <div className="settings-group" data-settings-group="clipboard">
         <div className="settings-cols">
           <div className="settings-card">
-            <h3>Clipboard capture</h3>
+            <h3>{t("Clipboard capture")}</h3>
             <p>
-              Capture starts watching automatically when enabled here or from the tray. Short text under 20
-              characters is ignored; common keys and tokens are auto-filtered.
+              {t("Capture starts watching automatically when enabled here or from the tray. Short text under 20 characters is ignored; common keys and tokens are auto-filtered.")}
             </p>
             {clipboardErrorText ? (
               <ErrorBanner
-                message={`Clipboard watcher error: ${clipboardErrorText}`}
+                message={t("Clipboard watcher error: {0}", clipboardErrorText)}
                 onRetry={() => void loadClipboardStatus()}
                 disabled={clipboardLoading || clipboardToggleBusy}
               />
             ) : null}
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Clipboard auto-start</strong>
-                <span>Start or stop clipboard capture now, and auto-start watching on launch when on</span>
+                <strong>{t("Clipboard auto-start")}</strong>
+                <span>{t("Start or stop clipboard capture now, and auto-start watching on launch when on")}</span>
               </div>
               <Switch
-                label="Clipboard auto-start"
+                label={t("Clipboard auto-start")}
                 checked={clipboardChecked}
                 disabled={settingsSaving || clipboardToggleBusy}
                 onCheckedChange={(next) => void handleClipboardAutostartChange(next)}
@@ -1574,11 +1586,11 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Clipboard auto-refresh</strong>
-                <span>Off keeps saving records but the Clips list stops updating automatically</span>
+                <strong>{t("Clipboard auto-refresh")}</strong>
+                <span>{t("Off keeps saving records but the Clips list stops updating automatically")}</span>
               </div>
               <Switch
-                label="Clipboard auto-refresh"
+                label={t("Clipboard auto-refresh")}
                 checked={settings.clipboardAutoRefresh}
                 disabled={settingsSaving}
                 onCheckedChange={handleClipboardAutoRefreshChange}
@@ -1586,14 +1598,14 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Auto-commit clipboard images</strong>
+                <strong>{t("Auto-commit clipboard images")}</strong>
                 <span>
-                  When on, unsynced images are committed and pushed immediately
+                  {t("When on, unsynced images are committed and pushed immediately")}
                   {pendingHint}
                 </span>
               </div>
               <Switch
-                label="Auto-commit clipboard images"
+                label={t("Auto-commit clipboard images")}
                 checked={settings.commitClipboardImages}
                 disabled={settingsSaving || autoCommitBusy}
                 onCheckedChange={handleAutoCommitToggle}
@@ -1601,8 +1613,8 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Import file size limit</strong>
-                <span>Range 500 KB – 20 MB · larger single files are rejected</span>
+                <strong>{t("Import file size limit")}</strong>
+                <span>{t("Range 500 KB – 20 MB · larger single files are rejected")}</span>
                 {importError ? (
                   <div className="settings-inline-error" role="alert">
                     {importError}
@@ -1625,36 +1637,35 @@ export default function SettingsPage() {
                         void handleSaveImportLimit();
                       }
                     }}
-                    aria-label="Import file size limit in KB"
+                    aria-label={t("Import file size limit in KB")}
                     disabled={settingsSaving}
                   />
                 </div>
-                <span className="settings-inline-unit">KB</span>
+                <span className="settings-inline-unit">{t("KB")}</span>
                 <Button
                   variant="soft"
                   size="sm"
                   disabled={settingsSaving}
                   onClick={() => void handleSaveImportLimit()}
                 >
-                  Save
+                  {t("Save")}
                 </Button>
               </div>
             </div>
           </div>
 
           <div className="settings-card">
-            <h3>Privacy &amp; retention</h3>
+            <h3>{t("Privacy &amp; retention")}</h3>
             <p>
-              Sensitive content is redacted by default. Vault stays off until you enable it and is never indexed
-              or synced.
+              {t("Sensitive content is redacted by default. Vault stays off until you enable it and is never indexed or synced.")}
             </p>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Sensitive clipboard</strong>
-                <span>Redact replaces detected secrets with *** before saving</span>
+                <strong>{t("Sensitive clipboard")}</strong>
+                <span>{t("Redact replaces detected secrets with *** before saving")}</span>
               </div>
               <SegmentedControl
-                ariaLabel="Sensitive clipboard action"
+                ariaLabel={t("Sensitive clipboard action")}
                 options={SENSITIVE_OPTIONS}
                 value={settings.sensitiveClipboardAction}
                 onChange={handleSensitiveChange}
@@ -1663,32 +1674,32 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Vault mode</strong>
-                <span>Local encrypted store for raw sensitive items</span>
+                <strong>{t("Vault mode")}</strong>
+                <span>{t("Local encrypted store for raw sensitive items")}</span>
               </div>
               <div className="settings-row-actions">
                 <Switch
-                  label="Vault mode"
+                  label={t("Vault mode")}
                   checked={settings.vaultEnabled}
                   disabled={settingsSaving}
                   onCheckedChange={handleVaultToggle}
                 />
                 <Button variant="soft" size="sm" onClick={() => setPage("vault")}>
-                  Open Vault
+                  {t("Open Vault")}
                 </Button>
               </div>
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Text clip auto-expiry</strong>
-                <span>Unstarred text clips are removed after the selected period</span>
+                <strong>{t("Text clip auto-expiry")}</strong>
+                <span>{t("Unstarred text clips are removed after the selected period")}</span>
               </div>
               <div className="settings-policy">
                 <select
                   className="setting-select"
                   value={String(settings.textClipRetentionDays)}
                   disabled={settingsSaving}
-                  aria-label="Text clip auto-expiry"
+                  aria-label={t("Text clip auto-expiry")}
                   onChange={(event) => handleRetentionChange(event.target.value)}
                 >
                   {RETENTION_OPTIONS.map((option) => (
@@ -1701,15 +1712,15 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Clips storage quota</strong>
-                <span>When full, the oldest automatic records are cleaned up first</span>
+                <strong>{t("Clips storage quota")}</strong>
+                <span>{t("When full, the oldest automatic records are cleaned up first")}</span>
               </div>
               <div className="settings-policy">
                 <select
                   className="setting-select"
                   value={String(settings.clipsQuotaGb)}
                   disabled={settingsSaving}
-                  aria-label="Clips storage quota"
+                  aria-label={t("Clips storage quota")}
                   onChange={(event) => handleQuotaChange(event.target.value)}
                 >
                   {QUOTA_OPTIONS.map((option) => (
@@ -1722,15 +1733,15 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="setting-copy">
-                <strong>Import file size limit</strong>
-                <span>Current value mirrors the capture card</span>
+                <strong>{t("Import file size limit")}</strong>
+                <span>{t("Current value mirrors the capture card")}</span>
               </div>
               <span className="chip chip-muted" title={`${settings.importFileSizeLimitKb} KB`}>
                 {importLimitChip}
               </span>
             </div>
             <p className="settings-note">
-              Retention and storage quota changes are saved immediately and apply to the next cleanup run.
+              {t("Retention and storage quota changes are saved immediately and apply to the next cleanup run.")}
             </p>
           </div>
         </div>
@@ -1744,25 +1755,25 @@ export default function SettingsPage() {
     const commitTime = gitStatus?.lastCommitTime ?? "";
     const commitSummary = gitStatus
       ? commitId
-        ? `${commitId} · ${commitMsg || "No message"}${commitTime ? ` · ${formatDateTime(commitTime)}` : ""}`
-        : "No commits yet"
+        ? `${commitId} · ${commitMsg || t("No message")}${commitTime ? ` · ${formatDateTime(commitTime)}` : ""}`
+        : t("No commits yet")
       : gitLoading || !gitStatus
-        ? "Loading commit…"
-        : "Commit info unavailable";
+        ? t("Loading commit…")
+        : t("Commit info unavailable");
 
-    let unpushedSummary = "Sync status unavailable";
+    let unpushedSummary = t("Sync status unavailable");
     if (gitStatus) {
       const parts = [
-        countLabel(gitStatus.unpushed, "unpushed commit"),
-        countLabel(gitStatus.dirtyFiles, "dirty file"),
+        countLabel(gitStatus.unpushed, t("unpushed commit")),
+        countLabel(gitStatus.dirtyFiles, t("dirty file")),
       ];
-      if (gitStatus.behind > 0) parts.push(`${gitStatus.behind} behind`);
-      let lastSyncText = "Last sync: not run this session";
+      if (gitStatus.behind > 0) parts.push(t("{0} behind", gitStatus.behind));
+      let lastSyncText = t("Last sync: not run this session");
       if (syncing) lastSyncText = "Syncing now…";
-      else if (syncState === "success") lastSyncText = `Last sync: ${lastSyncResult?.message || syncMessage || "succeeded"}`;
+      else if (syncState === "success") lastSyncText = t("Last sync: {0}", lastSyncResult?.message || syncMessage || "succeeded");
       else if (syncState === "failed") lastSyncText = "Last sync failed · see sync logs";
       else if (gitStatus.checkedAt) {
-        lastSyncText = `Last sync: not run this session · status checked ${formatDateTime(gitStatus.checkedAt)}`;
+        lastSyncText = t("Last sync: not run this session · status checked {0}", formatDateTime(gitStatus.checkedAt));
       }
       unpushedSummary = `${parts.join(" · ")} · ${lastSyncText}`;
     }
@@ -1771,19 +1782,18 @@ export default function SettingsPage() {
       <div className="settings-group" data-settings-group="sync">
         <div className="settings-cols">
           <div className="settings-card">
-            <h3>Git sync</h3>
+            <h3>{t("Git sync")}</h3>
             <p>
-              Git only. Local-first: writes are committed and pushed automatically; the remote is pulled at
-              launch. Keep-both conflict strategy — no overwrite, no force push.
+              {t("Git only. Local-first: writes are committed and pushed automatically; the remote is pulled at launch. Keep-both conflict strategy — no overwrite, no force push.")}
             </p>
             {gitLoading && !gitStatus ? (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading sync status…</span>
+                <span>{t("Loading sync status…")}</span>
               </div>
             ) : gitError && !gitStatus ? (
               <ErrorBanner
-                message={`Couldn't load sync status: ${gitError}`}
+                message={t("Couldn't load sync status: {0}", gitError)}
                 onRetry={() => void refreshGitStatus()}
                 disabled={gitLoading}
               />
@@ -1791,19 +1801,19 @@ export default function SettingsPage() {
               <>
                 {gitError ? (
                   <ErrorBanner
-                    message={`Couldn't refresh sync status: ${gitError}`}
+                    message={t("Couldn't refresh sync status: {0}", gitError)}
                     onRetry={() => void refreshGitStatus()}
                     disabled={gitLoading}
                   />
                 ) : null}
                 {!gitStatus.initialized ? (
-                  <ErrorBanner message="Library folder not found — sync controls are unavailable until the library is initialized." />
+                  <ErrorBanner message={t("Library folder not found — sync controls are unavailable until the library is initialized.")} />
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Remote repository</strong>
+                    <strong>{t("Remote repository")}</strong>
                     <span className="settings-mono" title={gitStatus.remote || undefined}>
-                      {gitStatus.remote || "Not configured"}
+                      {gitStatus.remote || t("Not configured")}
                     </span>
                   </div>
                   <div className="settings-row-actions">
@@ -1813,7 +1823,7 @@ export default function SettingsPage() {
                       disabled={savingRemote}
                       onClick={handleStartRemoteEdit}
                     >
-                      {remoteEditOpen ? "Close" : "Edit"}
+                      {remoteEditOpen ? t("Close") : t("Edit")}
                     </Button>
                     <Button
                       variant="soft"
@@ -1821,7 +1831,7 @@ export default function SettingsPage() {
                       loading={testingRemote}
                       onClick={() => void handleTestRemote()}
                     >
-                      Test Sync
+                      {t("Test Sync")}
                     </Button>
                   </div>
                 </div>
@@ -1839,8 +1849,8 @@ export default function SettingsPage() {
                           void handleRemoteSave();
                         }
                       }}
-                      placeholder="HTTPS or SSH Git URL"
-                      aria-label="Remote repository URL"
+                      placeholder={t("HTTPS or SSH Git URL")}
+                      aria-label={t("Remote repository URL")}
                       disabled={savingRemote}
                     />
                     {remoteError ? (
@@ -1856,7 +1866,7 @@ export default function SettingsPage() {
                         disabled={savingRemote}
                         onClick={() => void handleRemoteSave()}
                       >
-                        Save
+                        {t("Save")}
                       </Button>
                       <Button
                         variant="soft"
@@ -1867,14 +1877,14 @@ export default function SettingsPage() {
                           setRemoteError(null);
                         }}
                       >
-                        Cancel
+                        {t("Cancel")}
                       </Button>
                       <button
                         type="button"
                         className="link-btn"
-                        onClick={() => openExternalWithToast(NEW_REPO_URL, "GitHub new repository page")}
+                        onClick={() => openExternalWithToast(NEW_REPO_URL, t("GitHub new repository page"))}
                       >
-                        Create GitHub repo ↗
+                        {t("Create GitHub repo ↗")}
                       </button>
                       <button
                         type="button"
@@ -1882,27 +1892,26 @@ export default function SettingsPage() {
                         disabled={copyingSshKey || sshPublicKeyLoading}
                         onClick={handleCopySshKey}
                       >
-                        {copyingSshKey || sshPublicKeyLoading ? "Loading SSH key…" : "Copy SSH key"}
+                        {copyingSshKey || sshPublicKeyLoading ? t("Loading SSH key…") : t("Copy SSH key")}
                       </button>
                       <button
                         type="button"
                         className="link-btn"
-                        onClick={() => openExternalWithToast(TOKEN_URL, "GitHub token settings")}
+                        onClick={() => openExternalWithToast(TOKEN_URL, t("GitHub token settings"))}
                       >
-                        Create access token ↗
+                        {t("Create access token ↗")}
                       </button>
                     </div>
                     <p className="settings-note settings-note--plain">
-                      Mobile onboarding requires an HTTPS remote plus an access token. Desktop can use SSH keys or
-                      OAuth. Leave the remote empty to disconnect sync, or enter a remote URL and save.
+                      {t("Mobile onboarding requires an HTTPS remote plus an access token. Desktop can use SSH keys or OAuth. Leave the remote empty to disconnect sync, or enter a remote URL and save.")}
                     </p>
                   </div>
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Branch</strong>
+                    <strong>{t("Branch")}</strong>
                     <span>
-                      {gitStatus.branch ? `Tracking origin/${gitStatus.branch}` : "No branch configured"}
+                      {gitStatus.branch ? t("Tracking origin/{0}", gitStatus.branch) : t("No branch configured")}
                     </span>
                   </div>
                   <Button
@@ -1911,7 +1920,7 @@ export default function SettingsPage() {
                     disabled={savingBranch}
                     onClick={handleStartBranchEdit}
                   >
-                    {branchEditOpen ? "Close" : gitStatus.branch || "Not set"}
+                    {branchEditOpen ? t("Close") : gitStatus.branch || t("Not set")}
                   </Button>
                 </div>
                 {branchEditOpen ? (
@@ -1929,7 +1938,7 @@ export default function SettingsPage() {
                         }
                       }}
                       placeholder="main"
-                      aria-label="Sync branch name"
+                      aria-label={t("Sync branch name")}
                       disabled={savingBranch}
                     />
                     {branchError ? (
@@ -1945,7 +1954,7 @@ export default function SettingsPage() {
                         disabled={savingBranch}
                         onClick={() => void handleBranchSave()}
                       >
-                        Save
+                        {t("Save")}
                       </Button>
                       <Button
                         variant="soft"
@@ -1956,14 +1965,14 @@ export default function SettingsPage() {
                           setBranchError(null);
                         }}
                       >
-                        Cancel
+                        {t("Cancel")}
                       </Button>
                     </div>
                   </div>
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Data directory</strong>
+                    <strong>{t("Data directory")}</strong>
                     <span className="settings-mono" title={gitStatus.syncDir || undefined}>
                       {gitStatus.syncDir || "—"}
                     </span>
@@ -1976,16 +1985,16 @@ export default function SettingsPage() {
                     onClick={() => {
                       if (!gitStatus.syncDir) return;
                       void copyText(gitStatus.syncDir, "dir").then((ok) => {
-                        if (ok) showToast("Data directory path copied", { tone: "success" });
+                        if (ok) showToast(t("Data directory path copied"), { tone: "success" });
                       });
                     }}
                   >
-                    {copied === "dir" ? "Copied" : "Copy path"}
+                    {copied === "dir" ? t("Copied") : t("Copy path")}
                   </Button>
                 </div>
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Unpushed changes</strong>
+                    <strong>{t("Unpushed changes")}</strong>
                     <span title={syncState === "failed" && syncMessage ? syncMessage : undefined}>
                       {unpushedSummary}
                     </span>
@@ -1995,39 +2004,39 @@ export default function SettingsPage() {
                     size="sm"
                     loading={syncing}
                     disabled={!gitStatus.initialized}
-                    title={!gitStatus.initialized ? "Library folder not found" : "Commit and push library changes"}
+                    title={!gitStatus.initialized ? t("Library folder not found") : t("Commit and push library changes")}
                     onClick={() => void handleSyncNow()}
                   >
-                    Sync now
+                    {t("Sync now")}
                   </Button>
                 </div>
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Sync logs</strong>
-                    <span>Inspect the latest remote output, copy details, or clear logs</span>
+                    <strong>{t("Sync logs")}</strong>
+                    <span>{t("Inspect the latest remote output, copy details, or clear logs")}</span>
                   </div>
                   <Button variant="soft" size="sm" onClick={() => setSyncLogsModalOpen(true)}>
-                    Open sync logs
+                    {t("Open sync logs")}
                   </Button>
                 </div>
               </>
             ) : (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading sync status…</span>
+                <span>{t("Loading sync status…")}</span>
               </div>
             )}
           </div>
 
           <div className="settings-card">
-            <h3>Sync logs</h3>
+            <h3>{t("Sync logs")}</h3>
             <p>
-              The most recent sync failure is kept in full. Logs are local-only and can be copied or cleared.
+              {t("The most recent sync failure is kept in full. Logs are local-only and can be copied or cleared.")}
             </p>
             {renderSyncLogsPanel()}
             <div className="setting-row settings-recent-commit">
               <div className="setting-copy">
-                <strong>Recent commit</strong>
+                <strong>{t("Recent commit")}</strong>
                 <span
                   className="settings-mono"
                   title={commitTime ? formatDateTime(commitTime) : undefined}
@@ -2039,10 +2048,10 @@ export default function SettingsPage() {
                 type="button"
                 className="link-btn"
                 disabled={!commitId}
-                title={commitId ? "Open commit in browser or copy the commit id" : "No commit available"}
+                title={commitId ? t("Open commit in browser or copy the commit id") : t("No commit available")}
                 onClick={() => void handleOpenCommit()}
               >
-                {copied === "commit" ? "Commit copied" : "Open commit ↗"}
+                {copied === "commit" ? t("Commit copied") : t("Open commit ↗")}
               </button>
             </div>
           </div>
@@ -2059,17 +2068,17 @@ export default function SettingsPage() {
           <div className="settings-card">
             <h3>GitMemo CLI</h3>
             <p>
-              Required for /save and AI capture entry points. Minimum supported CLI version is{" "}
+              {t("Required for /save and AI capture entry points. Minimum supported CLI version is")}{" "}
               {cli?.minRequiredVersion ?? "…"}.
             </p>
             {cliLoading && !cli ? (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading CLI status…</span>
+                <span>{t("Loading CLI status…")}</span>
               </div>
             ) : cliError && !cli ? (
               <ErrorBanner
-                message={`Couldn't load CLI status: ${cliError}`}
+                message={t("Couldn't load CLI status: {0}", cliError)}
                 onRetry={() => void loadCli()}
                 disabled={cliLoading}
               />
@@ -2077,21 +2086,21 @@ export default function SettingsPage() {
               <>
                 {cliError ? (
                   <ErrorBanner
-                    message={`Couldn't refresh CLI status: ${cliError}`}
+                    message={t("Couldn't refresh CLI status: {0}", cliError)}
                     onRetry={() => void loadCli()}
                     disabled={cliLoading}
                   />
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Installed CLI</strong>
+                    <strong>{t("Installed CLI")}</strong>
                     <span>{describeCli(cli)}</span>
                   </div>
                   <span className={cliChip.className}>{cliChip.label}</span>
                 </div>
                 <div className="setting-row setting-row--stack">
                   <div className="setting-copy">
-                    <strong>Install command</strong>
+                    <strong>{t("Install command")}</strong>
                   </div>
                   <code className="settings-code">{CLI_INSTALL_COMMAND}</code>
                   <div className="settings-btn-row">
@@ -2101,21 +2110,21 @@ export default function SettingsPage() {
                       leadingIcon={copied === "cli" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
                       onClick={() => {
                         void copyText(CLI_INSTALL_COMMAND, "cli").then((ok) => {
-                          if (ok) showToast("Install command copied", { tone: "success" });
+                          if (ok) showToast(t("Install command copied"), { tone: "success" });
                         });
                       }}
                     >
-                      {copied === "cli" ? "Copied" : "Copy install command"}
+                      {copied === "cli" ? t("Copied") : t("Copy install command")}
                     </Button>
                     <Button
                       variant="soft"
                       size="sm"
                       loading={cliLoading}
                       onClick={() => {
-                        void refreshCli().then(() => showToast("CLI detection finished"));
+                        void refreshCli().then(() => showToast(t("CLI detection finished")));
                       }}
                     >
-                      Detect CLI
+                      {t("Detect CLI")}
                     </Button>
                   </div>
                 </div>
@@ -2123,24 +2132,24 @@ export default function SettingsPage() {
             ) : (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading CLI status…</span>
+                <span>{t("Loading CLI status…")}</span>
               </div>
             )}
           </div>
 
           <div className="settings-card">
-            <h3>Editor integrations</h3>
+            <h3>{t("Editor integrations")}</h3>
             <p>
-              Injected rules, /save commands, and MCP registration; enable or refresh each editor integration.
+              {t("Injected rules, /save commands, and MCP registration; enable or refresh each editor integration.")}
             </p>
             {integrationsLoading && integrations.length === 0 ? (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading integrations…</span>
+                <span>{t("Loading integrations…")}</span>
               </div>
             ) : integrationsError && integrations.length === 0 ? (
               <ErrorBanner
-                message={`Couldn't load integrations: ${integrationsError}`}
+                message={t("Couldn't load integrations: {0}", integrationsError)}
                 onRetry={() => void refreshIntegrations()}
                 disabled={integrationsLoading}
               />
@@ -2148,7 +2157,7 @@ export default function SettingsPage() {
               <>
                 {integrationsError ? (
                   <ErrorBanner
-                    message={`Couldn't refresh integrations: ${integrationsError}`}
+                    message={t("Couldn't refresh integrations: {0}", integrationsError)}
                     onRetry={() => void refreshIntegrations()}
                     disabled={integrationsLoading}
                   />
@@ -2163,7 +2172,7 @@ export default function SettingsPage() {
                     <div className="setting-row" key={item.id}>
                       <div className="setting-copy">
                         <strong>{item.label}</strong>
-                        <span>{item.summary || (item.connected ? "Connected" : "Not connected")}</span>
+                        <span>{item.summary ? t(item.summary) : item.connected ? t("Connected") : t("Not connected")}</span>
                       </div>
                       <div className="settings-row-actions">
                         {supportsSkills ? (
@@ -2173,23 +2182,23 @@ export default function SettingsPage() {
                             disabled={rowDisabled}
                             onClick={() => void handleIntegrationUpdate(item, "connect", true)}
                           >
-                            {isUpdating ? "Updating…" : "Update Skills"}
+                            {isUpdating ? t("Updating…") : t("Update Skills")}
                           </button>
                         ) : null}
-                        {isCodex ? <span className="chip chip-muted">Read-only</span> : null}
+                        {isCodex ? <span className="chip chip-muted">{t("Read-only")}</span> : null}
                         <button
                           type="button"
                           className="link-btn"
                           disabled={rowDisabled}
                           onClick={() => void handleDetectIntegrations()}
                         >
-                          Detect
+                          {t("Detect")}
                         </button>
                         <Switch
                           label={
                             isCodex
-                              ? "Codex capture is read-only (detected automatically)"
-                              : `${item.connected ? "Disconnect" : "Connect"} ${item.label}`
+                              ? t("Codex capture is read-only (detected automatically)")
+                              : `${item.connected ? t("Disconnect") : t("Connect")} ${item.label}`
                           }
                           checked={item.connected}
                           disabled={rowDisabled || isCodex}
@@ -2202,15 +2211,15 @@ export default function SettingsPage() {
                   );
                 })}
                 {!integrationsLoading && integrations.length === 0 ? (
-                  <p className="settings-note settings-note--plain">No editor integrations reported.</p>
+                  <p className="settings-note settings-note--plain">{t("No editor integrations reported.")}</p>
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Local dirs</strong>
-                    <span>Browse Claude, Cursor, Codex and anonymous workspace files</span>
+                    <strong>{t("Local dirs")}</strong>
+                    <span>{t("Browse Claude, Cursor, Codex and anonymous workspace files")}</span>
                   </div>
                   <Button variant="soft" size="sm" onClick={() => setPage("localfiles")}>
-                    Open local files
+                    {t("Open local files")}
                   </Button>
                 </div>
               </>
@@ -2234,7 +2243,7 @@ export default function SettingsPage() {
         <div className="settings-cols one">
           <div className="settings-card">
             <div className="settings-card-head">
-              <h3>Keyboard shortcuts</h3>
+              <h3>{t("Keyboard shortcuts")}</h3>
               <Button
                 variant="soft"
                 size="sm"
@@ -2242,12 +2251,11 @@ export default function SettingsPage() {
                 disabled={settingsSaving}
                 onClick={() => void handleResetAllShortcuts()}
               >
-                Reset all
+                {t("Reset all")}
               </Button>
             </div>
             <p>
-              Click a shortcut to record a new key combination. Esc cancels. Keys need a modifier
-              (⌘/Ctrl/Alt/Shift) or an F-key; conflicts are rejected.
+              {t("Click a shortcut to record a new key combination. Esc cancels. Keys need a modifier (⌘/Ctrl/Alt/Shift) or an F-key; conflicts are rejected.")}
             </p>
             <div className="shortcut-list">
               {SHORTCUT_DEFS.map((def) => {
@@ -2264,16 +2272,16 @@ export default function SettingsPage() {
                       className={cx("shortcut-key", recording && "recording")}
                       data-shortcut-key={def.key}
                       disabled={settingsSaving}
-                      aria-label={`Record shortcut for ${def.label}`}
+                      aria-label={t("Record shortcut for {0}", def.label)}
                       aria-pressed={recording}
                       title={
                         recording
-                          ? "Press keys… (Esc cancels)"
-                          : `${value || "Unset"} — click to record`
+                          ? t("Press keys… (Esc cancels)")
+                          : t("{0} — click to record", value || t("Unset"))
                       }
                       onClick={() => handleStartShortcutRecording(def.key)}
                     >
-                      {recording ? "Press keys…" : formatShortcutDisplay(value, isMac)}
+                      {recording ? t("Press keys…") : formatShortcutDisplay(value, isMac)}
                     </button>
                     <button
                       type="button"
@@ -2282,15 +2290,14 @@ export default function SettingsPage() {
                       disabled={settingsSaving}
                       onClick={() => void handleResetShortcut(def)}
                     >
-                      Reset
+                      {t("Reset")}
                     </button>
                   </div>
                 );
               })}
             </div>
             <p className="settings-note">
-              Shortcut changes are saved immediately. Esc cancels recording, conflicts with another shortcut are
-              rejected, and Reset restores the default key combination.
+              {t("Shortcut changes are saved immediately. Esc cancels recording, conflicts with another shortcut are rejected, and Reset restores the default key combination.")}
             </p>
           </div>
         </div>
@@ -2300,40 +2307,40 @@ export default function SettingsPage() {
 
   const renderAboutTab = () => {
     const recommendedCli = cli?.latestVersion || cli?.minRequiredVersion || null;
-    let updateHeading = "Check for updates";
-    let updateBody = `Installed ${versionLabel}. Check for updates to compare with the current release.`;
+    let updateHeading = t("Check for updates");
+    let updateBody = t("Installed {0}. Check for updates to compare with the current release.", versionLabel);
     if (updateCheckLoading) {
       updateHeading = "Checking for updates…";
-      updateBody = `Installed ${versionLabel}. Checking the current release metadata…`;
+      updateBody = t("Installed {0}. Checking the current release metadata…", versionLabel);
     } else if (updateCheckStatus === "error" && updateCheckError) {
       updateHeading = "Update check failed";
       updateBody = updateCheckError;
     } else if (updateCheck) {
       updateHeading = updateCheck.available
-        ? "Update available"
-        : updateCheck.message || "You're running the latest version";
+        ? t("Update available")
+        : updateCheck.message || t("You're running the latest version");
       const checkedVersion = formatVersion(updateCheck.currentVersion || appMeta?.version);
       updateBody = updateCheck.available
-        ? `${updateCheck.message || "A newer version is available."} · Current version ${checkedVersion}. Download it from GitHub releases.`
-        : `Current version ${checkedVersion}.`;
+        ? t("{0} · Current version {1}. Download it from GitHub releases.", updateCheck.message || t("A newer version is available."), checkedVersion)
+        : t("Current version {0}.", checkedVersion);
     }
     return (
       <div className="settings-group" data-settings-group="about">
         <div className="settings-cols">
           <div className="settings-card">
-            <h3>About GitMemo</h3>
+            <h3>{t("About GitMemo")}</h3>
             <p>
-              GitMemo Desktop {versionLabel} · released 28 December 2026 · requires external CLI (optional)
-              {recommendedCli ? ` · recommended CLI ${formatVersion(recommendedCli)}` : ""}.
+              GitMemo Desktop {versionLabel} {t("· released 28 December 2026 · requires external CLI (optional)")}
+              {recommendedCli ? t(" · recommended CLI {0}", formatVersion(recommendedCli)) : ""}.
             </p>
             {appMetaLoading && !appMeta ? (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading application info…</span>
+                <span>{t("Loading application info…")}</span>
               </div>
             ) : appMetaError && !appMeta ? (
               <ErrorBanner
-                message={`Couldn't load application info: ${appMetaError}`}
+                message={t("Couldn't load application info: {0}", appMetaError)}
                 onRetry={() => void loadAppMeta()}
                 disabled={appMetaLoading}
               />
@@ -2341,30 +2348,30 @@ export default function SettingsPage() {
               <>
                 {appMetaError ? (
                   <ErrorBanner
-                    message={`Couldn't refresh application info: ${appMetaError}`}
+                    message={t("Couldn't refresh application info: {0}", appMetaError)}
                     onRetry={() => void loadAppMeta()}
                     disabled={appMetaLoading}
                   />
                 ) : null}
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Version</strong>
+                    <strong>{t("Version")}</strong>
                     <span>
                       {versionLabel} ({platformLabel(appMeta.platform)})
                     </span>
                   </div>
-                  <span className="chip chip-muted">Stable</span>
+                  <span className="chip chip-muted">{t("Stable")}</span>
                 </div>
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Release time</strong>
-                    <span>{STATIC_RELEASE_LABEL} · static build metadata</span>
+                    <strong>{t("Release time")}</strong>
+                    <span>{STATIC_RELEASE_LABEL} {t("· static build metadata")}</span>
                   </div>
-                  <span className="settings-inline-hint">Static</span>
+                  <span className="settings-inline-hint">{t("Static")}</span>
                 </div>
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Data directory</strong>
+                    <strong>{t("Data directory")}</strong>
                     <span className="settings-mono" title={appMeta.dataDir || undefined}>
                       {appMeta.dataDir || "—"}
                     </span>
@@ -2377,16 +2384,16 @@ export default function SettingsPage() {
                     onClick={() => {
                       if (!appMeta.dataDir) return;
                       void copyText(appMeta.dataDir, "data").then((ok) => {
-                        if (ok) showToast("Data directory copied", { tone: "success" });
+                        if (ok) showToast(t("Data directory copied"), { tone: "success" });
                       });
                     }}
                   >
-                    {copied === "data" ? "Copied" : "Copy path"}
+                    {copied === "data" ? t("Copied") : t("Copy path")}
                   </Button>
                 </div>
                 <div className="setting-row">
                   <div className="setting-copy">
-                    <strong>Library directory</strong>
+                    <strong>{t("Library directory")}</strong>
                     <span className="settings-mono" title={appMeta.libraryDir || undefined}>
                       {appMeta.libraryDir || "—"}
                     </span>
@@ -2399,49 +2406,49 @@ export default function SettingsPage() {
                     onClick={() => {
                       if (!appMeta.libraryDir) return;
                       void copyText(appMeta.libraryDir, "library").then((ok) => {
-                        if (ok) showToast("Library directory copied", { tone: "success" });
+                        if (ok) showToast(t("Library directory copied"), { tone: "success" });
                       });
                     }}
                   >
-                    {copied === "library" ? "Copied" : "Copy path"}
+                    {copied === "library" ? t("Copied") : t("Copy path")}
                   </Button>
                 </div>
                 <div className="setting-row settings-actions-row">
                   <Button variant="soft" size="sm" onClick={() => setDetailsOpen(true)}>
-                    View details
+                    {t("View details")}
                   </Button>
                   <Button variant="soft" size="sm" onClick={() => setChangelogOpen(true)}>
-                    Changelog
+                    {t("Changelog")}
                   </Button>
                   <Button
                     variant="soft"
                     size="sm"
-                    onClick={() => openExternalWithToast(FEEDBACK_URL, "GitHub issues")}
+                    onClick={() => openExternalWithToast(FEEDBACK_URL, t("GitHub issues"))}
                   >
-                    Send feedback
+                    {t("Send feedback")}
                   </Button>
                   <Button
                     variant="soft"
                     size="sm"
                     trailingIcon={<ExternalIcon className="ico" />}
-                    onClick={() => openExternalWithToast(REPO_URL, "GitHub repository")}
+                    onClick={() => openExternalWithToast(REPO_URL, t("GitHub repository"))}
                   >
-                    GitHub repo
+                    {t("GitHub repo")}
                   </Button>
                 </div>
               </>
             ) : (
               <div className="settings-state settings-state--inline" role="status">
                 <Spinner />
-                <span>Loading application info…</span>
+                <span>{t("Loading application info…")}</span>
               </div>
             )}
           </div>
 
           <div className="settings-card">
-            <h3>Updates</h3>
+            <h3>{t("Updates")}</h3>
             <p>
-              Check the current version status; release notes and downloads are handled through GitHub releases.
+              {t("Check the current version status; release notes and downloads are handled through GitHub releases.")}
             </p>
             <div className="update-box">
               <strong>{updateHeading}</strong>
@@ -2454,24 +2461,24 @@ export default function SettingsPage() {
                   disabled={updateCheckLoading}
                   onClick={() => void handleCheckUpdates()}
                 >
-                  Check for updates
+                  {t("Check for updates")}
                 </Button>
                 <Button
                   variant="soft"
                   size="sm"
                   trailingIcon={<ExternalIcon className="ico" />}
-                  onClick={() => openExternalWithToast(RELEASES_URL, "GitHub releases")}
+                  onClick={() => openExternalWithToast(RELEASES_URL, t("GitHub releases"))}
                 >
-                  GitHub releases
+                  {t("GitHub releases")}
                 </Button>
               </div>
             </div>
             <div className="update-box">
-              <strong>Diagnostics</strong>
-              <p>Crash logs stay on this device. Sync logs are managed in the Sync section.</p>
+              <strong>{t("Diagnostics")}</strong>
+              <p>{t("Crash logs stay on this device. Sync logs are managed in the Sync section.")}</p>
               <div className="row">
                 <Button variant="soft" size="sm" onClick={handleOpenCrashLogs}>
-                  View crash logs
+                  {t("View crash logs")}
                 </Button>
                 <Button
                   variant="soft"
@@ -2479,7 +2486,7 @@ export default function SettingsPage() {
                   disabled={clearingCrashLogs}
                   onClick={() => setClearCrashConfirmOpen(true)}
                 >
-                  Clear crash logs
+                  {t("Clear crash logs")}
                 </Button>
               </div>
             </div>
@@ -2517,16 +2524,16 @@ export default function SettingsPage() {
     <section className="page active settings-page" aria-busy={refreshing || settingsSaving}>
       <div className="page-head">
         <div>
-          <h1>Settings</h1>
-          <div className="eyebrow">SETTINGS · GENERAL, CAPTURE, SYNC &amp; RUNTIME</div>
+          <h1>{t("Settings")}</h1>
+          <div className="eyebrow">{t("SETTINGS · GENERAL, CAPTURE, SYNC &amp; RUNTIME")}</div>
         </div>
         <div className="page-head-actions">
           {settingsSaving ? (
             <span className="chip chip-muted" role="status">
-              Saving…
+              {t("Saving…")}
             </span>
           ) : null}
-          <span className="chip chip-muted" title="Application version">
+          <span className="chip chip-muted" title={t("Application version")}>
             {versionLabel}
           </span>
           <Button
@@ -2537,13 +2544,13 @@ export default function SettingsPage() {
             disabled={settingsSaving}
             onClick={() => void handleRefresh()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>
 
       <div className="settings-shell">
-        <nav className="settings-nav" aria-label="Settings sections">
+        <nav className="settings-nav" aria-label={t("Settings sections")}>
           {settingsTabs.map((tab) => (
             <button
               key={tab.id}
@@ -2562,9 +2569,9 @@ export default function SettingsPage() {
         <div className="settings-content">
           {settings && settingsError ? (
             <ErrorBanner
-              message={`Last settings change failed: ${settingsError}`}
+              message={t("Last settings change failed: {0}", settingsError)}
               onRetry={() => void loadSettings()}
-              retryLabel="Reload settings"
+              retryLabel={t("Reload settings")}
               disabled={settingsSaving}
             />
           ) : null}
@@ -2574,11 +2581,9 @@ export default function SettingsPage() {
 
       <ConfirmDialog
         open={autoCommitConfirmOpen}
-        title="Sync pending clipboard images?"
-        message={`${countLabel(pendingCount, "image")} ${
-          pendingCount === 1 ? "is" : "are"
-        } not synced yet. Commit and push ${pendingCount === 1 ? "it" : "them"} now?`}
-        confirmLabel="Commit and push"
+        title={t("Sync pending clipboard images?")}
+        message={t("{0} not synced yet. Commit and push {1} now?", countLabel(pendingCount, "image"), pendingCount)}
+        confirmLabel={t("Commit and push")}
         loading={autoCommitBusy || settingsSaving}
         onConfirm={handleConfirmAutoCommit}
         onClose={() => {
@@ -2588,9 +2593,9 @@ export default function SettingsPage() {
 
       <ConfirmDialog
         open={vaultDisableOpen}
-        title="Disable Vault mode?"
-        message="Vault entries stay on disk, but the vault is hidden in the app until you enable it again."
-        confirmLabel="Disable vault"
+        title={t("Disable Vault mode?")}
+        message={t("Vault entries stay on disk, but the vault is hidden in the app until you enable it again.")}
+        confirmLabel={t("Disable vault")}
         destructive
         loading={settingsSaving}
         onConfirm={handleConfirmVaultDisable}
@@ -2601,9 +2606,9 @@ export default function SettingsPage() {
 
       <ConfirmDialog
         open={clearSyncConfirmOpen}
-        title="Clear sync logs?"
-        message="Recorded sync failure reasons and remote output will be deleted. This cannot be undone."
-        confirmLabel="Clear logs"
+        title={t("Clear sync logs?")}
+        message={t("Recorded sync failure reasons and remote output will be deleted. This cannot be undone.")}
+        confirmLabel={t("Clear logs")}
         destructive
         loading={clearingSyncLogs}
         onConfirm={handleConfirmClearSyncLogs}
@@ -2615,25 +2620,25 @@ export default function SettingsPage() {
       <Dialog
         open={syncLogsModalOpen}
         onClose={() => setSyncLogsModalOpen(false)}
-        title="Sync logs"
+        title={t("Sync logs")}
         size="md"
         footer={
           <Button variant="soft" size="sm" onClick={() => setSyncLogsModalOpen(false)}>
-            Close
+            {t("Close")}
           </Button>
         }
       >
         <p className="settings-dialog-lead">
-          The most recent sync failure is kept in full. Logs are local-only and can be copied or cleared.
+          {t("The most recent sync failure is kept in full. Logs are local-only and can be copied or cleared.")}
         </p>
         {renderSyncLogsPanel()}
       </Dialog>
 
       <ConfirmDialog
         open={clearCrashConfirmOpen}
-        title="Clear crash logs?"
-        message="Local crash diagnostics will be removed. This cannot be undone."
-        confirmLabel="Clear logs"
+        title={t("Clear crash logs?")}
+        message={t("Local crash diagnostics will be removed. This cannot be undone.")}
+        confirmLabel={t("Clear logs")}
         destructive
         loading={clearingCrashLogs}
         onConfirm={handleConfirmClearCrashLogs}
@@ -2645,7 +2650,7 @@ export default function SettingsPage() {
       <Dialog
         open={crashLogsModalOpen}
         onClose={() => setCrashLogsModalOpen(false)}
-        title="Crash logs"
+        title={t("Crash logs")}
         size="md"
         footer={
           <>
@@ -2656,79 +2661,79 @@ export default function SettingsPage() {
               loading={crashLogsLoading}
               onClick={() => void loadCrashLogs()}
             >
-              Refresh
+              {t("Refresh")}
             </Button>
             <Button variant="soft" size="sm" onClick={() => setCrashLogsModalOpen(false)}>
-              Close
+              {t("Close")}
             </Button>
           </>
         }
       >
         <p className="settings-dialog-lead">
-          Crash logs stay on this device and are never synced.
-          {crashLogs.length > 0 ? ` ${countLabel(crashLogs.length, "log")} available.` : ""}
+          {t("Crash logs stay on this device and are never synced.")}
+          {crashLogs.length > 0 ? t(" {0} available.", countLabel(crashLogs.length, "log")) : ""}
         </p>
         <LogEntriesList
           entries={crashLogs}
           loading={crashLogsLoading}
           error={crashLogsError}
           onRetry={() => void loadCrashLogs()}
-          loadingLabel="Loading crash logs…"
-          emptyText="No crash logs"
-          emptyHint="Crash diagnostics will appear here if the app encounters a problem."
+          loadingLabel={t("Loading crash logs…")}
+          emptyText={t("No crash logs")}
+          emptyHint={t("Crash diagnostics will appear here if the app encounters a problem.")}
         />
       </Dialog>
 
       <Dialog
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
-        title="Version details"
+        title={t("Version details")}
         size="sm"
         footer={
           <Button variant="soft" size="sm" onClick={() => setDetailsOpen(false)}>
-            Close
+            {t("Close")}
           </Button>
         }
       >
         <div className="settings-detail-list">
           <div className="settings-detail-row">
-            <span>Application</span>
-            <strong>{appMeta?.name || "GitMemo"}</strong>
+            <span>{t("Application")}</span>
+            <strong>{appMeta?.name || t("GitMemo")}</strong>
           </div>
           <div className="settings-detail-row">
-            <span>Version</span>
+            <span>{t("Version")}</span>
             <strong>{versionLabel}</strong>
           </div>
           <div className="settings-detail-row">
-            <span>Platform</span>
+            <span>{t("Platform")}</span>
             <strong>{platformLabel(appMeta?.platform)}</strong>
           </div>
           <div className="settings-detail-row">
-            <span>Release date</span>
-            <strong>{STATIC_RELEASE_LABEL} (static)</strong>
+            <span>{t("Release date")}</span>
+            <strong>{STATIC_RELEASE_LABEL} {t("(static)")}</strong>
           </div>
           <div className="settings-detail-row">
-            <span>Data directory</span>
+            <span>{t("Data directory")}</span>
             <code>{appMeta?.dataDir || "—"}</code>
           </div>
           <div className="settings-detail-row">
-            <span>Library directory</span>
+            <span>{t("Library directory")}</span>
             <code>{appMeta?.libraryDir || "—"}</code>
           </div>
           <div className="settings-detail-row">
-            <span>CLI</span>
+            <span>{t("CLI")}</span>
             <strong>{cliDetails}</strong>
           </div>
         </div>
         <p className="settings-note">
-          Use GitHub releases to review version history and release notes for each version.
+          {t("Use GitHub releases to review version history and release notes for each version.")}
         </p>
       </Dialog>
 
       <Dialog
         open={changelogOpen}
         onClose={() => setChangelogOpen(false)}
-        title="Changelog"
+        title={t("Changelog")}
         size="md"
         footer={
           <>
@@ -2736,20 +2741,20 @@ export default function SettingsPage() {
               variant="soft"
               size="sm"
               trailingIcon={<ExternalIcon className="ico" />}
-              onClick={() => openExternalWithToast(RELEASES_URL, "GitHub releases")}
+              onClick={() => openExternalWithToast(RELEASES_URL, t("GitHub releases"))}
             >
-              GitHub releases
+              {t("GitHub releases")}
             </Button>
             <Button variant="soft" size="sm" onClick={() => setChangelogOpen(false)}>
-              Close
+              {t("Close")}
             </Button>
           </>
         }
       >
         <div className="log-entry">
-          <strong>Release notes are published on GitHub</strong>
+          <strong>{t("Release notes are published on GitHub")}</strong>
           <pre>
-            Open GitHub releases to review version history and release notes for each GitMemo release.
+            {t("Open GitHub releases to review version history and release notes for each GitMemo release.")}
           </pre>
         </div>
       </Dialog>

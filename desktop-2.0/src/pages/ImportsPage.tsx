@@ -52,11 +52,13 @@ import {
   useDocumentPrint,
 } from "../hooks";
 import "./imports.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 const SORT_OPTIONS = [
-  { label: "Updated", value: "updated" },
-  { label: "Title", value: "title" },
-  { label: "Created", value: "created" },
+  { label: t("Updated"), value: "updated" },
+  { label: t("Title"), value: "title" },
+  { label: t("Created"), value: "created" },
 ];
 
 const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "avif"]);
@@ -124,7 +126,7 @@ function importExtension(path: string): string {
 
 function importBadge(path: string): { label: string; className: string } {
   const ext = importExtension(path);
-  const label = (ext.length > 4 ? ext.slice(0, 4) : ext).toUpperCase() || "FILE";
+  const label = (ext.length > 4 ? ext.slice(0, 4) : ext).toUpperCase() || t("FILE");
   if (ext === "pdf") return { label: "PDF", className: "pdf" };
   if (IMAGE_EXTENSIONS.has(ext)) return { label, className: "img" };
   if (CODE_EXTENSIONS.has(ext)) return { label, className: "code" };
@@ -140,19 +142,19 @@ function importNameFromPath(path: string): string {
 function importDisplayName(item: ContentItem): string {
   const title = item.title.trim();
   if (title) return title;
-  return importNameFromPath(item.path) || "Import";
+  return importNameFromPath(item.path) || t("Import");
 }
 
 function describeImportOrigin(item: ContentItem): string {
   const preview = item.preview.trim();
   if (preview) {
     const imageMatch = preview.match(/^!\[([^\]]*)\]\(([^)]+)\)/);
-    if (imageMatch) return `Original: ${imageMatch[2]}`;
+    if (imageMatch) return t("Original: {0}", imageMatch[2]);
     const linkMatch = preview.match(/^\[([^\]]+)\]\(([^)]+)\)/);
-    if (linkMatch) return `Original: ${linkMatch[1] || linkMatch[2]}`;
+    if (linkMatch) return t("Original: {0}", linkMatch[1] || linkMatch[2]);
     return preview;
   }
-  return item.source || "Imported file";
+  return item.source || t("Imported file");
 }
 
 function formatFileSize(bytes: number): string {
@@ -188,27 +190,17 @@ function formatShortDate(value?: string | null, ts?: number): string {
   const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const dayDiff = Math.round((todayStart - dateStart) / 86400000);
   if (dayDiff === 0) {
-    return `Today ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    return t("Today {0}", date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
   }
-  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff === 1) return t("Yesterday");
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatMonthDay(date, { year: !sameYear });
 }
 
 function formatLongDate(value?: string | null, ts?: number): string {
   const date = parseDate(value, ts);
   if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 export default function ImportsPage() {
@@ -338,11 +330,11 @@ export default function ImportsPage() {
   const modalOpen = activePath !== null;
   const activeBadge = importBadge(detail?.path ?? activePath ?? activeItem?.path ?? "");
   const modalTitle =
-    detail?.title?.trim() || activeItem?.title?.trim() || importNameFromPath(activePath ?? "") || "Import";
+    detail?.title?.trim() || activeItem?.title?.trim() || importNameFromPath(activePath ?? "") || t("Import");
   const detailLoading = !detail && (content.status === "loading" || content.status === "idle");
   const detailError =
     !detail && content.status === "error"
-      ? content.error ?? "Could not load this import."
+      ? content.error ?? t("Could not load this import.")
       : null;
   const refreshError = detail && content.status === "error" ? content.error : null;
   const canEditDetail = Boolean(detail && detail.exists && content.canEdit && !detail.isBinary);
@@ -414,7 +406,7 @@ export default function ImportsPage() {
     setSplit(false);
     setDraft("");
     setSaveError(null);
-    showToast("Back to preview · changes discarded");
+    showToast(t("Back to preview · changes discarded"));
   };
 
   const saveEdit = async () => {
@@ -426,11 +418,11 @@ export default function ImportsPage() {
       setEditing(false);
       setSplit(false);
       setDraft("");
-      showToast(result.committed ? "Saved · committed to Git" : "Saved", { tone: "success" });
+      showToast(result.committed ? t("Saved · committed to Git") : t("Saved"), { tone: "success" });
     } catch (error) {
       const message = errorMessage(error);
       setSaveError(message);
-      showToast(`Save failed: ${message}`, { tone: "error" });
+      showToast(t("Save failed: {0}", message), { tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -442,9 +434,9 @@ export default function ImportsPage() {
     setStarBusy(true);
     try {
       await setFavorite(detailPath, next);
-      showToast(next ? "Added to favorites" : "Removed from favorites", { tone: "success" });
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"), { tone: "success" });
     } catch (error) {
-      showToast(`Could not update favorite: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not update favorite: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setStarBusy(false);
     }
@@ -453,16 +445,16 @@ export default function ImportsPage() {
   const handleCopyPath = async (path: string) => {
     if (!path) return;
     const ok = await copyText(path, "path");
-    if (ok) showToast("Path copied", { tone: "success" });
+    if (ok) showToast(t("Path copied"), { tone: "success" });
   };
 
   const handleCopyContent = async (text: string) => {
     if (!text) {
-      showToast("Nothing to copy");
+      showToast(t("Nothing to copy"));
       return;
     }
     const ok = await copyText(text, "content");
-    if (ok) showToast("Content copied", { tone: "success" });
+    if (ok) showToast(t("Content copied"), { tone: "success" });
   };
 
   const handleReveal = async () => {
@@ -472,7 +464,7 @@ export default function ImportsPage() {
     try {
       await content.revealContent(target);
     } catch (error) {
-      showToast(`Could not reveal file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not reveal file: {0}", errorMessage(error)), { tone: "error" });
     }
   };
 
@@ -484,15 +476,15 @@ export default function ImportsPage() {
   const handleExportPdf = () => {
     setMenuOpen(false);
     if (typeof window.print !== "function") {
-      showToast("Printing is not available in this environment", { tone: "error" });
+      showToast(t("Printing is not available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening print dialog · choose Save as PDF");
+    showToast(t("Opening print dialog · choose Save as PDF"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (error) {
-        showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
+        showToast(t("Could not open print dialog: {0}", errorMessage(error)), { tone: "error" });
       }
     }, 60);
   };
@@ -506,25 +498,25 @@ export default function ImportsPage() {
       const result = await deleteContent(targetPath);
       closeDetailModal();
       const canUndo = result.canUndo;
-      showToast(result.message || "Import deleted", {
+      showToast(result.message || t("Import deleted"), {
         tone: "success",
         duration: canUndo ? 8000 : 3000,
         action: canUndo
           ? {
-              label: "Undo",
+              label: t("Undo"),
               onClick: async () => {
                 try {
                   const undone = await undoDelete();
-                  showToast(undone.message || "Import restored", { tone: "success" });
+                  showToast(undone.message || t("Import restored"), { tone: "success" });
                 } catch (error) {
-                  showToast(`Undo failed: ${errorMessage(error)}`, { tone: "error" });
+                  showToast(t("Undo failed: {0}", errorMessage(error)), { tone: "error" });
                 }
               },
             }
           : undefined,
       });
     } catch (error) {
-      showToast(`Delete failed: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Delete failed: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setDeleting(false);
     }
@@ -538,25 +530,28 @@ export default function ImportsPage() {
       const importedCount = result.imported.length;
       const rejectedCount = result.rejected.length;
       if (importedCount === 0 && rejectedCount === 0) {
-        showToast(result.message || "Nothing imported");
+        showToast(result.message || t("Nothing imported"));
         return;
       }
       if (importedCount > 0) setDismissedResult(null);
       const reasons = Array.from(new Set(result.rejected.map((entry) => entry.reason).filter(Boolean)));
       let message =
         importedCount > 0
-          ? `Imported ${importedCount} file${importedCount === 1 ? "" : "s"}`
-          : result.message || "No files imported";
+          ? t("Imported {0} file{1}", importedCount, importedCount === 1 ? "" : "s")
+          : result.message || t("No files imported");
       if (rejectedCount > 0) {
         const preview = reasons.slice(0, 2).join("; ");
-        message += ` · ${rejectedCount} rejected${preview ? `: ${preview}${reasons.length > 2 ? ` (+${reasons.length - 2} more)` : ""}` : ""}`;
+        message += t(" · {0} rejected", rejectedCount);
+        if (preview) {
+          message += t(": {0}{1}", preview, reasons.length > 2 ? t(" (+{0} more)", reasons.length - 2) : "");
+        }
       }
       showToast(message, {
         tone: importedCount > 0 && rejectedCount === 0 ? "success" : importedCount === 0 ? "error" : "default",
         duration: rejectedCount > 0 ? 5200 : 3000,
       });
     } catch (error) {
-      showToast(`Import failed: ${errorMessage(error)}`, { tone: "error", duration: 5000 });
+      showToast(t("Import failed: {0}", errorMessage(error)), { tone: "error", duration: 5000 });
     }
   };
 
@@ -595,8 +590,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className={`dt-btn${menuOpen ? " accent" : ""}`}
-          title="More actions"
-          aria-label="More actions"
+          title={t("More actions")}
+          aria-label={t("More actions")}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
@@ -607,16 +602,16 @@ export default function ImportsPage() {
           <div className="more-menu" role="menu" ref={menuRef} tabIndex={-1}>
             <button type="button" className="more-item" role="menuitem" onClick={() => void handleReveal()}>
               <FolderIcon className="ico" />
-              Reveal in Finder
+              {t("Reveal in Finder")}
             </button>
             <button type="button" className="more-item" role="menuitem" onClick={handleCopyFullPath}>
               <CopyIcon className="ico" />
-              Copy full path on this device
+              {t("Copy full path on this device")}
             </button>
             {includePdf ? (
               <button type="button" className="more-item" role="menuitem" onClick={handleExportPdf}>
                 <ExportIcon className="ico" />
-                Export PDF
+                {t("Export PDF")}
               </button>
             ) : null}
           </div>
@@ -627,11 +622,11 @@ export default function ImportsPage() {
 
   const renderReadToolbar = () => {
     return (
-      <div className="detail-toolbar in-modal" role="toolbar" aria-label="Import detail toolbar">
+      <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Import detail toolbar")}>
         <span className="dt-title">
           {modalTitle}
           <small>
-            {[`Import ${activeBadge.label}`, detail?.source || activeItem?.source]
+            {[t("Import {0}", activeBadge.label), detail?.source || activeItem?.source]
               .filter(Boolean)
               .join(" · ")}
           </small>
@@ -640,8 +635,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Refresh (⌘R)"
-          aria-label="Refresh"
+          title={t("Refresh (⌘R)")}
+          aria-label={t("Refresh")}
           onClick={() => void handleRefreshDetail()}
           disabled={content.loading || loading}
         >
@@ -650,8 +645,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className={`dt-btn${isStarred ? " is-active" : ""}`}
-          title={isStarred ? "Remove favorite" : "Add favorite"}
-          aria-label={isStarred ? "Remove from favorites" : "Add to favorites"}
+          title={isStarred ? t("Remove favorite") : t("Add favorite")}
+          aria-label={isStarred ? t("Remove from favorites") : t("Add to favorites")}
           aria-pressed={isStarred}
           disabled={starBusy || !detailPath}
           onClick={() => void toggleStar()}
@@ -662,8 +657,8 @@ export default function ImportsPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Edit (⌘E)"
-            aria-label="Edit"
+            title={t("Edit (⌘E)")}
+            aria-label={t("Edit")}
             onClick={startEdit}
           >
             <EditIcon className="ico" />
@@ -673,8 +668,8 @@ export default function ImportsPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Copy content"
-            aria-label="Copy content"
+            title={t("Copy content")}
+            aria-label={t("Copy content")}
             onClick={() => void handleCopyContent(detail.content)}
           >
             {copied === "content" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
@@ -684,8 +679,8 @@ export default function ImportsPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Copy path"
-            aria-label="Copy path"
+            title={t("Copy path")}
+            aria-label={t("Copy path")}
             onClick={() => void handleCopyPath(detailPath)}
           >
             {copied === "path" ? <CheckIcon className="ico" /> : <NoteIcon className="ico" />}
@@ -695,8 +690,8 @@ export default function ImportsPage() {
           <button
             type="button"
             className="dt-btn danger"
-            title="Delete (⌘Delete)"
-            aria-label="Delete"
+            title={t("Delete (⌘Delete)")}
+            aria-label={t("Delete")}
             onClick={() => setConfirmDeleteOpen(true)}
           >
             <TrashIcon className="ico" />
@@ -707,8 +702,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Close (Esc)"
-          aria-label="Close"
+          title={t("Close (Esc)")}
+          aria-label={t("Close")}
           onClick={closeDetailModal}
         >
           <XIcon className="ico" />
@@ -719,17 +714,17 @@ export default function ImportsPage() {
 
   const renderEditToolbar = () => {
     return (
-      <div className="detail-toolbar in-modal" role="toolbar" aria-label="Import editor toolbar">
+      <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Import editor toolbar")}>
         <span className="dt-title">
           {modalTitle}
-          <small>Editing companion Markdown</small>
+          <small>{t("Editing companion Markdown")}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className={`dt-btn${isStarred ? " is-active" : ""}`}
-          title={isStarred ? "Remove favorite" : "Add favorite"}
-          aria-label={isStarred ? "Remove from favorites" : "Add to favorites"}
+          title={isStarred ? t("Remove favorite") : t("Add favorite")}
+          aria-label={isStarred ? t("Remove from favorites") : t("Add to favorites")}
           disabled={starBusy}
           onClick={() => void toggleStar()}
         >
@@ -738,8 +733,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className={`dt-btn${split ? " accent" : ""}`}
-          title="Toggle split preview (⌘\)"
-          aria-label="Toggle split preview"
+          title={t("Toggle split preview (⌘\\)")}
+          aria-label={t("Toggle split preview")}
           aria-pressed={split}
           disabled={saving}
           onClick={() => setSplit((value) => !value)}
@@ -750,8 +745,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Cancel editing · Preview (Esc)"
-          aria-label="Cancel editing"
+          title={t("Cancel editing · Preview (Esc)")}
+          aria-label={t("Cancel editing")}
           disabled={saving}
           onClick={cancelEdit}
         >
@@ -760,8 +755,8 @@ export default function ImportsPage() {
         <button
           type="button"
           className="dt-btn save"
-          title="Save (⌘S)"
-          aria-label="Save"
+          title={t("Save (⌘S)")}
+          aria-label={t("Save")}
           disabled={saving}
           onClick={() => void saveEdit()}
         >
@@ -776,14 +771,14 @@ export default function ImportsPage() {
       return (
         <div className="imports-modal-state" role="status">
           <Spinner />
-          <span>Loading import…</span>
+          <span>{t("Loading import…")}</span>
         </div>
       );
     }
     if (detailError) {
       return (
         <div className="imports-modal-state" role="alert">
-          <strong>Couldn't load this import</strong>
+          <strong>{t("Couldn't load this import")}</strong>
           <p>{detailError}</p>
           <div className="imports-modal-state-actions">
             <Button
@@ -793,10 +788,10 @@ export default function ImportsPage() {
               loading={content.loading}
               onClick={() => void handleRefreshDetail()}
             >
-              Retry
+              {t("Retry")}
             </Button>
             <Button variant="soft" size="sm" onClick={closeDetailModal}>
-              Close
+              {t("Close")}
             </Button>
           </div>
         </div>
@@ -807,7 +802,7 @@ export default function ImportsPage() {
         <>
           {saveError ? (
             <div className="imports-save-error" role="alert">
-              Save failed: {saveError}. Your changes are kept in the editor.
+              {t("Save failed:")} {saveError}{t(". Your changes are kept in the editor.")}
             </div>
           ) : null}
           {split ? (
@@ -817,7 +812,7 @@ export default function ImportsPage() {
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 spellCheck={false}
-                aria-label="Edit import Markdown"
+                aria-label={t("Edit import Markdown")}
                 disabled={saving}
                 autoFocus
               />
@@ -829,7 +824,7 @@ export default function ImportsPage() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               spellCheck={false}
-              aria-label="Edit import Markdown"
+              aria-label={t("Edit import Markdown")}
               disabled={saving}
               autoFocus
             />
@@ -841,7 +836,7 @@ export default function ImportsPage() {
       return (
         <div className="imports-modal-state" role="status">
           <Spinner />
-          <span>Loading import…</span>
+          <span>{t("Loading import…")}</span>
         </div>
       );
     }
@@ -849,19 +844,19 @@ export default function ImportsPage() {
       <>
         {refreshError ? (
           <div className="imports-error-banner" role="alert">
-            <span>Refresh failed: {refreshError}</span>
+            <span>{t("Refresh failed:")} {refreshError}</span>
             <button
               type="button"
               className="link-btn"
               onClick={() => void handleRefreshDetail()}
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         ) : null}
         <div className="detail-meta imports-detail-meta">
           <Badge tone="import">{activeBadge.label}</Badge>
-          <span>{detail.source || activeItem?.source || "Imported"}</span>
+          <span>{detail.source || activeItem?.source || t("Imported")}</span>
           <span className="dot" />
           <code title={detailPath}>{detailPath || "—"}</code>
           <span className="dot" />
@@ -876,16 +871,15 @@ export default function ImportsPage() {
           {isStarred ? (
             <>
               <span className="dot" />
-              <span>Starred</span>
+              <span>{t("Starred")}</span>
             </>
           ) : null}
         </div>
         {!detail.exists ? (
           <div className="imports-modal-state">
-            <strong>Missing file</strong>
+            <strong>{t("Missing file")}</strong>
             <p>
-              The file for this import can no longer be found at <code>{detailPath}</code>. Content
-              is unavailable while it is missing.
+              {t("The file for this import can no longer be found at")} <code>{detailPath}</code>{t(". Content is unavailable while it is missing.")}
             </p>
             <div className="imports-modal-state-actions">
               <Button
@@ -895,10 +889,10 @@ export default function ImportsPage() {
                 loading={content.loading}
                 onClick={() => void handleRefreshDetail()}
               >
-                Refresh
+                {t("Refresh")}
               </Button>
               <Button variant="soft" size="sm" onClick={closeDetailModal}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </div>
@@ -908,11 +902,11 @@ export default function ImportsPage() {
               <img
                 className="imports-binary-image"
                 src={`data:${detail.imageMime};base64,${detail.imageBase64}`}
-                alt={detail.title || "Binary preview"}
+                alt={detail.title || t("Binary preview")}
               />
             ) : null}
-            <strong>Binary file</strong>
-            <p>This import is stored as a binary file and has no Markdown body to preview or edit.</p>
+            <strong>{t("Binary file")}</strong>
+            <p>{t("This import is stored as a binary file and has no Markdown body to preview or edit.")}</p>
             <code className="imports-modal-path">{detail.path}</code>
           </div>
         ) : (
@@ -934,31 +928,31 @@ export default function ImportsPage() {
   const visibleTotal = Math.max(total, items.length);
   const emptyIsPristine = !starredOnly && !hasQuery;
   const emptyTitle = emptyIsPristine
-    ? "No imports yet"
+    ? t("No imports yet")
     : starredOnly && !hasQuery
-      ? "No starred imports"
-      : "No imports match";
+      ? t("No starred imports")
+      : t("No imports match");
   const emptyDescription = emptyIsPristine
-    ? "Import Markdown files or other attachments to keep them searchable alongside your notes."
+    ? t("Import Markdown files or other attachments to keep them searchable alongside your notes.")
     : starredOnly && !hasQuery
-      ? "Nothing matches the Starred filter. Clear the filter to browse all imported files."
+      ? t("Nothing matches the Starred filter. Clear the filter to browse all imported files.")
       : hasQuery
-        ? `Nothing matches “${searchInput.trim() || query.trim()}”. Clear the search or filter to browse imported files.`
-        : "Clear the filter to browse imported files.";
+        ? t("Nothing matches “{0}”. Clear the search or filter to browse imported files.", searchInput.trim() || query.trim())
+        : t("Clear the filter to browse imported files.");
 
   return (
     <section className="page active">
       {pageTop.collapsed ? (
-        <PageTopRestore title="Imports" onExpand={pageTop.expand} />
+        <PageTopRestore title={t("Imports")} onExpand={pageTop.expand} />
       ) : (
         <>
       <div className="page-head">
         <div>
-          <h1>Imports</h1>
-          <div className="eyebrow">IMPORTS · KEPT AS INDEPENDENT TYPE</div>
+          <h1>{t("Imports")}</h1>
+          <div className="eyebrow">{t("IMPORTS · KEPT AS INDEPENDENT TYPE")}</div>
         </div>
         <div className="page-head-actions">
-          <PageTopCollapseButton title="Imports" onClick={pageTop.collapse} />
+          <PageTopCollapseButton title={t("Imports")} onClick={pageTop.collapse} />
           <Button
             variant="soft"
             size="sm"
@@ -966,9 +960,9 @@ export default function ImportsPage() {
             loading={importing && importMode === "markdown"}
             disabled={importing}
             onClick={() => void runPickerImport("markdown")}
-            title="Choose Markdown files to import"
+            title={t("Choose Markdown files to import")}
           >
-            {importing && importMode === "markdown" ? "Importing…" : "Import Markdown files"}
+            {importing && importMode === "markdown" ? t("Importing…") : t("Import Markdown files")}
           </Button>
           <Button
             variant="soft"
@@ -977,7 +971,7 @@ export default function ImportsPage() {
             loading={loading}
             onClick={() => void refresh()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
           <Button
             variant="primary"
@@ -986,14 +980,14 @@ export default function ImportsPage() {
             loading={importing && importMode === "files"}
             disabled={importing}
             onClick={() => void runPickerImport("files")}
-            title="Choose files to import"
+            title={t("Choose files to import")}
           >
-            {importing && importMode === "files" ? "Importing…" : "Import files"}
+            {importing && importMode === "files" ? t("Importing…") : t("Import files")}
           </Button>
         </div>
       </div>
 
-      <div className="filter-row imports-toolbar" role="group" aria-label="Filter and sort imports">
+      <div className="filter-row imports-toolbar" role="group" aria-label={t("Filter and sort imports")}>
         <button
           type="button"
           className={`filter-pill${starredOnly ? "" : " active"}`}
@@ -1002,7 +996,7 @@ export default function ImportsPage() {
             if (starredOnly) void load({ starredOnly: false });
           }}
         >
-          All
+          {t("All")}
         </button>
         <button
           type="button"
@@ -1011,7 +1005,7 @@ export default function ImportsPage() {
           onClick={() => void load({ starredOnly: !starredOnly })}
         >
           <StarIcon className="ico imports-filter-star" />
-          Starred {starredOnly ? <span className="count">{total}</span> : null}
+          {t("Starred")} {starredOnly ? <span className="count">{total}</span> : null}
         </button>
         <span className="filter-spacer" />
         <div className="imports-search">
@@ -1019,15 +1013,15 @@ export default function ImportsPage() {
             inputSize="sm"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search imports…"
-            aria-label="Search imports"
+            placeholder={t("Search imports…")}
+            aria-label={t("Search imports")}
             leading={<SearchIcon className="ico" />}
             trailing={
               searchInput ? (
                 <button
                   type="button"
                   className="imports-search-clear"
-                  aria-label="Clear search"
+                  aria-label={t("Clear search")}
                   onClick={() => setSearchInput("")}
                 >
                   <XIcon className="ico" />
@@ -1041,19 +1035,19 @@ export default function ImportsPage() {
             selectSize="sm"
             options={SORT_OPTIONS}
             value={sort}
-            aria-label="Sort imports"
-            title="Sort imports"
+            aria-label={t("Sort imports")}
+            title={t("Sort imports")}
             onChange={(event) => void load({ sort: event.target.value as ContentSort })}
           />
         </div>
-        <span className="imports-hint">Import size limit {importLimitLabel}</span>
+        <span className="imports-hint">{t("Import size limit")} {importLimitLabel}</span>
       </div>
         </>
       )}
 
       {importError ? (
         <div className="imports-error-banner" role="alert">
-          <span>Import failed: {importError}</span>
+          <span>{t("Import failed:")} {importError}</span>
         </div>
       ) : null}
 
@@ -1061,9 +1055,9 @@ export default function ImportsPage() {
         <div className="imports-result-banner" role="status">
           <div className="imports-result-head">
             <strong>
-              Last import · {visibleImportResult.imported.length} imported
+              {t("Last import · {0} imported", visibleImportResult.imported.length)}
               {visibleImportResult.rejected.length > 0
-                ? ` · ${visibleImportResult.rejected.length} rejected`
+                ? t(" · {0} rejected", visibleImportResult.rejected.length)
                 : ""}
             </strong>
             <button
@@ -1071,12 +1065,12 @@ export default function ImportsPage() {
               className="link-btn"
               onClick={() => setDismissedResult(lastImportResult)}
             >
-              Dismiss
+              {t("Dismiss")}
             </button>
           </div>
           {visibleImportResult.imported.length > 0 ? (
             <div className="imports-result-line">
-              Imported:{" "}
+              {t("Imported:")}{" "}
               {visibleImportResult.imported
                 .map((file) => file.originalName || file.destPath)
                 .join(", ")}
@@ -1106,9 +1100,9 @@ export default function ImportsPage() {
 
       {error && items.length > 0 ? (
         <div className="imports-error-banner" role="alert">
-          <span>Could not refresh imports: {error}</span>
+          <span>{t("Could not refresh imports:")} {error}</span>
           <button type="button" className="link-btn" onClick={() => void refresh()}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : null}
@@ -1116,14 +1110,14 @@ export default function ImportsPage() {
       {initialLoading ? (
         <div className="empty-state paper imports-list-state" role="status">
           <Spinner />
-          <span>Loading imports…</span>
+          <span>{t("Loading imports…")}</span>
         </div>
       ) : items.length === 0 && status === "error" ? (
         <EmptyState
           className="empty-state paper"
           icon={<ImportIcon className="ico" />}
-          title="Couldn't load imports"
-          description={error ?? "Imports could not be loaded right now."}
+          title={t("Couldn't load imports")}
+          description={error ?? t("Imports could not be loaded right now.")}
           action={
             <Button
               variant="soft"
@@ -1131,7 +1125,7 @@ export default function ImportsPage() {
               leadingIcon={<RefreshIcon className="ico" />}
               onClick={() => void refresh()}
             >
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -1151,9 +1145,9 @@ export default function ImportsPage() {
                   loading={importing && importMode === "markdown"}
                   disabled={importing}
                   onClick={() => void runPickerImport("markdown")}
-                  title="Choose Markdown files to import"
+                  title={t("Choose Markdown files to import")}
                 >
-                  {importing && importMode === "markdown" ? "Importing…" : "Import Markdown files"}
+                  {importing && importMode === "markdown" ? t("Importing…") : t("Import Markdown files")}
                 </Button>
                 <Button
                   variant="primary"
@@ -1162,14 +1156,14 @@ export default function ImportsPage() {
                   loading={importing && importMode === "files"}
                   disabled={importing}
                   onClick={() => void runPickerImport("files")}
-                  title="Choose files to import"
+                  title={t("Choose files to import")}
                 >
-                  {importing && importMode === "files" ? "Importing…" : "Import files"}
+                  {importing && importMode === "files" ? t("Importing…") : t("Import files")}
                 </Button>
               </div>
             ) : (
               <Button variant="soft" size="sm" onClick={resetFilters}>
-                Show all imports
+                {t("Show all imports")}
               </Button>
             )
           }
@@ -1189,7 +1183,7 @@ export default function ImportsPage() {
                   data-missing={item.exists ? undefined : "true"}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open import ${name}`}
+                  aria-label={t("Open import {0}", name)}
                   onClick={() => openImport(item)}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
@@ -1208,7 +1202,7 @@ export default function ImportsPage() {
                         <StarIcon className="ico import-star-icon" aria-hidden="true" />
                       ) : null}
                       <span className="import-name">{name}</span>
-                      {!item.exists ? <Badge tone="danger">Missing</Badge> : null}
+                      {!item.exists ? <Badge tone="danger">{t("Missing")}</Badge> : null}
                     </div>
                     <div className="import-origin" title={origin}>
                       {origin}
@@ -1230,7 +1224,7 @@ export default function ImportsPage() {
           <div ref={sentinelRef} className="imports-sentinel" aria-hidden="true" />
           <div className="pagination-bar imports-pagination">
             <span>
-              Showing {items.length} of {visibleTotal} imports
+              {t("Showing {0} of {1} imports", items.length, visibleTotal)}
             </span>
             {hasMore ? (
               <Button
@@ -1240,12 +1234,12 @@ export default function ImportsPage() {
                 loading={loadingMore}
                 onClick={() => void loadMore()}
               >
-                Load more
+                {t("Load more")}
               </Button>
             ) : null}
           </div>
           <p className="imports-foot">
-            Import size limit {importLimitLabel} · {visibleTotal} {visibleTotal === 1 ? "file" : "files"} in Imports.
+            {t("Import size limit")} {importLimitLabel} · {t("{0} file{1}", visibleTotal, visibleTotal === 1 ? "" : "s")} {t("in Imports.")}
           </p>
         </>
       )}
@@ -1263,7 +1257,7 @@ export default function ImportsPage() {
           if (!deleting) setConfirmDeleteOpen(false);
         }}
         size="sm"
-        title="Delete import?"
+        title={t("Delete import?")}
         footer={
           <>
             <Button
@@ -1272,7 +1266,7 @@ export default function ImportsPage() {
               disabled={deleting}
               onClick={() => setConfirmDeleteOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -1280,14 +1274,13 @@ export default function ImportsPage() {
               loading={deleting}
               onClick={() => void handleConfirmDelete()}
             >
-              Delete import
+              {t("Delete import")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          This removes both the imported file and its companion .md note. You can undo this from
-          the toast right after deleting.
+          {t("This removes both the imported file and its companion .md note. You can undo this from the toast right after deleting.")}
         </p>
         {detailPath ? <p className="confirm-msg imports-confirm-path"><code>{detailPath}</code></p> : null}
       </Dialog>

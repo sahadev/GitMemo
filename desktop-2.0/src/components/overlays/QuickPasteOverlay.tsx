@@ -22,6 +22,7 @@ import {
   pageForItem,
 } from "./overlayUtils";
 import { useOverlaySearch } from "./useOverlaySearch";
+import { t } from "../../i18n";
 
 type PasteMode = "search" | "command" | "file";
 
@@ -36,10 +37,10 @@ interface CommandDef {
 }
 
 const COMMANDS: CommandDef[] = [
-  { id: "sync", title: "sync", subtitle: "Sync GitMemo to Git" },
-  { id: "search", title: "search", subtitle: "Open main search page", page: "search", pageLabel: "Search" },
-  { id: "clipboard", title: "clipboard", subtitle: "Open clips page", page: "clips", pageLabel: "Clips" },
-  { id: "settings", title: "settings", subtitle: "Open settings page", page: "settings", pageLabel: "Settings" },
+  { id: "sync", title: "sync", subtitle: t("Sync GitMemo to Git") },
+  { id: "search", title: "search", subtitle: t("Open main search page"), page: "search", pageLabel: t("Search") },
+  { id: "clipboard", title: "clipboard", subtitle: t("Open clips page"), page: "clips", pageLabel: t("Clips") },
+  { id: "settings", title: "settings", subtitle: t("Open settings page"), page: "settings", pageLabel: t("Settings") },
 ];
 
 interface CommandRow {
@@ -71,9 +72,9 @@ function valueOf(raw: string, mode: PasteMode): string {
 }
 
 function placeholderFor(mode: PasteMode): string {
-  if (mode === "command") return "Type a command: sync, search, clipboard, settings";
-  if (mode === "file") return "Jump to a file by name or path…";
-  return "Search…  type > for commands, @ for files";
+  if (mode === "command") return t("Type a command: sync, search, clipboard, settings");
+  if (mode === "file") return t("Jump to a file by name or path…");
+  return t("Search…  type > for commands, @ for files");
 }
 
 function buildPasteRescues(rawInput: string, mode: PasteMode): string[] {
@@ -183,11 +184,11 @@ export default function QuickPasteOverlay({
     if (resultMode === "search") {
       void copyContentToClipboard(item.path)
         .then(() => {
-          showToast("Copied to clipboard", { tone: "success" });
+          showToast(t("Copied to clipboard"), { tone: "success" });
           onClose();
         })
         .catch((cause: unknown) => {
-          showToast(`Copy failed: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+          showToast(t("Copy failed: {0}", cause instanceof Error ? cause.message : String(cause)), { tone: "error" });
         });
       return;
     }
@@ -206,20 +207,20 @@ export default function QuickPasteOverlay({
     if (command.id === "sync") {
       onClose();
       if (syncing) {
-        showToast("Sync already in progress", { tone: "error" });
+        showToast(t("Sync already in progress"), { tone: "error" });
         return;
       }
-      showToast("Syncing to Git…");
+      showToast(t("Syncing to Git…"));
       void syncNow()
         .then((result) => {
           if (result.ok) {
-            showToast(result.message || "Sync complete", { tone: "success" });
+            showToast(result.message || t("Sync complete"), { tone: "success" });
           } else {
             showToast(`Sync failed${result.message ? `: ${result.message}` : ""}`, { tone: "error" });
           }
         })
         .catch((cause: unknown) => {
-          showToast(`Sync failed: ${errorMessage(cause)}`, { tone: "error" });
+          showToast(t("Sync failed: {0}", errorMessage(cause)), { tone: "error" });
         });
       return;
     }
@@ -230,7 +231,7 @@ export default function QuickPasteOverlay({
       }
       onClose();
       setPage(command.page);
-      showToast(`Opened ${command.pageLabel ?? command.title} page`);
+      showToast(t("Opened {0} page", command.pageLabel ?? command.title));
       return;
     }
     onClose();
@@ -287,7 +288,7 @@ export default function QuickPasteOverlay({
             onMouseEnter={() => setSelectedIndex(index)}
             onClick={() => executeRow(row)}
           >
-            <span className="chip chip-muted">CMD</span>
+            <span className="chip chip-muted">{t("CMD")}</span>
             <span className="qp-item-copy">
               <strong>&gt;{row.command.title}</strong>
               <span>{row.command.subtitle}</span>
@@ -300,11 +301,11 @@ export default function QuickPasteOverlay({
       listBody = (
         <div className="qp-empty">
           <div>
-            No commands for <strong>{raw}</strong>
+            {t("No commands for")} <strong>{raw}</strong>
           </div>
           {rescues.length > 0 ? (
             <div className="qp-rescue">
-              Try one of these:
+              {t("Try one of these:")}
               {rescues.map((rescue) => (
                 <button key={rescue} type="button" onClick={() => applyRescue(rescue)}>
                   {rescue}
@@ -312,7 +313,7 @@ export default function QuickPasteOverlay({
               ))}
             </div>
           ) : (
-            <div>Try sync, search, clipboard, or settings.</div>
+            <div>{t("Try sync, search, clipboard, or settings.")}</div>
           )}
         </div>
       );
@@ -321,7 +322,7 @@ export default function QuickPasteOverlay({
     listBody = (
       <div className="qp-empty" role="status" aria-live="polite">
         <Spinner />
-        <span>{mode === "file" ? "Loading files…" : "Searching…"}</span>
+        <span>{mode === "file" ? t("Loading files…") : t("Searching…")}</span>
       </div>
     );
   } else if (error) {
@@ -330,7 +331,7 @@ export default function QuickPasteOverlay({
         <div className="qp-error">{error}</div>
         <div>
           <Button variant="soft" size="sm" onClick={retry}>
-            Retry
+            {t("Retry")}
           </Button>
         </div>
       </div>
@@ -342,17 +343,17 @@ export default function QuickPasteOverlay({
         {noValue ? (
           <div>
             {mode === "file"
-              ? "No files to jump to yet. Your library is empty."
-              : "No content yet. Create a note or import files, then search across everything here."}
+              ? t("No files to jump to yet. Your library is empty.")
+              : t("No content yet. Create a note or import files, then search across everything here.")}
           </div>
         ) : (
           <>
             <div>
-              No {mode === "file" ? "files" : "results"} for <strong>{raw}</strong>
+              {t(mode === "file" ? "No files for" : "No results for")} <strong>{raw}</strong>
             </div>
             {rescues.length > 0 ? (
               <div className="qp-rescue">
-                Try one of these:
+                {t("Try one of these:")}
                 {rescues.map((rescue) => (
                   <button key={rescue} type="button" onClick={() => applyRescue(rescue)}>
                     {rescue}
@@ -373,7 +374,7 @@ export default function QuickPasteOverlay({
       const chip = chipFor(item);
       const snippet = item.snippet.replace(/\s+/g, " ").trim();
       const dateLabel = formatDateLabel(item.modifiedAt || item.date, item.modifiedTs);
-      const chipLabel = row.resultMode === "file" ? "FILE" : chip.label;
+      const chipLabel = row.resultMode === "file" ? t("FILE") : chip.label;
       const chipClass = row.resultMode === "file" ? "chip-muted" : chip.className;
       const subtitle =
         row.resultMode === "file"
@@ -407,7 +408,7 @@ export default function QuickPasteOverlay({
     });
   }
 
-  const footAction = mode === "command" ? "run command" : mode === "file" ? "open file" : "copy content";
+  const footAction = mode === "command" ? t("run command") : mode === "file" ? t("open file") : t("copy content");
   const shortcutLabel = platform.os === "macos" ? "⌘⇧P" : "Ctrl+Shift+P";
 
   const card = (
@@ -416,7 +417,7 @@ export default function QuickPasteOverlay({
       className={cx("qp-card", standalone && "qp-card--standalone")}
       role="dialog"
       aria-modal={standalone ? undefined : "true"}
-      aria-label="Quick Paste"
+      aria-label={t("Quick Paste")}
       tabIndex={-1}
     >
       <div className="qp-input-row">
@@ -429,28 +430,28 @@ export default function QuickPasteOverlay({
           placeholder={placeholderFor(mode)}
           autoComplete="off"
           spellCheck={false}
-          aria-label="Quick Paste"
+          aria-label={t("Quick Paste")}
           onChange={(event) => {
             setRaw(event.target.value);
             setSelectedIndex(0);
           }}
           onKeyDown={handleInputKeyDown}
         />
-        <Kbd>ESC</Kbd>
+        <Kbd>{t("ESC")}</Kbd>
       </div>
-      <div className="qp-list" role="listbox" aria-label="Quick Paste results" aria-busy={showPending}>
+      <div className="qp-list" role="listbox" aria-label={t("Quick Paste results")} aria-busy={showPending}>
         {listBody}
       </div>
       <div className="qp-foot">
         <span>
           <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> navigate
+          <Kbd>↓</Kbd> {t("navigate")}
         </span>
         <span>
           <Kbd>↵</Kbd> {footAction}
         </span>
         <span className="spacer" />
-        <span>Quick Paste · {shortcutLabel}</span>
+        <span>{t("Quick Paste ·")} {shortcutLabel}</span>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDataStore } from "../stores";
 import { useToast } from "./useToast";
+import { t } from "../i18n";
 
 async function writeClipboardText(text: string): Promise<void> {
   try {
@@ -36,7 +37,7 @@ export interface UseTimedCopyOptions {
 export function useTimedCopy<T extends string | boolean = boolean>({
   resetDelay = 1500,
   successMessage,
-  errorPrefix = "Copy failed",
+  errorPrefix = t("Copy failed"),
 }: UseTimedCopyOptions = {}) {
   const { showToast } = useToast();
   const writeViaStore = useDataStore((state) => state.writeClipboardText);
@@ -77,7 +78,7 @@ export function useTimedCopy<T extends string | boolean = boolean>({
         if (successMessage) showToast(successMessage, { tone: "success" });
         return true;
       } catch (error) {
-        showToast(`${errorPrefix}: ${error instanceof Error ? error.message : String(error)}`, { tone: "error" });
+        showToast(t("{0}: {1}", errorPrefix, error instanceof Error ? error.message : String(error)), { tone: "error" });
         return false;
       }
     },

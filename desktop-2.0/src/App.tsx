@@ -4,6 +4,7 @@ import AppShell from "./components/shell/AppShell";
 import Onboarding from "./Onboarding";
 import { useAppBootstrap, useAppView, useLibraryChanges, useTheme } from "./hooks";
 import "./onboarding.css";
+import { t } from "./i18n";
 
 function BootScreen({
   error,
@@ -18,23 +19,23 @@ function BootScreen({
       <div className="ob-brand boot-brand">
         <div className="logo-mark" aria-hidden="true"><img src={logo} alt="" /></div>
         <div className="ob-brand-copy">
-          <div className="wordmark">GitMemo<span>.</span></div>
-          <small>Personal memory library</small>
+          <div className="wordmark">{t("GitMemo")}<span>.</span></div>
+          <small>{t("Personal memory library")}</small>
         </div>
       </div>
       {error ? (
         <div className="boot-error-card" role="alert">
-          <div className="ob-step-label">STARTUP CHECK FAILED</div>
-          <h1>Couldn't check your library.</h1>
+          <div className="ob-step-label">{t("STARTUP CHECK FAILED")}</div>
+          <h1>{t("Couldn't check your library.")}</h1>
           <p className="boot-error-detail">{error}</p>
           <button type="button" className="btn btn-primary" onClick={onRetry}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : (
         <div className="boot-status" role="status">
           <span className="boot-spinner" aria-hidden="true" />
-          <span>Checking your library…</span>
+          <span>{t("Checking your library…")}</span>
         </div>
       )}
     </div>
@@ -76,7 +77,7 @@ export default function App() {
   if (status === "error") {
     return (
       <BootScreen
-        error={error ?? "Could not read the library state."}
+        error={error ?? t("Could not read the library state.")}
         onRetry={() => {
           void retry();
         }}

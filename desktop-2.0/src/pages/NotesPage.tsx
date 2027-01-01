@@ -65,33 +65,34 @@ import {
   useDocumentPrint,
 } from "../hooks";
 import "./notes.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 const LIST_COLLAPSED_KEY = "gitmemo-note-list-collapsed";
 
 const KIND_FILTERS: Array<{ value: NotesKindFilter; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "manual", label: "Manual" },
-  { value: "scratch", label: "Scratch" },
-  { value: "plan", label: "Plan" },
-  { value: "import", label: "Imported" },
+  { value: "all", label: t("All") },
+  { value: "manual", label: t("Manual") },
+  { value: "scratch", label: t("Scratch") },
+  { value: "plan", label: t("Plan") },
+  { value: "import", label: t("Imported") },
 ];
 
 const SORT_OPTIONS: Array<{ value: ContentSort; label: string }> = [
-  { value: "updated", label: "Updated" },
-  { value: "created", label: "Created" },
-  { value: "title", label: "Title" },
+  { value: "updated", label: t("Updated") },
+  { value: "created", label: t("Created") },
+  { value: "title", label: t("Title") },
 ];
 
 const KIND_META: Record<string, { label: string; chipClass: string }> = {
-  manual: { label: "Manual", chipClass: "chip-note" },
-  scratch: { label: "Scratch", chipClass: "chip-scratch" },
-  plan: { label: "Plan", chipClass: "chip-plan" },
-  import: { label: "Imported", chipClass: "chip-import" },
-  daily: { label: "Daily", chipClass: "chip-muted" },
-  note: { label: "Note", chipClass: "chip-note" },
+  manual: { label: t("Manual"), chipClass: "chip-note" },
+  scratch: { label: t("Scratch"), chipClass: "chip-scratch" },
+  plan: { label: t("Plan"), chipClass: "chip-plan" },
+  import: { label: t("Imported"), chipClass: "chip-import" },
+  daily: { label: t("Daily"), chipClass: "chip-muted" },
+  note: { label: t("Note"), chipClass: "chip-note" },
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 interface FrontmatterEntry {
   key: string;
@@ -128,7 +129,7 @@ type FormatAction =
 function kindMeta(kind: string): { label: string; chipClass: string } {
   const known = KIND_META[kind?.toLowerCase() ?? ""];
   if (known) return known;
-  const label = kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : "Note";
+  const label = kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : t("Note");
   return { label, chipClass: "chip-muted" };
 }
 
@@ -136,7 +137,7 @@ function formatUpdated(modifiedTs: number, fallback?: string): string {
   const ms = modifiedTs > 0 ? (modifiedTs < 1_000_000_000_000 ? modifiedTs * 1000 : modifiedTs) : Number.NaN;
   const date = new Date(ms);
   if (!Number.isFinite(ms) || Number.isNaN(date.getTime())) {
-    return fallback?.trim() || "Unknown";
+    return fallback?.trim() || t("Unknown");
   }
   const now = new Date();
   const sameDay = (a: Date, b: Date) =>
@@ -144,18 +145,16 @@ function formatUpdated(modifiedTs: number, fallback?: string): string {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  if (sameDay(date, now)) return `Today ${time}`;
-  if (sameDay(date, yesterday)) return `Yesterday ${time}`;
-  const day = date.getDate();
-  const month = MONTHS[date.getMonth()];
-  if (date.getFullYear() === now.getFullYear()) return `${day} ${month} ${time}`;
-  return `${day} ${month} ${date.getFullYear()}`;
+  if (sameDay(date, now)) return t("Today {0}", time);
+  if (sameDay(date, yesterday)) return t("Yesterday {0}", time);
+  if (date.getFullYear() === now.getFullYear()) return `${formatMonthDay(date)} ${time}`;
+  return formatMonthDay(date, { year: true });
 }
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "string" && error.trim()) return error.trim();
-  return "Something went wrong";
+  return t("Something went wrong");
 }
 
 const UNREAD_FOLDERS = ["notes", "conversations", "plans"];
@@ -342,31 +341,32 @@ function DetailHeader({
   updatedLabel: string;
   frontmatter: FrontmatterEntry[];
 }) {
-  const source = detail.source?.trim() || kindInfo.label;
+  const rawSource = detail.source?.trim();
+  const source = rawSource ? t(rawSource) : kindInfo.label;
   const extraEntries = frontmatter.length > 8 ? frontmatter.length - 8 : 0;
   return (
     <>
-      <h2 className="detail-title">{detail.title?.trim() || "Untitled Note"}</h2>
+      <h2 className="detail-title">{detail.title?.trim() || t("Untitled Note")}</h2>
       <div className="detail-meta">
-        <span>Updated {updatedLabel}</span>
+        <span>{t("Updated")} {updatedLabel}</span>
         <span className="dot" />
         <span>{source}</span>
         <span className="dot" />
-        <span>Plain Markdown</span>
+        <span>{t("Plain Markdown")}</span>
       </div>
       <div className="detail-provenance">
         <NoteIcon className="ico" aria-hidden="true" />
         <code title={detail.path}>{detail.path}</code>
       </div>
       {frontmatter.length > 0 ? (
-        <div className="detail-frontmatter" aria-label="Frontmatter metadata">
+        <div className="detail-frontmatter" aria-label={t("Frontmatter metadata")}>
           {frontmatter.slice(0, 8).map((entry) => (
             <span className="detail-fm-item" key={entry.key} title={`${entry.key}: ${entry.value}`}>
               <b>{entry.key}</b>
               <span>{entry.value}</span>
             </span>
           ))}
-          {extraEntries > 0 ? <span className="detail-fm-more">+{extraEntries} more</span> : null}
+          {extraEntries > 0 ? <span className="detail-fm-more">{t("+{0} more", extraEntries)}</span> : null}
         </div>
       ) : null}
       <div className="detail-rule" />
@@ -454,7 +454,7 @@ function NoteSurface({
   const { showToast } = useToast();
   const kindInfo = kindMeta(detail.kind);
   const updatedLabel = formatUpdated(detail.modifiedTs, detail.date);
-  const title = detail.title?.trim() || "Untitled Note";
+  const title = detail.title?.trim() || t("Untitled Note");
   const parsedRead = useMemo(() => parseFrontmatter(detail.content), [detail.content]);
 
   const [editing, setEditing] = useState<boolean>(() => Boolean(initialEditing && canEdit));
@@ -595,7 +595,7 @@ function NoteSurface({
       if (matches.length === 0) {
         setFindCount(0);
         setFindIndex(0);
-        showToast("No matches");
+        showToast(t("No matches"));
         return;
       }
       const nextIndex = (findIndex + direction + matches.length) % matches.length;
@@ -611,7 +611,7 @@ function NoteSurface({
       setFindCount(0);
       setFindIndex(0);
       clearReadHighlights();
-      showToast("No matches");
+      showToast(t("No matches"));
       return;
     }
     const nextIndex = (findIndex + direction + ranges.length) % ranges.length;
@@ -719,7 +719,7 @@ function NoteSurface({
   const handleUndo = () => {
     const previous = undoStackRef.current.pop();
     if (previous === undefined) {
-      showToast("Nothing to undo");
+      showToast(t("Nothing to undo"));
       return;
     }
     redoStackRef.current.push(draft);
@@ -733,7 +733,7 @@ function NoteSurface({
   const handleRedo = () => {
     const next = redoStackRef.current.pop();
     if (next === undefined) {
-      showToast("Nothing to redo");
+      showToast(t("Nothing to redo"));
       return;
     }
     undoStackRef.current.push(draft);
@@ -851,7 +851,7 @@ function NoteSurface({
     reportEditing(false);
     reportSplit(false);
     reportDraft(detail.content);
-    showToast("Editing cancelled · changes discarded");
+    showToast(t("Editing cancelled · changes discarded"));
   };
 
   const toggleSplit = () => {
@@ -869,7 +869,7 @@ function NoteSurface({
     try {
       const outcome = await onSave(draftRef.current);
       if (!outcome.ok) {
-        setSaveError(outcome.message || "Couldn't save the note");
+        setSaveError(outcome.message || t("Couldn't save the note"));
         return;
       }
       setEditing(false);
@@ -883,7 +883,7 @@ function NoteSurface({
       lastTypingPushRef.current = 0;
     } catch (error) {
       setSaveError(errorMessage(error));
-      showToast(`Save failed · ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Save failed · {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -1028,11 +1028,11 @@ function NoteSurface({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [shortcutsEnabled, pageActive, canEdit, canDelete, shortcuts]);
 
-  const subtitle = editing
-    ? `Editing · ${kindInfo.label}`
-    : `${kindInfo.label}${detail.starred ? " · Starred" : ""}${!canEdit ? " · Read-only" : ""}${
-        surface === "modal" ? ` · ${updatedLabel}` : ""
-      }`;
+  const subtitleParts = [kindInfo.label];
+  if (detail.starred) subtitleParts.push(t("Starred"));
+  if (!canEdit) subtitleParts.push(t("Read-only"));
+  if (surface === "modal" && updatedLabel) subtitleParts.push(updatedLabel);
+  const subtitle = editing ? t("Editing · {0}", kindInfo.label) : subtitleParts.join(" · ");
 
   const readBody = parsedRead.body;
   const modelessBusy = busyAction !== null || saving;
@@ -1044,41 +1044,41 @@ function NoteSurface({
         value={findQuery}
         onChange={(event) => handleFindQueryChange(event.target.value)}
         onKeyDown={handleFindInputKeyDown}
-        placeholder="Find in document"
-        aria-label="Find in document"
+        placeholder={t("Find in document")}
+        aria-label={t("Find in document")}
         autoComplete="off"
       />
       <span className="find-count" aria-live="polite">
-        {findQuery.trim() ? (findCount > 0 ? `${findIndex + 1} of ${findCount}` : "No matches") : ""}
+        {findQuery.trim() ? (findCount > 0 ? t("{0} of {1}", findIndex + 1, findCount) : t("No matches")) : ""}
       </span>
-      <button type="button" title="Previous match" aria-label="Previous match" onClick={() => handleFindStep(-1)}>
+      <button type="button" title={t("Previous match")} aria-label={t("Previous match")} onClick={() => handleFindStep(-1)}>
         ↑
       </button>
-      <button type="button" title="Next match" aria-label="Next match" onClick={() => handleFindStep(1)}>
+      <button type="button" title={t("Next match")} aria-label={t("Next match")} onClick={() => handleFindStep(1)}>
         ↓
       </button>
-      <button type="button" title="Close find" aria-label="Close find" onClick={closeFind}>
+      <button type="button" title={t("Close find")} aria-label={t("Close find")} onClick={closeFind}>
         ✕
       </button>
     </div>
   ) : null;
 
   const editorToolbar: ReactNode = editing ? (
-    <div className="editor-toolbar" role="toolbar" aria-label="Markdown formatting">
-      <button className="dt-btn" type="button" title="Heading" aria-label="Heading" onClick={() => applyFormat("heading")}>
+    <div className="editor-toolbar" role="toolbar" aria-label={t("Markdown formatting")}>
+      <button className="dt-btn" type="button" title={t("Heading")} aria-label={t("Heading")} onClick={() => applyFormat("heading")}>
         H2
       </button>
-      <button className="dt-btn" type="button" title="Bold (⌘B)" aria-label="Bold" onClick={() => applyFormat("bold")}>
+      <button className="dt-btn" type="button" title={t("Bold (⌘B)")} aria-label={t("Bold")} onClick={() => applyFormat("bold")}>
         <b>B</b>
       </button>
-      <button className="dt-btn" type="button" title="Italic (⌘I)" aria-label="Italic" onClick={() => applyFormat("italic")}>
+      <button className="dt-btn" type="button" title={t("Italic (⌘I)")} aria-label={t("Italic")} onClick={() => applyFormat("italic")}>
         <i>I</i>
       </button>
       <button
         className="dt-btn"
         type="button"
-        title="Strikethrough"
-        aria-label="Strikethrough"
+        title={t("Strikethrough")}
+        aria-label={t("Strikethrough")}
         onClick={() => applyFormat("strike")}
       >
         <s>S</s>
@@ -1086,24 +1086,24 @@ function NoteSurface({
       <button
         className="dt-btn"
         type="button"
-        title="Inline code"
-        aria-label="Inline code"
+        title={t("Inline code")}
+        aria-label={t("Inline code")}
         onClick={() => applyFormat("code")}
       >
         {"</>"}
       </button>
-      <button className="dt-btn" type="button" title="Link" aria-label="Link" onClick={() => applyFormat("link")}>
+      <button className="dt-btn" type="button" title={t("Link")} aria-label={t("Link")} onClick={() => applyFormat("link")}>
         ↗
       </button>
-      <button className="dt-btn" type="button" title="Quote" aria-label="Quote" onClick={() => applyFormat("quote")}>
+      <button className="dt-btn" type="button" title={t("Quote")} aria-label={t("Quote")} onClick={() => applyFormat("quote")}>
         ”
       </button>
       <span className="dt-sep" />
       <button
         className="dt-btn"
         type="button"
-        title="Bullet list"
-        aria-label="Bullet list"
+        title={t("Bullet list")}
+        aria-label={t("Bullet list")}
         onClick={() => applyFormat("bullet")}
       >
         •
@@ -1111,8 +1111,8 @@ function NoteSurface({
       <button
         className="dt-btn"
         type="button"
-        title="Numbered list"
-        aria-label="Numbered list"
+        title={t("Numbered list")}
+        aria-label={t("Numbered list")}
         onClick={() => applyFormat("ordered")}
       >
         1.
@@ -1120,8 +1120,8 @@ function NoteSurface({
       <button
         className="dt-btn"
         type="button"
-        title="Code block"
-        aria-label="Code block"
+        title={t("Code block")}
+        aria-label={t("Code block")}
         onClick={() => applyFormat("codeblock")}
       >
         {"{ }"}
@@ -1130,14 +1130,14 @@ function NoteSurface({
       <button
         className={`dt-btn${findOpen ? " accent" : ""}`}
         type="button"
-        title="Find in document (⌘F)"
-        aria-label="Find in document"
+        title={t("Find in document (⌘F)")}
+        aria-label={t("Find in document")}
         aria-pressed={findOpen}
         onClick={openFind}
       >
         <SearchIcon className="ico" />
       </button>
-      <button className="dt-btn" type="button" title="Undo" aria-label="Undo" onClick={handleUndo}>
+      <button className="dt-btn" type="button" title={t("Undo")} aria-label={t("Undo")} onClick={handleUndo}>
         <svg
           className="ico"
           viewBox="0 0 24 24"
@@ -1152,7 +1152,7 @@ function NoteSurface({
           <path d="M20 17a7 7 0 0 0-7-7H4" />
         </svg>
       </button>
-      <button className="dt-btn" type="button" title="Redo" aria-label="Redo" onClick={handleRedo}>
+      <button className="dt-btn" type="button" title={t("Redo")} aria-label={t("Redo")} onClick={handleRedo}>
         <svg
           className="ico"
           viewBox="0 0 24 24"
@@ -1175,7 +1175,7 @@ function NoteSurface({
       ref={toolbarRef}
       className={`detail-toolbar${surface === "pane" ? " sticky" : " in-modal"}`}
       role="toolbar"
-      aria-label="Note toolbar"
+      aria-label={t("Note toolbar")}
     >
       <span className="dt-title" title={title}>
         {title}
@@ -1185,8 +1185,8 @@ function NoteSurface({
       <button
         className={`dt-btn${detail.starred ? " is-active" : ""}`}
         type="button"
-        title={detail.starred ? "Remove favorite (⌘⇧S)" : "Add favorite (⌘⇧S)"}
-        aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+        title={detail.starred ? t("Remove favorite (⌘⇧S)") : t("Add favorite (⌘⇧S)")}
+        aria-label={detail.starred ? t("Remove favorite") : t("Add favorite")}
         aria-pressed={detail.starred}
         disabled={modelessBusy}
         onClick={() => void handleStarClick()}
@@ -1196,8 +1196,8 @@ function NoteSurface({
       <button
         className={`dt-btn${split ? " accent" : ""}`}
         type="button"
-        title={"Toggle split preview (⌘\\)"}
-        aria-label="Toggle split preview"
+        title={t("Toggle split preview (⌘\\)")}
+        aria-label={t("Toggle split preview")}
         aria-pressed={split}
         onClick={toggleSplit}
       >
@@ -1207,29 +1207,29 @@ function NoteSurface({
         <button
           className="dt-btn"
           type="button"
-          title="Open in large editor (90%)"
-          aria-label="Open in large editor"
+          title={t("Open in large editor (90%)")}
+          aria-label={t("Open in large editor")}
           onClick={onExpand}
         >
           <ExpandIcon className="ico" />
         </button>
       ) : null}
       <span className="dt-sep" />
-      <button className="dt-btn" type="button" title="Cancel (Esc)" aria-label="Cancel editing" onClick={cancelEdit}>
+      <button className="dt-btn" type="button" title={t("Cancel (Esc)")} aria-label={t("Cancel editing")} onClick={cancelEdit}>
         {surface === "pane" ? <XIcon className="ico" /> : <BackIcon className="ico" />}
       </button>
       <button
         className="dt-btn save"
         type="button"
-        title="Save (⌘S)"
-        aria-label="Save note"
+        title={t("Save (⌘S)")}
+        aria-label={t("Save note")}
         disabled={saving}
         onClick={() => void handleSave()}
       >
         {saving ? <span className="ui-spinner" aria-hidden="true" /> : <SaveIcon className="ico" />}
       </button>
       {surface === "modal" && onClose ? (
-        <button className="dt-btn" type="button" title="Close editor" aria-label="Close editor" onClick={onClose}>
+        <button className="dt-btn" type="button" title={t("Close editor")} aria-label={t("Close editor")} onClick={onClose}>
           <XIcon className="ico" />
         </button>
       ) : null}
@@ -1239,7 +1239,7 @@ function NoteSurface({
       ref={toolbarRef}
       className={`detail-toolbar${surface === "pane" ? " sticky" : " in-modal"}`}
       role="toolbar"
-      aria-label="Note toolbar"
+      aria-label={t("Note toolbar")}
     >
       <span className="dt-title" title={title}>
         {title}
@@ -1250,8 +1250,8 @@ function NoteSurface({
         <button
           className="dt-btn"
           type="button"
-          title="Open in large editor (90%)"
-          aria-label="Open in large editor"
+          title={t("Open in large editor (90%)")}
+          aria-label={t("Open in large editor")}
           onClick={onExpand}
         >
           <ExpandIcon className="ico" />
@@ -1260,8 +1260,8 @@ function NoteSurface({
       <button
         className={`dt-btn${findOpen ? " accent" : ""}`}
         type="button"
-        title="Find in document (⌘F)"
-        aria-label="Find in document"
+        title={t("Find in document (⌘F)")}
+        aria-label={t("Find in document")}
         aria-pressed={findOpen}
         onClick={openFind}
       >
@@ -1270,8 +1270,8 @@ function NoteSurface({
       <button
         className={`dt-btn${busyAction === "refresh" ? " is-spinning" : ""}`}
         type="button"
-        title="Refresh (⌘R)"
-        aria-label="Refresh note"
+        title={t("Refresh (⌘R)")}
+        aria-label={t("Refresh note")}
         disabled={modelessBusy}
         onClick={() => void handleRefreshClick()}
       >
@@ -1280,8 +1280,8 @@ function NoteSurface({
       <button
         className={`dt-btn${detail.starred ? " is-active" : ""}`}
         type="button"
-        title={detail.starred ? "Remove favorite (⌘⇧S)" : "Add favorite (⌘⇧S)"}
-        aria-label={detail.starred ? "Remove favorite" : "Add favorite"}
+        title={detail.starred ? t("Remove favorite (⌘⇧S)") : t("Add favorite (⌘⇧S)")}
+        aria-label={detail.starred ? t("Remove favorite") : t("Add favorite")}
         aria-pressed={detail.starred}
         disabled={modelessBusy}
         onClick={() => void handleStarClick()}
@@ -1289,15 +1289,15 @@ function NoteSurface({
         <StarIcon className="ico" />
       </button>
       {canEdit ? (
-        <button className="dt-btn" type="button" title="Edit (⌘E)" aria-label="Edit note" onClick={startEdit}>
+        <button className="dt-btn" type="button" title={t("Edit (⌘E)")} aria-label={t("Edit note")} onClick={startEdit}>
           <EditIcon className="ico" />
         </button>
       ) : null}
       <button
         className="dt-btn"
         type="button"
-        title="Copy path"
-        aria-label="Copy path"
+        title={t("Copy path")}
+        aria-label={t("Copy path")}
         onClick={() => onCopyPath("path")}
       >
         <CopyIcon className="ico" />
@@ -1306,8 +1306,8 @@ function NoteSurface({
         <button
           className="dt-btn danger"
           type="button"
-          title="Delete (⌘Delete)"
-          aria-label="Delete note"
+          title={t("Delete (⌘Delete)")}
+          aria-label={t("Delete note")}
           disabled={modelessBusy}
           onClick={() => void handleDeleteClick()}
         >
@@ -1319,8 +1319,8 @@ function NoteSurface({
         <button
           className="dt-btn"
           type="button"
-          title="More actions (⌘.)"
-          aria-label="More actions"
+          title={t("More actions (⌘.)")}
+          aria-label={t("More actions")}
           aria-haspopup="menu"
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((open) => !open)}
@@ -1328,7 +1328,7 @@ function NoteSurface({
           <MoreIcon className="ico" />
         </button>
         {moreOpen ? (
-          <div className="more-menu" role="menu" aria-label="More actions" ref={menuRef}>
+          <div className="more-menu" role="menu" aria-label={t("More actions")} ref={menuRef}>
             <button
               className="more-item"
               type="button"
@@ -1351,7 +1351,7 @@ function NoteSurface({
               }}
             >
               <CopyIcon className="ico" aria-hidden="true" />
-              Copy full path on this device
+              {t("Copy full path on this device")}
             </button>
             <button
               className="more-item"
@@ -1363,13 +1363,13 @@ function NoteSurface({
               }}
             >
               <ExportIcon className="ico" aria-hidden="true" />
-              Export PDF
+              {t("Export PDF")}
             </button>
           </div>
         ) : null}
       </div>
       {surface === "modal" && onClose ? (
-        <button className="dt-btn" type="button" title="Close (Esc)" aria-label="Close note editor" onClick={onClose}>
+        <button className="dt-btn" type="button" title={t("Close (Esc)")} aria-label={t("Close note editor")} onClick={onClose}>
           <XIcon className="ico" />
         </button>
       ) : null}
@@ -1384,7 +1384,7 @@ function NoteSurface({
     onKeyDown: handleEditorKeyDown,
     onPaste: (event: React.ClipboardEvent<HTMLTextAreaElement>) => void handleEditorPaste(event),
     spellCheck: false,
-    "aria-label": "Note content",
+    "aria-label": t("Note content"),
   };
 
   return (
@@ -1393,29 +1393,29 @@ function NoteSurface({
       {editorToolbar}
       {editing && saveError ? (
         <div className="note-error note-save-error" role="alert">
-          <span>Save failed · {saveError}</span>
+          <span>{t("Save failed ·")} {saveError}</span>
           <button type="button" onClick={() => setSaveError(null)}>
-            Dismiss
+            {t("Dismiss")}
           </button>
         </div>
       ) : null}
       {!editing && readError ? (
         <div className="note-error note-read-error" role="alert">
-          <span>Couldn't refresh this note · {readError}</span>
+          <span>{t("Couldn't refresh this note ·")} {readError}</span>
           <button type="button" onClick={() => void handleRefreshClick()}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : null}
       {!editing && !detail.exists ? (
         <div className="note-error note-warning" role="status">
-          <span>This file is missing on disk. It may have been moved or deleted.</span>
+          <span>{t("This file is missing on disk. It may have been moved or deleted.")}</span>
         </div>
       ) : null}
       {editing ? (
         <div className="detail-chips detail-edit-chips">
           <span className={`chip ${kindInfo.chipClass}`}>{kindInfo.label}</span>
-          <span className="chip chip-muted">Editing</span>
+          <span className="chip chip-muted">{t("Editing")}</span>
           <span className="detail-edit-path" title={detail.path}>
             {detail.path}
           </span>
@@ -1434,7 +1434,7 @@ function NoteSurface({
         split ? (
           <div className="split-view">
             <textarea {...textareaProps} onScroll={handleEditorScroll} />
-            <Markdown content={previewBody.trim() ? previewBody : "Nothing to preview yet."} className="preview-pane" />
+            <Markdown content={previewBody.trim() ? previewBody : t("Nothing to preview yet.")} className="preview-pane" />
           </div>
         ) : (
           <textarea {...textareaProps} />
@@ -1443,7 +1443,7 @@ function NoteSurface({
         <Markdown content={readBody} className={surface === "modal" ? "modal-transcript" : "detail-body"} />
       ) : (
         <div className={`${surface === "modal" ? "modal-transcript" : "detail-body"} detail-empty`}>
-          This note is empty.{canEdit ? " Click Edit to add content." : ""}
+          {t("This note is empty.")}{canEdit ? " Click Edit to add content." : ""}
         </div>
       )}
     </>
@@ -1547,9 +1547,9 @@ export default function NotesPage() {
       }
       const insertion = parts.join("\n");
       setComposerContent((prev) => (prev.trim() ? `${prev}\n\n${insertion}` : insertion));
-      showToast(parts.length === 1 ? "Attachment saved" : `${parts.length} attachments saved`, { tone: "success" });
+      showToast(parts.length === 1 ? t("Attachment saved") : t("{0} attachments saved", parts.length), { tone: "success" });
     } catch (cause) {
-      showToast(`Could not save attachment: ${cause instanceof Error ? cause.message : String(cause)}`, { tone: "error" });
+      showToast(t("Could not save attachment: {0}", cause instanceof Error ? cause.message : String(cause)), { tone: "error" });
     }
   };
   const composerRef = useRef<HTMLDivElement>(null);
@@ -1641,7 +1641,7 @@ export default function NotesPage() {
   const handleSelectItem = useCallback(
     (key: string, item: ContentItem) => {
       if (inlineEditing) {
-        if (key !== selectedPath) showToast("Save or cancel the current edit first", { tone: "error" });
+        if (key !== selectedPath) showToast(t("Save or cancel the current edit first"), { tone: "error" });
         return;
       }
       pendingCreatedPathRef.current = null;
@@ -1674,7 +1674,7 @@ export default function NotesPage() {
 
   const handleFilterChange = (patch: Partial<NotesFilter>) => {
     if (inlineEditing) {
-      showToast("Save or cancel the current edit first", { tone: "error" });
+      showToast(t("Save or cancel the current edit first"), { tone: "error" });
       return;
     }
     pendingCreatedPathRef.current = null;
@@ -1683,7 +1683,7 @@ export default function NotesPage() {
 
   const resetFilters = () => {
     if (inlineEditing) {
-      showToast("Save or cancel the current edit first", { tone: "error" });
+      showToast(t("Save or cancel the current edit first"), { tone: "error" });
       return;
     }
     pendingCreatedPathRef.current = null;
@@ -1692,7 +1692,7 @@ export default function NotesPage() {
 
   const handleListRefresh = async () => {
     await refreshNotes();
-    showToast("Notes refreshed");
+    showToast(t("Notes refreshed"));
   };
 
   const focusComposer = () => {
@@ -1706,12 +1706,12 @@ export default function NotesPage() {
   const handleComposerSubmit = async () => {
     if (creating) return;
     if (inlineEditing) {
-      showToast("Save or cancel the current edit first", { tone: "error" });
+      showToast(t("Save or cancel the current edit first"), { tone: "error" });
       return;
     }
     const rawContent = composerContent;
     if (!rawContent.trim()) {
-      showToast("Write something before saving the note", { tone: "error" });
+      showToast(t("Write something before saving the note"), { tone: "error" });
       composerContentRef.current?.focus();
       return;
     }
@@ -1731,9 +1731,9 @@ export default function NotesPage() {
       pendingCreatedPathRef.current = result.path;
       setSelectedPath(result.path);
       void openContent(result.path);
-      showToast(result.committed ? "Quick note saved · committed to Git" : "Quick note saved", { tone: "success" });
+      showToast(result.committed ? t("Quick note saved · committed to Git") : t("Quick note saved"), { tone: "success" });
     } catch (cause) {
-      showToast(`Couldn't save note · ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't save note · {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setCreating(false);
     }
@@ -1744,25 +1744,25 @@ export default function NotesPage() {
     const next = !detail.starred;
     try {
       await setContentFavorite(next);
-      showToast(next ? "Added to favorites" : "Removed from favorites");
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"));
     } catch (cause) {
-      showToast(`Couldn't update favorite · ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't update favorite · {0}", errorMessage(cause)), { tone: "error" });
     }
   };
 
   const handleRefreshNote = async () => {
     await Promise.all([refreshNotes(), detail ? refreshContent() : Promise.resolve()]);
-    showToast("Refreshed from disk");
+    showToast(t("Refreshed from disk"));
   };
 
   const handleSaveNote = async (contentText: string): Promise<SaveOutcome> => {
     try {
       const result = await saveContentDetail(contentText);
-      showToast(result.committed ? "Note saved · committed to Git" : "Note saved", { tone: "success" });
+      showToast(result.committed ? t("Note saved · committed to Git") : t("Note saved"), { tone: "success" });
       return { ok: true };
     } catch (cause) {
       const message = errorMessage(cause);
-      showToast(`Save failed · ${message}`, { tone: "error" });
+      showToast(t("Save failed · {0}", message), { tone: "error" });
       return { ok: false, message };
     }
   };
@@ -1791,10 +1791,10 @@ export default function NotesPage() {
       setSelectedPath(null);
       if (fromModal) closeModal();
       if (result.canUndo) {
-        showToast("Note moved to Recently Deleted", {
+        showToast(t("Note moved to Recently Deleted"), {
           duration: 6000,
           action: {
-            label: "Undo",
+            label: t("Undo"),
             onClick: async () => {
               try {
                 const undone = await undoDelete();
@@ -1803,18 +1803,18 @@ export default function NotesPage() {
                   setSelectedPath(restored);
                   void openContent(restored);
                 }
-                showToast("Note restored", { tone: "success" });
+                showToast(t("Note restored"), { tone: "success" });
               } catch (cause) {
-                showToast(`Couldn't restore note · ${errorMessage(cause)}`, { tone: "error" });
+                showToast(t("Couldn't restore note · {0}", errorMessage(cause)), { tone: "error" });
               }
             },
           },
         });
       } else {
-        showToast(result.message || "Note deleted");
+        showToast(result.message || t("Note deleted"));
       }
     } catch (cause) {
-      showToast(`Couldn't delete note · ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't delete note · {0}", errorMessage(cause)), { tone: "error" });
     }
   };
 
@@ -1844,44 +1844,44 @@ export default function NotesPage() {
     const target = mode === "full" && syncDir ? joinPath(syncDir, detail.path) : detail.path;
     const ok = await copyText(target);
     if (!ok) {
-      showToast("Couldn't copy path to clipboard", { tone: "error" });
+      showToast(t("Couldn't copy path to clipboard"), { tone: "error" });
       return;
     }
     if (mode === "full") {
-      showToast(syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`);
+      showToast(syncDir ? t("Full path copied · {0}", target) : t("Path copied · {0}", detail.path));
     } else {
-      showToast(`Path copied · ${detail.path}`);
+      showToast(t("Path copied · {0}", detail.path));
     }
   };
 
   const revealLabel =
     platformFlags.os === "macos"
-      ? "Reveal in Finder"
+      ? t("Reveal in Finder")
       : platformFlags.os === "windows"
-        ? "Reveal in Explorer"
-        : "Reveal in File Manager";
+        ? t("Reveal in Explorer")
+        : t("Reveal in File Manager");
 
   const handleReveal = async () => {
     if (!detail) return;
     try {
       await revealContent(detail.path);
     } catch (cause) {
-      showToast(`${revealLabel} failed · ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("{0} failed · {1}", revealLabel, errorMessage(cause)), { tone: "error" });
     }
   };
 
   const handleExportPdf = () => {
     if (!detail) return;
     if (typeof window.print !== "function") {
-      showToast("Printing isn't available in this environment", { tone: "error" });
+      showToast(t("Printing isn't available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening print dialog…");
+    showToast(t("Opening print dialog…"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (cause) {
-        showToast(`Couldn't open the print dialog: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Couldn't open the print dialog: {0}", errorMessage(cause)), { tone: "error" });
       }
     }, 80);
   };
@@ -1907,7 +1907,7 @@ export default function NotesPage() {
       return (
         <div className="note-list-state">
           <span className="ui-spinner" aria-hidden="true" />
-          <span>Loading notes…</span>
+          <span>{t("Loading notes…")}</span>
         </div>
       );
     }
@@ -1916,11 +1916,11 @@ export default function NotesPage() {
         <EmptyState
           compact
           icon={<NoteIcon className="ico" />}
-          title="Couldn't load notes"
+          title={t("Couldn't load notes")}
           description={notesError}
           action={
             <Button variant="soft" size="sm" onClick={() => void refreshNotes()}>
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -1932,11 +1932,11 @@ export default function NotesPage() {
           <EmptyState
             compact
             icon={<NoteIcon className="ico" />}
-            title="No notes match"
-            description="Try another kind filter or clear the Starred / Unread filters to see all notes."
+            title={t("No notes match")}
+            description={t("Try another kind filter or clear the Starred / Unread filters to see all notes.")}
             action={
               <Button variant="soft" size="sm" onClick={resetFilters}>
-                Show all notes
+                {t("Show all notes")}
               </Button>
             }
           />
@@ -1946,11 +1946,11 @@ export default function NotesPage() {
         <EmptyState
           compact
           icon={<NoteIcon className="ico" />}
-          title="No notes yet"
-          description="Use the quick composer above or New Note to create your first note."
+          title={t("No notes yet")}
+          description={t("Use the quick composer above or New Note to create your first note.")}
           action={
             <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
-              New Note
+              {t("New Note")}
             </Button>
           }
         />
@@ -1964,7 +1964,7 @@ export default function NotesPage() {
       return (
         <div className="note-detail-state">
           <span className="ui-spinner" aria-hidden="true" />
-          <span>Loading notes…</span>
+          <span>{t("Loading notes…")}</span>
         </div>
       );
     }
@@ -1972,11 +1972,11 @@ export default function NotesPage() {
       return (
         <EmptyState
           icon={<NoteIcon className="ico" />}
-          title="Couldn't load notes"
+          title={t("Couldn't load notes")}
           description={notesError}
           action={
             <Button variant="soft" size="sm" onClick={() => void refreshNotes()}>
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -1987,11 +1987,11 @@ export default function NotesPage() {
         return (
           <EmptyState
             icon={<NoteIcon className="ico" />}
-            title="No notes match this filter"
-            description="Nothing here matches the current kind, Starred or Unread filter. Clear the filters to browse all notes."
+            title={t("No notes match this filter")}
+            description={t("Nothing here matches the current kind, Starred or Unread filter. Clear the filters to browse all notes.")}
             action={
               <Button variant="soft" size="sm" onClick={resetFilters}>
-                Show all notes
+                {t("Show all notes")}
               </Button>
             }
           />
@@ -2000,11 +2000,11 @@ export default function NotesPage() {
       return (
         <EmptyState
           icon={<NoteIcon className="ico" />}
-          title="No notes yet"
-          description="Create your first note with the quick composer or New Note."
+          title={t("No notes yet")}
+          description={t("Create your first note with the quick composer or New Note.")}
           action={
             <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
-              New Note
+              {t("New Note")}
             </Button>
           }
         />
@@ -2014,11 +2014,11 @@ export default function NotesPage() {
       return (
         <EmptyState
           icon={<NoteIcon className="ico" />}
-          title="Select a note"
-          description="Choose a note from the list to read it here, or start a new one."
+          title={t("Select a note")}
+          description={t("Choose a note from the list to read it here, or start a new one.")}
           action={
             <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
-              New Note
+              {t("New Note")}
             </Button>
           }
         />
@@ -2053,11 +2053,11 @@ export default function NotesPage() {
       return (
         <EmptyState
           icon={<NoteIcon className="ico" />}
-          title="Couldn't open this note"
+          title={t("Couldn't open this note")}
           description={detailError}
           action={
             <Button variant="soft" size="sm" onClick={() => void openContent(selectedPath)}>
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -2067,18 +2067,18 @@ export default function NotesPage() {
       return (
         <div className="note-detail-state">
           <span className="ui-spinner" aria-hidden="true" />
-          <span>Opening note…</span>
+          <span>{t("Opening note…")}</span>
         </div>
       );
     }
     return (
       <EmptyState
         icon={<NoteIcon className="ico" />}
-        title="Select a note"
-        description="Choose a note from the list to read it here, or start a new one."
+        title={t("Select a note")}
+        description={t("Choose a note from the list to read it here, or start a new one.")}
         action={
           <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
-            New Note
+            {t("New Note")}
           </Button>
         }
       />
@@ -2100,23 +2100,23 @@ export default function NotesPage() {
       }
     >
       {pageTop.collapsed ? (
-        <PageTopRestore title="Notes" onExpand={pageTop.expand} />
+        <PageTopRestore title={t("Notes")} onExpand={pageTop.expand} />
       ) : (
         <>
       <div className="page-head">
         <div>
-          <h1>Notes</h1>
-          <div className="eyebrow">NOTES · ONE UNIFIED DOCUMENT</div>
+          <h1>{t("Notes")}</h1>
+          <div className="eyebrow">{t("NOTES · ONE UNIFIED DOCUMENT")}</div>
         </div>
         <div className="page-head-actions">
-          <PageTopCollapseButton title="Notes" onClick={pageTop.collapse} />
+          <PageTopCollapseButton title={t("Notes")} onClick={pageTop.collapse} />
           <Button variant="primary" size="sm" leadingIcon={<PlusIcon className="ico" />} onClick={focusComposer}>
-            New Note
+            {t("New Note")}
           </Button>
         </div>
       </div>
 
-      <div className="notes-toolbar" role="region" aria-label="Note filters" ref={toolbarRef}>
+      <div className="notes-toolbar" role="region" aria-label={t("Note filters")} ref={toolbarRef}>
         {KIND_FILTERS.map((filter) => (
           <button
             key={filter.value}
@@ -2134,7 +2134,7 @@ export default function NotesPage() {
           aria-pressed={starredOnly}
           onClick={() => handleFilterChange({ starredOnly: !starredOnly })}
         >
-          ★ Starred
+          {t("★ Starred")}
         </button>
         <button
           className={`filter-pill${unreadOnly ? " active" : ""}`}
@@ -2142,16 +2142,16 @@ export default function NotesPage() {
           aria-pressed={unreadOnly}
           onClick={() => handleFilterChange({ unreadOnly: !unreadOnly })}
         >
-          ● Unread
+          {t("● Unread")}
         </button>
         <span className="filter-spacer" />
         <span className="toolbar-meta">
-          {initialLoading ? "Loading…" : `${total} total`}
+          {initialLoading ? t("Loading…") : t("{0} total", total)}
         </span>
         <span className="toolbar-sort-wrap">
           <select
             className="toolbar-sort"
-            aria-label="Sort notes"
+            aria-label={t("Sort notes")}
             value={sort}
             onChange={(event) => handleFilterChange({ sort: event.target.value as ContentSort })}
           >
@@ -2166,13 +2166,13 @@ export default function NotesPage() {
         <button
           className={`toolbar-sort${notesLoading ? " is-spinning" : ""}`}
           type="button"
-          title="Refresh notes"
-          aria-label="Refresh notes"
+          title={t("Refresh notes")}
+          aria-label={t("Refresh notes")}
           disabled={notesLoading}
           onClick={() => void handleListRefresh()}
         >
           <RefreshIcon className="ico" aria-hidden="true" />
-          <span>Refresh</span>
+          <span>{t("Refresh")}</span>
         </button>
       </div>
         </>
@@ -2187,11 +2187,11 @@ export default function NotesPage() {
           aria-busy={notesLoading || notesStatus === "idle"}
         >
           <div className="note-list-top">
-            <span>Notes</span>
+            <span>{t("Notes")}</span>
             <button
               type="button"
-              title="Collapse list"
-              aria-label="Collapse note list"
+              title={t("Collapse list")}
+              aria-label={t("Collapse note list")}
               onClick={() => setCollapsed(true)}
             >
               <ChevronLeftIcon className="ico" />
@@ -2204,8 +2204,8 @@ export default function NotesPage() {
               value={composerTitle}
               onChange={(event) => setComposerTitle(event.target.value)}
               onKeyDown={handleComposerTitleKeyDown}
-              placeholder="Optional title"
-              aria-label="Note title (optional)"
+              placeholder={t("Optional title")}
+              aria-label={t("Note title (optional)")}
               disabled={creating}
               autoComplete="off"
             />
@@ -2215,24 +2215,24 @@ export default function NotesPage() {
               onChange={(event) => setComposerContent(event.target.value)}
               onKeyDown={handleComposerKeyDown}
               onPaste={(event) => void handleComposerPaste(event)}
-              placeholder="Write a quick note…"
-              aria-label="Quick note content"
+              placeholder={t("Write a quick note…")}
+              aria-label={t("Quick note content")}
               rows={2}
               disabled={creating}
               spellCheck={false}
             />
             <div className="note-composer-foot">
-              <small>Enter saves · Shift+Enter newline</small>
+              <small>{t("Enter saves · Shift+Enter newline")}</small>
               <Button
                 variant="primary"
                 size="sm"
                 className="note-composer-save"
                 loading={creating}
-                title="Save note (Enter)"
-                aria-label="Save note"
+                title={t("Save note (Enter)")}
+                aria-label={t("Save note")}
                 onClick={() => void handleComposerSubmit()}
               >
-                Save
+                {t("Save")}
               </Button>
             </div>
           </div>
@@ -2245,7 +2245,7 @@ export default function NotesPage() {
                 <div className="notes-inline-error" role="alert">
                   <span>{notesError}</span>
                   <button type="button" onClick={() => void refreshNotes()}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </div>
               ) : null}
@@ -2265,19 +2265,19 @@ export default function NotesPage() {
                     <div className="note-row-main">
                       <div className="note-row-head">
                         {item.unread ? (
-                          <span className="unread-dot" title="Unread" aria-label="Unread" role="img" />
+                          <span className="unread-dot" title={t("Unread")} aria-label={t("Unread")} role="img" />
                         ) : null}
-                        <div className="note-row-title">{item.title?.trim() || "Untitled Note"}</div>
+                        <div className="note-row-title">{item.title?.trim() || t("Untitled Note")}</div>
                       </div>
                       {item.preview?.trim() ? <div className="note-row-excerpt">{item.preview}</div> : null}
                       <div className="note-row-meta">
                         <span className={`chip ${meta.chipClass}`}>{meta.label}</span>
                         <span>{updated}</span>
-                        {readOnly ? <span className="chip chip-muted">Read-only</span> : null}
+                        {readOnly ? <span className="chip chip-muted">{t("Read-only")}</span> : null}
                       </div>
                     </div>
                     {item.starred ? (
-                      <span className="note-row-star" title="Starred" aria-label="Starred" role="img">
+                      <span className="note-row-star" title={t("Starred")} aria-label={t("Starred")} role="img">
                         ★
                       </span>
                     ) : null}
@@ -2287,7 +2287,7 @@ export default function NotesPage() {
               {hasMore ? (
                 <div className="list-pagination">
                   <span>
-                    Showing {items.length} of {total}
+                    {t("Showing")} {items.length} of {total}
                   </span>
                   <Button
                     variant="soft"
@@ -2296,13 +2296,13 @@ export default function NotesPage() {
                     leadingIcon={loadingMore ? undefined : <ChevronDownIcon className="ico" />}
                     onClick={() => triggerLoadMore()}
                   >
-                    {loadingMore ? "Loading…" : `Load more (${Math.max(total - items.length, 0)})`}
+                    {loadingMore ? t("Loading…") : t("Load more ({0})", Math.max(total - items.length, 0))}
                   </Button>
                 </div>
               ) : (
                 <div className="list-pagination done">
                   <span>
-                    Showing {items.length} of {total} · All notes loaded
+                    {t("Showing")} {items.length} of {total} {t("· All notes loaded")}
                   </span>
                 </div>
               )}
@@ -2314,12 +2314,12 @@ export default function NotesPage() {
         <div className="pane-collapsed-rail">
           <button
             type="button"
-            title="Expand note list"
-            aria-label="Expand note list"
+            title={t("Expand note list")}
+            aria-label={t("Expand note list")}
             onClick={() => setCollapsed(false)}
           >
             <ChevronRightIcon className="ico" />
-            <span className="pane-collapsed-label">Notes</span>
+            <span className="pane-collapsed-label">{t("Notes")}</span>
           </button>
         </div>
 
@@ -2327,12 +2327,12 @@ export default function NotesPage() {
           className={`pane-resizer${resizable.dragging ? " dragging" : ""}`}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize list pane"
+          aria-label={t("Resize list pane")}
           aria-valuemin={resizable.min}
           aria-valuemax={resizable.max}
           aria-valuenow={Math.round(resizable.width)}
           tabIndex={0}
-          title="Drag to resize · ←/→ 16px · Shift 64px · Home/End · Double-click reset"
+          title={t("Drag to resize · ←/→ 16px · Shift 64px · Home/End · Double-click reset")}
           onPointerDown={resizable.onPointerDown}
           onKeyDown={resizable.onKeyDown}
           onDoubleClick={resizable.onDoubleClick}
@@ -2344,7 +2344,7 @@ export default function NotesPage() {
       {modalOpen && activeDetail ? (
         <ContentModal
           open={modalOpen}
-          title={activeDetail.title?.trim() || "Untitled Note"}
+          title={activeDetail.title?.trim() || t("Untitled Note")}
           detail
           hideHead
           onClose={handleModalRequestClose}
@@ -2380,11 +2380,11 @@ export default function NotesPage() {
       {detail && detail.exists && !detail.isBinary && !detail.path.startsWith("conversations/")
         ? createPortal(
             <div className="sp-print-doc" aria-hidden="true">
-              <h1>{detail.title?.trim() || "Untitled Note"}</h1>
+              <h1>{detail.title?.trim() || t("Untitled Note")}</h1>
               <div className="sp-print-meta">
                 {[
                   kindMeta(detail.kind).label,
-                  detail.source,
+                  detail.source ? t(detail.source) : detail.source,
                   detail.path,
                   formatUpdated(detail.modifiedTs, detail.date),
                 ]

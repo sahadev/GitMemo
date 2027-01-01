@@ -1,5 +1,6 @@
 import { RefreshIcon, SearchIcon } from "../ui";
 import { formatShortcutLabel, useGitSync, usePage, usePlatformFlags, useShortcutSettings, useToast } from "../../hooks";
+import { t } from "../../i18n";
 
 export default function Topbar() {
   const { setPage } = usePage();
@@ -11,19 +12,19 @@ export default function Topbar() {
     <header className="topbar">
       <button className="search-trigger" type="button" onClick={() => setPage("search")}>
         <SearchIcon className="ico" />
-        <span>Search notes, conversations, clips…</span>
+        <span>{t("Search notes, conversations, clips…")}</span>
         <kbd>{formatShortcutLabel(shortcuts.appSearch, os)}</kbd>
       </button>
       <div className="top-actions">
         <button
           className="icon-btn"
           type="button"
-          title="Sync"
+          title={t("Sync")}
           disabled={syncing}
           onClick={() => {
             void syncNow()
               .then((result) => {
-                if (result) showToast(result.message || (result.ok ? "Synced" : "Sync failed"));
+                if (result) showToast(result.message || (result.ok ? t("Synced") : t("Sync failed")));
               })
               .catch((cause) => showToast(String(cause), { tone: "error" }));
           }}
@@ -39,7 +40,7 @@ export default function Topbar() {
           }}
         >
           <span>＋</span>
-          <span>Quick note</span>
+          <span>{t("Quick note")}</span>
         </button>
       </div>
     </header>

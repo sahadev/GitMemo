@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { t } from "../i18n";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -40,10 +41,10 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     if (this.props.compact) {
       return (
         <div className="ui-error-boundary ui-error-boundary--compact" role="alert">
-          <h3>{this.props.scope ? `${this.props.scope} could not load` : "This section could not load"}</h3>
-          <p>{this.state.error?.message || "Unexpected rendering error."}</p>
+          <h3>{this.props.scope ? t("{0} could not load", this.props.scope) : t("This section could not load")}</h3>
+          <p>{this.state.error?.message || t("Unexpected rendering error.")}</p>
           <button type="button" className="ui-btn ui-btn--soft ui-btn--sm" onClick={retry}>
-            Try again
+            {t("Try again")}
           </button>
         </div>
       );
@@ -51,12 +52,12 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     return (
       <div className="ui-error-boundary ui-error-boundary--full" role="alert">
         <div className="ui-error-boundary__card">
-          <span className="ui-error-boundary__eyebrow">RENDER ERROR</span>
-          <h2>Something went wrong</h2>
-          <p>GitMemo hit a render error. Retry the current view without restarting the app.</p>
+          <span className="ui-error-boundary__eyebrow">{t("RENDER ERROR")}</span>
+          <h2>{t("Something went wrong")}</h2>
+          <p>{t("GitMemo hit a render error. Retry the current view without restarting the app.")}</p>
           <pre>{this.state.error?.message}</pre>
           <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={retry}>
-            Try again
+            {t("Try again")}
           </button>
         </div>
       </div>

@@ -156,3 +156,4 @@ export { useShortcutSettings, formatShortcutLabel, DEFAULT_SHORTCUTS } from "./u
 export { useAttachmentUploader } from "./useAttachmentUploader";
 export { useNativeFileDrop } from "./useNativeFileDrop";
 export { useDocumentPrint } from "./useDocumentPrint";
+export { useLocale } from "./useLocale";

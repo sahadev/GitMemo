@@ -51,15 +51,46 @@ const DEFAULT_PREFERENCES: AppPreferences = {
   sidebarCollapsed: false,
 };
 
+const PAGE_IDS: PageId[] = [
+  "overview",
+  "search",
+  "notes",
+  "conversations",
+  "clips",
+  "favorites",
+  "imports",
+  "config",
+  "localfiles",
+  "vault",
+  "settings",
+];
+
+function initialPage(): PageId {
+  try {
+    const stored = sessionStorage.getItem("gitmemo-2.0-page");
+    if (stored && (PAGE_IDS as string[]).includes(stored)) return stored as PageId;
+  } catch {
+    /* sessionStorage unavailable */
+  }
+  return "overview";
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       view: START_VIEW,
-      page: "overview",
+      page: initialPage(),
       pendingOpenPath: null,
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
-      setPage: (page) => set({ page }),
+      setPage: (page) => {
+        try {
+          sessionStorage.setItem("gitmemo-2.0-page", page);
+        } catch {
+          /* sessionStorage unavailable */
+        }
+        set({ page });
+      },
       setPendingOpenPath: (pendingOpenPath) => set({ pendingOpenPath }),
       consumePendingOpenPath: () => set({ pendingOpenPath: null }),
       setTheme: (theme) => set({ theme }),

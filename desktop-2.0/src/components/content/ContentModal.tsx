@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "../../hooks";
 import { XIcon } from "../ui";
+import { t } from "../../i18n";
 
 export interface ContentModalProps {
   open: boolean;
@@ -38,13 +39,13 @@ export default function ContentModal({ open, title, onClose, children, detail = 
         className={`modal-card${detail ? " is-detail" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label={title ?? "Details"}
+        aria-label={title ?? t("Details")}
         tabIndex={-1}
       >
         {!hideHead ? (
           <div className="modal-head">
             <h2>{title}</h2>
-            <button className="icon-btn" type="button" aria-label="Close" onClick={onClose}>
+            <button className="icon-btn" type="button" aria-label={t("Close")} onClick={onClose}>
               <XIcon className="ico" />
             </button>
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { cx } from "./cx";
 import { IconButton } from "./IconButton";
 import { XIcon } from "./icons";
+import { t } from "../../i18n";
 
 export type DialogSize = "sm" | "md" | "lg" | "detail";
 
@@ -101,7 +102,7 @@ export function Dialog({
         {!hideHeader && (
           <header className="ui-dialog__header">
             <h2 className="ui-dialog__title">{title}</h2>
-            <IconButton label="Close" size="sm" onClick={onClose}>
+            <IconButton label={t("Close")} size="sm" onClick={onClose}>
               <XIcon />
             </IconButton>
           </header>

@@ -49,18 +49,20 @@ import {
   useDocumentPrint,
 } from "../hooks";
 import "./favorites.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 type SourceFilter = "all" | "note" | "clip" | "conversation" | "plan" | "import" | "config" | "external";
 
 const SOURCE_FILTERS: { key: SourceFilter; label: string; emptyLabel: string }[] = [
-  { key: "all", label: "All", emptyLabel: "favorite" },
-  { key: "note", label: "Notes", emptyLabel: "Note" },
-  { key: "clip", label: "Clips", emptyLabel: "Clip" },
-  { key: "conversation", label: "Conversations", emptyLabel: "Conversation" },
-  { key: "plan", label: "Plans", emptyLabel: "Plan" },
-  { key: "import", label: "Imports", emptyLabel: "Import" },
-  { key: "config", label: "Config", emptyLabel: "Config" },
-  { key: "external", label: "External", emptyLabel: "External file" },
+  { key: "all", label: t("All"), emptyLabel: "favorite" },
+  { key: "note", label: t("Notes"), emptyLabel: t("Note") },
+  { key: "clip", label: t("Clips"), emptyLabel: t("Clip") },
+  { key: "conversation", label: t("Conversations"), emptyLabel: t("Conversation") },
+  { key: "plan", label: t("Plans"), emptyLabel: t("Plan") },
+  { key: "import", label: t("Imports"), emptyLabel: t("Import") },
+  { key: "config", label: t("Config"), emptyLabel: t("Config") },
+  { key: "external", label: t("External"), emptyLabel: t("External file") },
 ];
 
 const FAVORITES_PAGE_SIZE = 8;
@@ -109,36 +111,36 @@ function matchesSourceFilter(entry: FavoriteEntry, filter: SourceFilter): boolea
 
 function sourceMeta(entry: FavoriteEntry): { label: string; tone: BadgeTone } {
   if (entry.isExternal || entry.sourceType === "external") {
-    return { label: "External file", tone: "neutral" };
+    return { label: t("External file"), tone: "neutral" };
   }
   switch (entry.sourceType) {
     case "note":
-      return { label: "Note", tone: "note" };
+      return { label: t("Note"), tone: "note" };
     case "clip":
-      return { label: "Clip", tone: "clip" };
+      return { label: t("Clip"), tone: "clip" };
     case "conversation":
-      return { label: "Conversation", tone: "conversation" };
+      return { label: t("Conversation"), tone: "conversation" };
     case "plan":
-      return { label: "Plan", tone: "plan" };
+      return { label: t("Plan"), tone: "plan" };
     case "import":
-      return { label: "Import", tone: "import" };
+      return { label: t("Import"), tone: "import" };
     case "config":
-      return { label: "Config", tone: "config" };
+      return { label: t("Config"), tone: "config" };
     default: {
       const relPath = entry.relPath ?? "";
-      if (relPath.startsWith("conversations/")) return { label: "Conversation", tone: "conversation" };
-      if (relPath.startsWith("clips/")) return { label: "Clip", tone: "clip" };
+      if (relPath.startsWith("conversations/")) return { label: t("Conversation"), tone: "conversation" };
+      if (relPath.startsWith("clips/")) return { label: t("Clip"), tone: "clip" };
       if (relPath.startsWith("plans/") || relPath.startsWith("notes/plan/")) {
-        return { label: "Plan", tone: "plan" };
+        return { label: t("Plan"), tone: "plan" };
       }
       if (relPath.startsWith("imports/") || relPath.startsWith("notes/imports/")) {
-        return { label: "Import", tone: "import" };
+        return { label: t("Import"), tone: "import" };
       }
       if (relPath.startsWith("claude-config/") || relPath.startsWith("cursor-config/")) {
-        return { label: "Config", tone: "config" };
+        return { label: t("Config"), tone: "config" };
       }
-      if (relPath.startsWith("notes/")) return { label: "Note", tone: "note" };
-      return { label: entry.source || "File", tone: SOURCE_TONE[entry.sourceType] ?? "neutral" };
+      if (relPath.startsWith("notes/")) return { label: t("Note"), tone: "note" };
+      return { label: entry.source || t("File"), tone: SOURCE_TONE[entry.sourceType] ?? "neutral" };
     }
   }
 }
@@ -167,27 +169,17 @@ function formatShortDate(value?: string | null, ts?: number): string {
   const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const dayDiff = Math.round((todayStart - dateStart) / 86400000);
   if (dayDiff === 0) {
-    return `Today ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    return t("Today {0}", date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
   }
-  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff === 1) return t("Yesterday");
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatMonthDay(date, { year: !sameYear });
 }
 
 function formatLongDate(value?: string | null, ts?: number): string {
   const date = parseDate(value, ts);
   if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 export default function FavoritesPage() {
@@ -308,7 +300,7 @@ export default function FavoritesPage() {
     !selectedIsExternal && !detail && (content.status === "loading" || content.status === "idle");
   const detailError =
     !selectedIsExternal && !detail && content.status === "error"
-      ? content.error ?? "Could not load this favorite."
+      ? content.error ?? t("Could not load this favorite.")
       : null;
   const refreshError =
     !selectedIsExternal && detail && content.status === "error" ? content.error : null;
@@ -316,7 +308,7 @@ export default function FavoritesPage() {
     selectedIsExternal && !externalDetail && external.detailStatus !== "error";
   const externalError =
     selectedIsExternal && !externalDetail && external.detailStatus === "error"
-      ? external.detailError ?? "Could not read this external file."
+      ? external.detailError ?? t("Could not read this external file.")
       : null;
 
   const canEditDetail = selectedIsExternal
@@ -336,16 +328,16 @@ export default function FavoritesPage() {
           !detail.path.startsWith("conversations/"),
       );
   const detailTitle = selectedIsExternal
-    ? basename(externalDetail?.path ?? selectedTargetPath) || selectedEntry?.title?.trim() || "Untitled favorite"
-    : detail?.title?.trim() || selectedEntry?.title?.trim() || "Untitled favorite";
+    ? basename(externalDetail?.path ?? selectedTargetPath) || selectedEntry?.title?.trim() || t("Untitled favorite")
+    : detail?.title?.trim() || selectedEntry?.title?.trim() || t("Untitled favorite");
   const selectedMeta = selectedEntry ? sourceMeta(selectedEntry) : null;
   const selectedBusy = Boolean(selectedEntry && busyTargetId === selectedEntry.targetId);
   const revealLabel =
     platform.os === "windows"
-      ? "Reveal in File Explorer"
+      ? t("Reveal in File Explorer")
       : platform.os === "linux"
-        ? "Reveal in File Manager"
-        : "Reveal in Finder";
+        ? t("Reveal in File Manager")
+        : t("Reveal in Finder");
 
   /* If a selected favorite disappears from the list (unfavorited or deleted elsewhere), close it. */
   useEffect(() => {
@@ -391,12 +383,12 @@ export default function FavoritesPage() {
   const openEntry = (entry: FavoriteEntry) => {
     const isExternalEntry = entry.isExternal || (!entry.relPath && Boolean(entry.absolutePath));
     if (!isExternalEntry && !entry.exists) {
-      showToast("Missing target — source no longer exists", { tone: "error" });
+      showToast(t("Missing target — source no longer exists"), { tone: "error" });
       return;
     }
     const absolutePath = isExternalEntry ? entry.absolutePath?.trim() : "";
     if (isExternalEntry && !absolutePath) {
-      showToast("External favorite has no path", { tone: "error" });
+      showToast(t("External favorite has no path"), { tone: "error" });
       return;
     }
     setSelectedId(entry.targetId);
@@ -435,11 +427,11 @@ export default function FavoritesPage() {
       if (isExternalEntry) external.closeExternalFile();
       if (wasSelected) closeDetailModal();
       showToast(
-        isExternalEntry ? "Removed from favorites · file on disk untouched" : "Removed from favorites",
+        isExternalEntry ? t("Removed from favorites · file on disk untouched") : t("Removed from favorites"),
         { tone: "success" },
       );
     } catch (error) {
-      showToast(`Could not remove favorite: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not remove favorite: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setBusyTargetId(null);
     }
@@ -448,16 +440,16 @@ export default function FavoritesPage() {
   const handleCopyPath = async (path: string) => {
     if (!path) return;
     const ok = await copyText(path, "path");
-    if (ok) showToast("Path copied", { tone: "success" });
+    if (ok) showToast(t("Path copied"), { tone: "success" });
   };
 
   const handleCopyContent = async (text: string) => {
     if (!text) {
-      showToast("Nothing to copy");
+      showToast(t("Nothing to copy"));
       return;
     }
     const ok = await copyText(text, "content");
-    if (ok) showToast("Content copied", { tone: "success" });
+    if (ok) showToast(t("Content copied"), { tone: "success" });
   };
 
   const startEdit = () => {
@@ -475,7 +467,7 @@ export default function FavoritesPage() {
     setSplit(false);
     setDraft("");
     setSaveError(null);
-    showToast("Back to preview · changes discarded");
+    showToast(t("Back to preview · changes discarded"));
   };
 
   const saveEdit = async () => {
@@ -488,18 +480,18 @@ export default function FavoritesPage() {
         setEditing(false);
         setSplit(false);
         setDraft("");
-        showToast("File saved", { tone: "success" });
+        showToast(t("File saved"), { tone: "success" });
       } else {
         const result = await content.saveContentDetail(draft);
         setEditing(false);
         setSplit(false);
         setDraft("");
-        showToast(result.committed ? "Saved · committed to Git" : "Saved", { tone: "success" });
+        showToast(result.committed ? t("Saved · committed to Git") : t("Saved"), { tone: "success" });
       }
     } catch (error) {
       const message = errorMessage(error);
       setSaveError(message);
-      showToast(`Save failed: ${message}`, { tone: "error" });
+      showToast(t("Save failed: {0}", message), { tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -516,25 +508,25 @@ export default function FavoritesPage() {
       const result = await content.deleteCurrentContent();
       closeDetailModal();
       if (result.canUndo) {
-        showToast(result.message || "Moved to Recently Deleted", {
+        showToast(result.message || t("Moved to Recently Deleted"), {
           duration: 7000,
           action: {
-            label: "Undo",
+            label: t("Undo"),
             onClick: async () => {
               try {
                 const undone = await content.undoDelete();
-                showToast(undone.message || "Restored from Recently Deleted", { tone: "success" });
+                showToast(undone.message || t("Restored from Recently Deleted"), { tone: "success" });
               } catch (error) {
-                showToast(`Couldn't undo delete: ${errorMessage(error)}`, { tone: "error" });
+                showToast(t("Couldn't undo delete: {0}", errorMessage(error)), { tone: "error" });
               }
             },
           },
         });
       } else {
-        showToast(result.message || "Deleted", { tone: "success" });
+        showToast(result.message || t("Deleted"), { tone: "success" });
       }
     } catch (error) {
-      showToast(`Delete failed: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Delete failed: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setDeleting(false);
     }
@@ -565,9 +557,9 @@ export default function FavoritesPage() {
       } else {
         await content.revealContent(content.detail?.path ?? selectedRelPath ?? selectedTargetPath);
       }
-      showToast("Revealed in file manager", { tone: "success" });
+      showToast(t("Revealed in file manager"), { tone: "success" });
     } catch (error) {
-      showToast(`Couldn't reveal file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Couldn't reveal file: {0}", errorMessage(error)), { tone: "error" });
     }
   };
 
@@ -587,7 +579,7 @@ export default function FavoritesPage() {
     }
     const ok = await copyText(target, "path");
     if (ok) {
-      showToast(relativeFallback ? `Relative path copied · ${target}` : `Full path copied · ${target}`, {
+      showToast(relativeFallback ? t("Relative path copied · {0}", target) : t("Full path copied · {0}", target), {
         tone: "success",
       });
     }
@@ -596,15 +588,15 @@ export default function FavoritesPage() {
   const handleExportPdf = () => {
     setMenuOpen(false);
     if (typeof window.print !== "function") {
-      showToast("Printing isn't available in this environment", { tone: "error" });
+      showToast(t("Printing isn't available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening print dialog…");
+    showToast(t("Opening print dialog…"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (error) {
-        showToast(`Couldn't open the print dialog: ${errorMessage(error)}`, { tone: "error" });
+        showToast(t("Couldn't open the print dialog: {0}", errorMessage(error)), { tone: "error" });
       }
     }, 80);
   };
@@ -639,7 +631,7 @@ export default function FavoritesPage() {
 
   const resetButton = (
     <Button variant="soft" size="sm" onClick={resetFilters}>
-      Show all favorites
+      {t("Show all favorites")}
     </Button>
   );
 
@@ -650,8 +642,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className={`dt-btn${menuOpen ? " accent" : ""}`}
-          title="More actions"
-          aria-label="More actions"
+          title={t("More actions")}
+          aria-label={t("More actions")}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
@@ -671,12 +663,12 @@ export default function FavoritesPage() {
             </button>
             <button type="button" className="more-item" role="menuitem" onClick={() => void handleCopyFullPath()}>
               <CopyIcon className="ico" />
-              Copy full path on this device
+              {t("Copy full path on this device")}
             </button>
             {includePdf ? (
               <button type="button" className="more-item" role="menuitem" onClick={handleExportPdf}>
                 <ExportIcon className="ico" />
-                Export PDF
+                {t("Export PDF")}
               </button>
             ) : null}
           </div>
@@ -705,17 +697,17 @@ export default function FavoritesPage() {
 
     return (
       <>
-        <div className="detail-toolbar in-modal" role="toolbar" aria-label="Favorite detail toolbar">
+        <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Favorite detail toolbar")}>
           <span className="dt-title">
             {detailTitle}
-            <small>External file · {entry.source || "Local"}</small>
+            <small>{t("External file ·")} {entry.source || t("Local")}</small>
           </span>
           <div className="dt-spacer" />
           <button
             type="button"
             className="dt-btn"
-            title="Refresh (⌘R)"
-            aria-label="Refresh"
+            title={t("Refresh (⌘R)")}
+            aria-label={t("Refresh")}
             onClick={() => void handleRefreshDetail()}
             disabled={external.detailLoading}
           >
@@ -724,8 +716,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn is-active"
-            title="Remove from favorites"
-            aria-label="Remove from favorites"
+            title={t("Remove from favorites")}
+            aria-label={t("Remove from favorites")}
             disabled={selectedBusy}
             onClick={() => void handleUnfavorite(entry)}
           >
@@ -735,8 +727,8 @@ export default function FavoritesPage() {
             <button
               type="button"
               className="dt-btn"
-              title="Edit (⌘E)"
-              aria-label="Edit"
+              title={t("Edit (⌘E)")}
+              aria-label={t("Edit")}
               onClick={startEdit}
             >
               <EditIcon className="ico" />
@@ -746,8 +738,8 @@ export default function FavoritesPage() {
             <button
               type="button"
               className="dt-btn"
-              title="Copy content"
-              aria-label="Copy content"
+              title={t("Copy content")}
+              aria-label={t("Copy content")}
               onClick={() => void handleCopyContent(extDetail.content)}
             >
               {copied === "content" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
@@ -756,8 +748,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Copy path"
-            aria-label="Copy path"
+            title={t("Copy path")}
+            aria-label={t("Copy path")}
             onClick={() => void handleCopyPath(targetPath)}
           >
             {copied === "path" ? <CheckIcon className="ico" /> : <NoteIcon className="ico" />}
@@ -765,8 +757,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn danger"
-            title="Remove from favorites (file on disk is kept)"
-            aria-label="Remove from favorites"
+            title={t("Remove from favorites (file on disk is kept)")}
+            aria-label={t("Remove from favorites")}
             disabled={selectedBusy}
             onClick={() => void handleUnfavorite(entry)}
           >
@@ -777,8 +769,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Close (Esc)"
-            aria-label="Close"
+            title={t("Close (Esc)")}
+            aria-label={t("Close")}
             onClick={closeDetailModal}
           >
             <XIcon className="ico" />
@@ -787,18 +779,18 @@ export default function FavoritesPage() {
         {loading ? (
           <div className="fav-modal-state" role="status">
             <Spinner />
-            <span>Loading file…</span>
+            <span>{t("Loading file…")}</span>
           </div>
         ) : error || !extDetail ? (
           <div className="fav-modal-state" role="alert">
             <div className="fav-modal-state-icon">
               <ExternalIcon className="ico" />
             </div>
-            <strong>{looksMissing ? "Missing file" : "Couldn't open external file"}</strong>
+            <strong>{looksMissing ? t("Missing file") : t("Couldn't open external file")}</strong>
             <p>
               {looksMissing
-                ? "The original file can no longer be found at this path. The favorite stays listed until you remove it, or the file returns."
-                : "This external file could not be opened right now."}
+                ? t("The original file can no longer be found at this path. The favorite stays listed until you remove it, or the file returns.")
+                : t("This external file could not be opened right now.")}
             </p>
             {error ? <p className="fav-external-error-detail">{error}</p> : null}
             <code className="fav-modal-path">{targetPath}</code>
@@ -810,7 +802,7 @@ export default function FavoritesPage() {
                 loading={external.detailLoading}
                 onClick={() => void handleRefreshDetail()}
               >
-                Retry
+                {t("Retry")}
               </Button>
               <Button
                 variant="soft"
@@ -818,7 +810,7 @@ export default function FavoritesPage() {
                 loading={selectedBusy}
                 onClick={() => void handleUnfavorite(entry)}
               >
-                Unfavorite
+                {t("Unfavorite")}
               </Button>
             </div>
           </div>
@@ -826,7 +818,7 @@ export default function FavoritesPage() {
           <>
             <div className="detail-meta fav-detail-meta">
               <Badge tone={meta.tone}>{meta.label}</Badge>
-              <span>{entry.source || "Local"}</span>
+              <span>{entry.source || t("Local")}</span>
               <span className="dot" />
               <code title={extDetail.path}>{extDetail.path}</code>
               {Number.isFinite(extDetail.sizeBytes) ? (
@@ -846,7 +838,7 @@ export default function FavoritesPage() {
               {entry.favoritedAt ? (
                 <>
                   <span className="dot" />
-                  <span>Starred {formatShortDate(entry.favoritedAt)}</span>
+                  <span>{t("Starred")} {formatShortDate(entry.favoritedAt)}</span>
                 </>
               ) : null}
             </div>
@@ -858,7 +850,7 @@ export default function FavoritesPage() {
               )
             ) : (
               <div className="modal-transcript fav-external-empty">
-                This file is empty. Choose Edit to add content.
+                {t("This file is empty. Choose Edit to add content.")}
               </div>
             )}
           </>
@@ -869,20 +861,20 @@ export default function FavoritesPage() {
 
   const renderReadToolbar = (entry: FavoriteEntry) => {
     return (
-      <div className="detail-toolbar in-modal" role="toolbar" aria-label="Favorite detail toolbar">
+      <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Favorite detail toolbar")}>
         <span className="dt-title">
           {detailTitle}
           <small>
             {[selectedMeta?.label, detail?.source || entry.source].filter(Boolean).join(" · ") ||
-              "Favorite"}
+              t("Favorite")}
           </small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className="dt-btn"
-          title="Refresh (⌘R)"
-          aria-label="Refresh"
+          title={t("Refresh (⌘R)")}
+          aria-label={t("Refresh")}
           onClick={() => void handleRefreshDetail()}
           disabled={content.loading || favorites.loading}
         >
@@ -891,8 +883,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className="dt-btn is-active"
-          title="Remove from favorites"
-          aria-label="Remove from favorites"
+          title={t("Remove from favorites")}
+          aria-label={t("Remove from favorites")}
           disabled={selectedBusy}
           onClick={() => void handleUnfavorite(entry)}
         >
@@ -902,8 +894,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Edit (⌘E)"
-            aria-label="Edit"
+            title={t("Edit (⌘E)")}
+            aria-label={t("Edit")}
             onClick={startEdit}
           >
             <EditIcon className="ico" />
@@ -913,8 +905,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Copy content"
-            aria-label="Copy content"
+            title={t("Copy content")}
+            aria-label={t("Copy content")}
             onClick={() => void handleCopyContent(detail.content)}
           >
             {copied === "content" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
@@ -924,8 +916,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn"
-            title="Copy path"
-            aria-label="Copy path"
+            title={t("Copy path")}
+            aria-label={t("Copy path")}
             onClick={() => void handleCopyPath(selectedTargetPath)}
           >
             {copied === "path" ? <CheckIcon className="ico" /> : <NoteIcon className="ico" />}
@@ -935,8 +927,8 @@ export default function FavoritesPage() {
           <button
             type="button"
             className="dt-btn danger"
-            title="Delete (⌘Delete)"
-            aria-label="Delete"
+            title={t("Delete (⌘Delete)")}
+            aria-label={t("Delete")}
             onClick={() => setConfirmDeleteOpen(true)}
           >
             <TrashIcon className="ico" />
@@ -947,8 +939,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Close (Esc)"
-          aria-label="Close"
+          title={t("Close (Esc)")}
+          aria-label={t("Close")}
           onClick={closeDetailModal}
         >
           <XIcon className="ico" />
@@ -959,17 +951,17 @@ export default function FavoritesPage() {
 
   const renderEditToolbar = (entry: FavoriteEntry) => {
     return (
-      <div className="detail-toolbar in-modal" role="toolbar" aria-label="Favorite editor toolbar">
+      <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Favorite editor toolbar")}>
         <span className="dt-title">
           {detailTitle}
-          <small>Editing</small>
+          <small>{t("Editing")}</small>
         </span>
         <div className="dt-spacer" />
         <button
           type="button"
           className="dt-btn is-active"
-          title="Remove from favorites"
-          aria-label="Remove from favorites"
+          title={t("Remove from favorites")}
+          aria-label={t("Remove from favorites")}
           disabled={selectedBusy}
           onClick={() => void handleUnfavorite(entry)}
         >
@@ -978,8 +970,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className={`dt-btn${split ? " accent" : ""}`}
-          title="Toggle split preview (⌘\)"
-          aria-label="Toggle split preview"
+          title={t("Toggle split preview (⌘\\)")}
+          aria-label={t("Toggle split preview")}
           aria-pressed={split}
           onClick={() => setSplit((value) => !value)}
           disabled={saving}
@@ -990,8 +982,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className="dt-btn"
-          title="Cancel editing · Preview (Esc)"
-          aria-label="Cancel editing"
+          title={t("Cancel editing · Preview (Esc)")}
+          aria-label={t("Cancel editing")}
           onClick={cancelEdit}
           disabled={saving}
         >
@@ -1000,8 +992,8 @@ export default function FavoritesPage() {
         <button
           type="button"
           className="dt-btn save"
-          title="Save (⌘S)"
-          aria-label="Save"
+          title={t("Save (⌘S)")}
+          aria-label={t("Save")}
           onClick={() => void saveEdit()}
           disabled={saving}
         >
@@ -1015,7 +1007,7 @@ export default function FavoritesPage() {
     <>
       {saveError ? (
         <div className="fav-save-error" role="alert">
-          Save failed: {saveError}. Your changes are kept in the editor.
+          {t("Save failed:")} {saveError}{t(". Your changes are kept in the editor.")}
         </div>
       ) : null}
       {split ? (
@@ -1025,7 +1017,7 @@ export default function FavoritesPage() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             spellCheck={false}
-            aria-label="Edit favorite content"
+            aria-label={t("Edit favorite content")}
             disabled={saving}
             autoFocus
           />
@@ -1041,7 +1033,7 @@ export default function FavoritesPage() {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           spellCheck={false}
-          aria-label="Edit favorite content"
+          aria-label={t("Edit favorite content")}
           disabled={saving}
           autoFocus
         />
@@ -1052,7 +1044,7 @@ export default function FavoritesPage() {
   const renderLibraryDetail = (entry: FavoriteEntry) => {
     const meta = selectedMeta ?? sourceMeta(entry);
     const metaPath = detail?.path ?? selectedTargetPath;
-    const metaSource = detail?.source || entry.source || "Favorite";
+    const metaSource = detail?.source || entry.source || t("Favorite");
     const metaDate = formatLongDate(
       detail?.modifiedAt ?? entry.modifiedAt,
       detail?.modifiedTs ?? entry.modifiedTs,
@@ -1063,11 +1055,11 @@ export default function FavoritesPage() {
         {detailLoading ? (
           <div className="fav-modal-state" role="status">
             <Spinner />
-            <span>Loading favorite…</span>
+            <span>{t("Loading favorite…")}</span>
           </div>
         ) : detailError ? (
           <div className="fav-modal-state" role="alert">
-            <strong>Couldn't load this favorite</strong>
+            <strong>{t("Couldn't load this favorite")}</strong>
             <p>{detailError}</p>
             <div className="fav-modal-state-actions">
               <Button
@@ -1077,10 +1069,10 @@ export default function FavoritesPage() {
                 loading={content.loading}
                 onClick={() => void handleRefreshDetail()}
               >
-                Retry
+                {t("Retry")}
               </Button>
               <Button variant="soft" size="sm" onClick={closeDetailModal}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </div>
@@ -1090,13 +1082,13 @@ export default function FavoritesPage() {
           <>
             {refreshError ? (
               <div className="fav-error-banner" role="alert">
-                <span>Refresh failed: {refreshError}</span>
+                <span>{t("Refresh failed:")} {refreshError}</span>
                 <button
                   type="button"
                   className="link-btn"
                   onClick={() => void handleRefreshDetail()}
                 >
-                  Retry
+                  {t("Retry")}
                 </button>
               </div>
             ) : null}
@@ -1110,17 +1102,15 @@ export default function FavoritesPage() {
               {entry.favoritedAt ? (
                 <>
                   <span className="dot" />
-                  <span>Starred {formatShortDate(entry.favoritedAt)}</span>
+                  <span>{t("Starred")} {formatShortDate(entry.favoritedAt)}</span>
                 </>
               ) : null}
             </div>
             {!detail.exists ? (
               <div className="fav-modal-state">
-                <strong>Missing target</strong>
+                <strong>{t("Missing target")}</strong>
                 <p>
-                  The original file can no longer be found at <code>{entryPath(entry)}</code>. The
-                  favorite stays listed until you remove it, or the file returns. Content is
-                  unavailable while missing.
+                  {t("The original file can no longer be found at")} <code>{entryPath(entry)}</code>{t(". The favorite stays listed until you remove it, or the file returns. Content is unavailable while missing.")}
                 </p>
                 <div className="fav-modal-state-actions">
                   <Button
@@ -1130,7 +1120,7 @@ export default function FavoritesPage() {
                     loading={content.loading}
                     onClick={() => void handleRefreshDetail()}
                   >
-                    Refresh
+                    {t("Refresh")}
                   </Button>
                   <Button
                     variant="soft"
@@ -1138,7 +1128,7 @@ export default function FavoritesPage() {
                     loading={selectedBusy}
                     onClick={() => void handleUnfavorite(entry)}
                   >
-                    Unfavorite
+                    {t("Unfavorite")}
                   </Button>
                 </div>
               </div>
@@ -1148,11 +1138,11 @@ export default function FavoritesPage() {
                   <img
                     className="fav-binary-image"
                     src={`data:${detail.imageMime};base64,${detail.imageBase64}`}
-                    alt={detail.title || "Binary preview"}
+                    alt={detail.title || t("Binary preview")}
                   />
                 ) : null}
-                <strong>Binary file</strong>
-                <p>This item is stored as a binary file and has no Markdown body to preview or edit.</p>
+                <strong>{t("Binary file")}</strong>
+                <p>{t("This item is stored as a binary file and has no Markdown body to preview or edit.")}</p>
                 <code className="fav-modal-path">{detail.path}</code>
               </div>
             ) : (
@@ -1162,7 +1152,7 @@ export default function FavoritesPage() {
         ) : (
           <div className="fav-modal-state" role="status">
             <Spinner />
-            <span>Loading favorite…</span>
+            <span>{t("Loading favorite…")}</span>
           </div>
         )}
       </>
@@ -1182,7 +1172,7 @@ export default function FavoritesPage() {
     ? isMarkdownPath(externalDetail?.path ?? selectedTargetPath)
     : true;
   const printableMeta = selectedIsExternal
-    ? [selectedMeta?.label ?? "External file", selectedEntry?.source, externalDetail?.path ?? selectedTargetPath]
+    ? [selectedMeta?.label ?? t("External file"), selectedEntry?.source, externalDetail?.path ?? selectedTargetPath]
         .filter(Boolean)
         .join(" · ")
     : [
@@ -1197,16 +1187,16 @@ export default function FavoritesPage() {
   return (
     <section className="page active">
       {pageTop.collapsed ? (
-        <PageTopRestore title="Favorites" onExpand={pageTop.expand} />
+        <PageTopRestore title={t("Favorites")} onExpand={pageTop.expand} />
       ) : (
         <>
       <div className="page-head">
         <div>
-          <h1>Favorites</h1>
-          <div className="eyebrow">FAVORITES · CROSS-TYPE COLLECTION</div>
+          <h1>{t("Favorites")}</h1>
+          <div className="eyebrow">{t("FAVORITES · CROSS-TYPE COLLECTION")}</div>
         </div>
         <div className="page-head-actions">
-          <PageTopCollapseButton title="Favorites" onClick={pageTop.collapse} />
+          <PageTopCollapseButton title={t("Favorites")} onClick={pageTop.collapse} />
           <Button
             variant="soft"
             size="sm"
@@ -1214,12 +1204,12 @@ export default function FavoritesPage() {
             loading={favorites.loading}
             onClick={handleRefreshList}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>
 
-      <div className="filter-row" role="group" aria-label="Filter favorites by source">
+      <div className="filter-row" role="group" aria-label={t("Filter favorites by source")}>
         {SOURCE_FILTERS.map((filter) => (
           <button
             key={filter.key}
@@ -1237,15 +1227,15 @@ export default function FavoritesPage() {
             inputSize="sm"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search favorites…"
-            aria-label="Search favorites"
+            placeholder={t("Search favorites…")}
+            aria-label={t("Search favorites")}
             leading={<SearchIcon className="ico" />}
             trailing={
               searchInput ? (
                 <button
                   type="button"
                   className="fav-search-clear"
-                  aria-label="Clear search"
+                  aria-label={t("Clear search")}
                   onClick={() => setSearchInput("")}
                 >
                   <XIcon className="ico" />
@@ -1260,9 +1250,9 @@ export default function FavoritesPage() {
 
       {favorites.status === "error" && favorites.items.length > 0 ? (
         <div className="fav-error-banner" role="alert">
-          <span>Could not refresh favorites: {favorites.error ?? "Unknown error"}</span>
+          <span>{t("Could not refresh favorites:")} {favorites.error ?? t("Unknown error")}</span>
           <button type="button" className="link-btn" onClick={handleRefreshList}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       ) : null}
@@ -1270,14 +1260,14 @@ export default function FavoritesPage() {
       {initialLoading ? (
         <div className="empty-state paper fav-list-state" role="status">
           <Spinner />
-          <span>Loading favorites…</span>
+          <span>{t("Loading favorites…")}</span>
         </div>
       ) : favorites.items.length === 0 && favorites.status === "error" ? (
         <EmptyState
           className="empty-state paper"
           icon={<StarIcon className="ico" />}
-          title="Couldn't load favorites"
-          description={favorites.error ?? "Favorites could not be loaded right now."}
+          title={t("Couldn't load favorites")}
+          description={favorites.error ?? t("Favorites could not be loaded right now.")}
           action={
             <Button
               variant="soft"
@@ -1285,7 +1275,7 @@ export default function FavoritesPage() {
               leadingIcon={<RefreshIcon className="ico" />}
               onClick={handleRefreshList}
             >
-              Try again
+              {t("Try again")}
             </Button>
           }
         />
@@ -1295,26 +1285,26 @@ export default function FavoritesPage() {
           icon={<StarIcon className="ico" />}
           title={
             favorites.items.length === 0
-              ? "No favorites yet"
+              ? t("No favorites yet")
               : normalizedQuery
-                ? "No favorites match"
-                : `No ${SOURCE_FILTERS.find((filter) => filter.key === sourceFilter)?.emptyLabel ?? "favorite"} favorites`
+                ? t("No favorites match")
+                : t("No {0} favorites", SOURCE_FILTERS.find((filter) => filter.key === sourceFilter)?.emptyLabel ?? "favorite")
           }
           description={
             favorites.items.length === 0
-              ? "Star notes, clips, conversations, plans, imports, or files to keep them together here."
+              ? t("Star notes, clips, conversations, plans, imports, or files to keep them together here.")
               : normalizedQuery
-                ? `Nothing matches “${debouncedSearch.trim()}”. Clear the search or filter to browse everything you have starred.`
-                : "Nothing matches this filter. Clear it to browse everything you have starred."
+                ? t("Nothing matches “{0}”. Clear the search or filter to browse everything you have starred.", debouncedSearch.trim())
+                : t("Nothing matches this filter. Clear it to browse everything you have starred.")
           }
           action={
             favorites.items.length === 0 ? (
               <div className="fav-empty-actions">
                 <Button variant="soft" size="sm" onClick={() => setPage("notes")}>
-                  Browse Notes
+                  {t("Browse Notes")}
                 </Button>
                 <Button variant="soft" size="sm" onClick={() => setPage("clips")}>
-                  Browse Clips
+                  {t("Browse Clips")}
                 </Button>
               </div>
             ) : (
@@ -1336,7 +1326,7 @@ export default function FavoritesPage() {
                   data-missing={entry.exists ? undefined : "true"}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${meta.label}: ${entry.title || "Untitled favorite"}${entry.exists ? "" : " — missing target"}`}
+                  aria-label={`${meta.label}: ${entry.title || t("Untitled favorite")}${entry.exists ? "" : " — missing target"}`}
                   onClick={() => openEntry(entry)}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
@@ -1353,8 +1343,8 @@ export default function FavoritesPage() {
                     <button
                       type="button"
                       className="fav-star-btn"
-                      aria-label="Remove from favorites"
-                      title="Remove from favorites"
+                      aria-label={t("Remove from favorites")}
+                      title={t("Remove from favorites")}
                       disabled={busy}
                       onClick={(event) => {
                         event.stopPropagation();
@@ -1364,15 +1354,15 @@ export default function FavoritesPage() {
                       <StarIcon className="ico fav-star" />
                     </button>
                   </div>
-                  <div className="fav-title">{entry.title || "Untitled favorite"}</div>
+                  <div className="fav-title">{entry.title || t("Untitled favorite")}</div>
                   <div className="fav-excerpt">
                     {entry.exists
-                      ? entry.preview || "No preview available."
-                      : "The original file can no longer be found at this path. The favorite stays listed until you remove it, or the file returns."}
+                      ? entry.preview || t("No preview available.")
+                      : t("The original file can no longer be found at this path. The favorite stays listed until you remove it, or the file returns.")}
                   </div>
                   {!entry.exists ? (
                     <div className="fav-missing-row">
-                      <span className="fav-missing">⚠ Missing target — source no longer exists</span>
+                      <span className="fav-missing">{t("⚠ Missing target — source no longer exists")}</span>
                       <button
                         type="button"
                         className="link-btn fav-unfavorite-btn"
@@ -1382,7 +1372,7 @@ export default function FavoritesPage() {
                           void handleUnfavorite(entry);
                         }}
                       >
-                        Unfavorite
+                        {t("Unfavorite")}
                       </button>
                     </div>
                   ) : null}
@@ -1396,7 +1386,7 @@ export default function FavoritesPage() {
           </div>
           <div className="pagination-bar">
             <span>
-              Showing {visibleItems.length} of {filtered.length} favorites
+              {t("Showing {0} of {1} favorites", visibleItems.length, filtered.length)}
             </span>
             {hasMoreLocal ? (
               <Button
@@ -1405,7 +1395,7 @@ export default function FavoritesPage() {
                 leadingIcon={<ChevronDownIcon className="ico" />}
                 onClick={() => setVisibleLimit((limit) => limit + FAVORITES_PAGE_SIZE)}
               >
-                Load more
+                {t("Load more")}
               </Button>
             ) : null}
           </div>
@@ -1432,7 +1422,7 @@ export default function FavoritesPage() {
           if (!deleting) setConfirmDeleteOpen(false);
         }}
         size="sm"
-        title="Delete this item?"
+        title={t("Delete this item?")}
         footer={
           <>
             <Button
@@ -1441,7 +1431,7 @@ export default function FavoritesPage() {
               onClick={() => setConfirmDeleteOpen(false)}
               disabled={deleting}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -1449,14 +1439,13 @@ export default function FavoritesPage() {
               loading={deleting}
               onClick={() => void handleConfirmDelete()}
             >
-              Delete
+              {t("Delete")}
             </Button>
           </>
         }
       >
         <p className="confirm-msg">
-          This moves <code>{selectedTargetPath}</code> to the content trash and removes it from
-          favorites.
+          {t("This moves")} <code>{selectedTargetPath}</code> {t("to the content trash and removes it from favorites.")}
         </p>
       </Dialog>
 

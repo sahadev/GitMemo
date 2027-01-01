@@ -1,4 +1,6 @@
 import type { PageId } from "../../hooks";
+import { t } from "../../i18n";
+import { formatMonthDay } from "../../utils/datetime";
 
 export interface ChipMeta {
   label: string;
@@ -15,7 +17,6 @@ export interface ItemLike {
 }
 
 const BASE_RESCUE_TERMS = ["OAuth", "Clip", "Plan"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function fallbackTitle(path: string): string {
   const name = path.split("/").filter(Boolean).pop() ?? path;
@@ -24,7 +25,7 @@ export function fallbackTitle(path: string): string {
 
 export function itemTitle(item: Pick<ItemLike, "title" | "path">): string {
   const title = item.title?.trim();
-  return title || fallbackTitle(item.path) || "Untitled";
+  return title || fallbackTitle(item.path) || t("Untitled");
 }
 
 /** Mirror of the Search page chip mapping so quick overlays label results the same way. */
@@ -33,13 +34,13 @@ export function chipFor(item: Pick<ItemLike, "type" | "sourceType" | "kind" | "p
   const kind = (item.kind || "").toLowerCase();
   const path = item.path || "";
   if (raw === "plan" || kind === "plan" || path.startsWith("plans/") || path.startsWith("notes/plan/")) {
-    return { label: "Plan", className: "chip-plan" };
+    return { label: t("Plan"), className: "chip-plan" };
   }
   if (raw === "conversation" || kind === "conversation" || path.startsWith("conversations/")) {
-    return { label: "Conversation", className: "chip-conv" };
+    return { label: t("Conversation"), className: "chip-conv" };
   }
   if (raw === "clip" || kind === "clip" || path.startsWith("clips/")) {
-    return { label: "Clip", className: "chip-clip" };
+    return { label: t("Clip"), className: "chip-clip" };
   }
   if (
     raw === "import" ||
@@ -48,7 +49,7 @@ export function chipFor(item: Pick<ItemLike, "type" | "sourceType" | "kind" | "p
     path.startsWith("notes/imports/") ||
     path.startsWith("notes/import/")
   ) {
-    return { label: "Import", className: "chip-import" };
+    return { label: t("Import"), className: "chip-import" };
   }
   if (
     raw === "config" ||
@@ -56,12 +57,12 @@ export function chipFor(item: Pick<ItemLike, "type" | "sourceType" | "kind" | "p
     path.startsWith("claude-config/") ||
     path.startsWith("cursor-config/")
   ) {
-    return { label: "Config", className: "chip-config" };
+    return { label: t("Config"), className: "chip-config" };
   }
   if (raw === "note" || path.startsWith("notes/")) {
-    return { label: "Note", className: "chip-note" };
+    return { label: t("Note"), className: "chip-note" };
   }
-  if (!raw) return { label: "Item", className: "chip-muted" };
+  if (!raw) return { label: t("Item"), className: "chip-muted" };
   return { label: raw.charAt(0).toUpperCase() + raw.slice(1), className: "chip-muted" };
 }
 
@@ -118,15 +119,13 @@ export function formatDateLabel(value: string | undefined, timestamp: number | u
   const startOfDay = (input: Date) => new Date(input.getFullYear(), input.getMonth(), input.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
   const hhmm = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  if (diffDays === 0) return `Today ${hhmm}`;
-  if (diffDays === 1) return `Yesterday ${hhmm}`;
-  const day = date.getDate();
-  const month = MONTHS[date.getMonth()];
+  if (diffDays === 0) return t("Today {0}", hhmm);
+  if (diffDays === 1) return t("Yesterday {0}", hhmm);
   if (date.getFullYear() === now.getFullYear()) {
-    if (diffDays > 1 && diffDays < 7) return `${day} ${month} ${hhmm}`;
-    return `${day} ${month}`;
+    if (diffDays > 1 && diffDays < 7) return formatMonthDay(date, { time: true });
+    return formatMonthDay(date);
   }
-  return `${day} ${month} ${date.getFullYear()}`;
+  return formatMonthDay(date, { year: true });
 }
 
 /** Same rescue-term cleanup the approved Search page uses for no-match states. */
@@ -158,7 +157,7 @@ export function buildRescueSuggestions(rawQuery: string): string[] {
 export function errorMessage(cause: unknown): string {
   if (cause instanceof Error && cause.message) return cause.message;
   const text = String(cause);
-  return text || "Unknown error";
+  return text || t("Unknown error");
 }
 
 /* ------------------------------- File helpers ------------------------------ */
@@ -226,7 +225,7 @@ export function isMarkdownFile(name: string): boolean {
 
 export function fileBadgeKind(name: string): { label: string; className: string } {
   const ext = fileExtension(name);
-  const label = (ext || "FILE").toUpperCase().slice(0, 4);
+  const label = (ext || t("FILE")).toUpperCase().slice(0, 4);
   if (ext === "pdf") return { label, className: "pdf" };
   if (IMAGE_EXTENSIONS.has(ext)) return { label, className: "img" };
   if (DOC_EXTENSIONS.has(ext)) return { label, className: "doc" };

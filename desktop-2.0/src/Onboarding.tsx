@@ -9,6 +9,7 @@ import {
 import { TrinketIcon } from "./components/ui/trinkets";
 import { useOnboarding, useRuntime, useTimedCopy, useToast } from "./hooks";
 import logo from "./assets/logo.svg";
+import { t } from "./i18n";
 
 type Step = "step1" | "github" | "gitee" | "manual" | "editor" | "init" | "success";
 type SetupMode = "local" | "manual" | "oauth";
@@ -27,10 +28,10 @@ const PLATFORM_SUGGESTIONS: Record<Platform, string> = {
 const PLATFORMS: Platform[] = ["GitHub", "GitLab", "Gitee", "Bitbucket", "Other"];
 
 const EDITORS: { key: EditorKey; label: string; detail: string }[] = [
-  { key: "claude", label: "Claude Code", detail: "CLAUDE.md, /save skill, MCP" },
-  { key: "cursor", label: "Cursor", detail: "rules, /save skill, MCP" },
-  { key: "codex", label: "Codex", detail: "read-only session capture" },
-  { key: "opencode", label: "OpenCode", detail: "AGENTS.md, /save command, MCP" },
+  { key: "claude", label: t("Claude Code"), detail: t("CLAUDE.md, /save skill, MCP") },
+  { key: "cursor", label: "Cursor", detail: t("rules, /save skill, MCP") },
+  { key: "codex", label: t("Codex"), detail: t("read-only session capture") },
+  { key: "opencode", label: t("OpenCode"), detail: t("AGENTS.md, /save command, MCP") },
 ];
 
 const OAUTH_REPO = "gitmemo-data";
@@ -39,12 +40,12 @@ const GITEE_CALLBACK_FALLBACK = "http://127.0.0.1:8787/oauth/gitee/callback";
 function describeError(cause: unknown): string {
   if (cause instanceof Error && cause.message.trim()) return cause.message;
   if (typeof cause === "string" && cause.trim()) return cause;
-  return "Something went wrong. Please try again.";
+  return t("Something went wrong. Please try again.");
 }
 
 function formatDuration(seconds: number): string {
   const value = Math.max(1, Math.round(seconds));
-  if (value >= 60) return `${Math.round(value / 60)} min`;
+  if (value >= 60) return t("{0} min", Math.round(value / 60));
   return `${value}s`;
 }
 
@@ -108,10 +109,10 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
   const { showToast } = useToast();
   const { openExternalUrl } = useRuntime();
   const openUrl = (url: string) => {
-    void openExternalUrl(url).catch((cause) => showToast(`Could not open browser: ${String(cause)}`, { tone: "error" }));
+    void openExternalUrl(url).catch((cause) => showToast(t("Could not open browser: {0}", String(cause)), { tone: "error" }));
   };
   const { copied, copyText, clearCopied } = useTimedCopy<string>({
-    successMessage: "Copied to clipboard",
+    successMessage: t("Copied to clipboard"),
   });
 
   const [step, setStep] = useState<Step>("step1");
@@ -188,8 +189,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     remoteStatusClass = "ob-remote-status error";
   } else if (freshRemoteResult) {
     remoteStatusText = freshRemoteResult.ok
-      ? `Connection OK · ${freshRemoteResult.message}`
-      : `Connection failed · ${freshRemoteResult.message}`;
+      ? t("Connection OK · {0}", freshRemoteResult.message)
+      : t("Connection failed · {0}", freshRemoteResult.message);
     remoteStatusClass = `ob-remote-status ${freshRemoteResult.ok ? "ok" : "error"}`;
   } else if (!currentGitUrl) {
     remoteStatusText = "Enter a Git remote URL to test the connection.";
@@ -236,9 +237,9 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     initLocalError ??
     initError ??
     (initResult && !initResult.ok
-      ? "Some setup steps failed. Review the details above and try again."
+      ? t("Some setup steps failed. Review the details above and try again.")
       : !initializing && !initResult
-        ? "Initialization did not complete. Try again."
+        ? t("Initialization did not complete. Try again.")
         : null);
 
   // ---------- step 1 ----------
@@ -304,7 +305,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     try {
       await cancelGithubOAuth();
     } catch (cause) {
-      showToast(`Could not cancel GitHub sign-in: ${describeError(cause)}`, { tone: "error" });
+      showToast(t("Could not cancel GitHub sign-in: {0}", describeError(cause)), { tone: "error" });
     } finally {
       setCancellingGithub(false);
       setGithubActionError(null);
@@ -321,11 +322,11 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     const clientId = giteeClientIdInput.trim();
     const clientSecret = giteeClientSecretInput.trim();
     if (!clientId) {
-      setGiteeFormError("Enter your Gitee OAuth app Client ID.");
+      setGiteeFormError(t("Enter your Gitee OAuth app Client ID."));
       return;
     }
     if (!giteeConfigured && !clientSecret) {
-      setGiteeFormError("Enter your Gitee OAuth app Client Secret.");
+      setGiteeFormError(t("Enter your Gitee OAuth app Client Secret."));
       return;
     }
     setSavingGiteeCredentials(true);
@@ -333,7 +334,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
       await saveOauthClient("gitee", clientId, clientSecret || undefined);
       setGiteeClientSecretInput("");
       setEditingGiteeCredentials(false);
-      showToast("Gitee OAuth credentials saved", { tone: "success" });
+      showToast(t("Gitee OAuth credentials saved"), { tone: "success" });
     } catch (cause) {
       setGiteeFormError(describeError(cause));
     } finally {
@@ -372,7 +373,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
     try {
       const candidate = await generateSshKey(currentGitUrl || undefined);
       setSelectedKeyPath(candidate.path);
-      showToast("SSH key generated", { tone: "success" });
+      showToast(t("SSH key generated"), { tone: "success" });
     } catch (cause) {
       setSshLocalError(describeError(cause));
     }
@@ -563,48 +564,46 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
         <div className="ob-brand">
           <div className="logo-mark" aria-hidden="true"><img src={logo} alt="" /></div>
           <div className="ob-brand-copy">
-            <div className="wordmark">GitMemo<span>.</span></div>
-            <small>Personal memory library</small>
+            <div className="wordmark">{t("GitMemo")}<span>.</span></div>
+            <small>{t("Personal memory library")}</small>
           </div>
         </div>
 
         <div className="ob-hero">
-          <div className="eyebrow">GITMEMO 2.0 · A CALMER WAY TO REMEMBER</div>
+          <div className="eyebrow">{t("GITMEMO 2.0 · A CALMER WAY TO REMEMBER")}</div>
           <h1>
-            Keep what matters,<br />in a library that's <em>yours</em>.
+            {t("Keep what matters,")}<br />{t("in a library that's")} <em>{t("yours")}</em>{t(".")}
           </h1>
           <p className="lede">
-            Clipboard text, screenshots, AI conversations, plans, notes, and editor configs —
-            collected into one plain-text Git repository. Easy to find again, and ready for your
-            AI tools to use.
+            {t("Clipboard text, screenshots, AI conversations, plans, notes, and editor configs — collected into one plain-text Git repository. Easy to find again, and ready for your AI tools to use.")}
           </p>
           <div className="ob-principles">
             <div className="ob-principle">
               <b>01</b>
               <div>
-                <strong>Remember it</strong>
-                <span>Clipboard, screenshots, conversations, plans, and configs — only what you choose to keep.</span>
+                <strong>{t("Remember it")}</strong>
+                <span>{t("Clipboard, screenshots, conversations, plans, and configs — only what you choose to keep.")}</span>
               </div>
             </div>
             <div className="ob-principle">
               <b>02</b>
               <div>
-                <strong>Find it</strong>
-                <span>Full-text search, AI tool access, and history, all in one place.</span>
+                <strong>{t("Find it")}</strong>
+                <span>{t("Full-text search, AI tool access, and history, all in one place.")}</span>
               </div>
             </div>
             <div className="ob-principle">
               <b>03</b>
               <div>
-                <strong>Own it</strong>
-                <span>Plain Markdown files on your computer; connect Git only when you want to sync.</span>
+                <strong>{t("Own it")}</strong>
+                <span>{t("Plain Markdown files on your computer; connect Git only when you want to sync.")}</span>
               </div>
             </div>
           </div>
         </div>
 
         <div className="ob-foot">
-          <span>Plain Markdown</span><i /><span>Local-first</span><i /><span>Optional Git sync</span>
+          <span>{t("Plain Markdown")}</span><i /><span>{t("Local-first")}</span><i /><span>{t("Optional Git sync")}</span>
         </div>
       </div>
 
@@ -613,12 +612,11 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
           <section className="ob-card">
             <div className="ob-topline">
               <div className="ob-progress"><i className="on" /><i /><i /></div>
-              <span className="ob-step-label">STEP 1 OF 3</span>
+              <span className="ob-step-label">{t("STEP 1 OF 3")}</span>
             </div>
-            <h2>Set up your<br />memory library.</h2>
+            <h2>{t("Set up your")}<br />{t("memory library.")}</h2>
             <p className="ob-desc">
-              Sign in and GitMemo finds or creates a private Git repository, then backs up and syncs
-              your local files. No SSH keys needed.
+              {t("Sign in and GitMemo finds or creates a private Git repository, then backs up and syncs your local files. No SSH keys needed.")}
             </p>
             <div className="provider-list">
               <button
@@ -629,11 +627,11 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               >
                 <span className="provider-icon"><TrinketIcon paint="github" /></span>
                 <span className="provider-copy">
-                  <strong>Sign in with GitHub &amp; sync</strong>
+                  <strong>{t("Sign in with GitHub &amp; sync")}</strong>
                   <span>
                     {startingGithub
-                      ? "Requesting a device code…"
-                      : "Recommended · one click, enter a device code"}
+                      ? t("Requesting a device code…")
+                      : t("Recommended · one click, enter a device code")}
                   </span>
                 </span>
                 <span className="provider-arrow">→</span>
@@ -646,8 +644,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               >
                 <span className="provider-icon"><span className="provider-glyph">G</span></span>
                 <span className="provider-copy">
-                  <strong>Sign in with Gitee &amp; sync</strong>
-                  <span>Use your own Gitee OAuth app</span>
+                  <strong>{t("Sign in with Gitee &amp; sync")}</strong>
+                  <span>{t("Use your own Gitee OAuth app")}</span>
                 </span>
                 <span className="provider-arrow">→</span>
               </button>
@@ -657,18 +655,17 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
             )}
             <div className="ob-divider">or</div>
             <button type="button" className="ob-local" onClick={handleLocalSelect} disabled={startingGithub}>
-              <span>Use on this computer only — no remote for now</span>
+              <span>{t("Use on this computer only — no remote for now")}</span>
               <span>→</span>
             </button>
             <button type="button" className="ob-local" onClick={handleManualSelect} disabled={startingGithub}>
-              <span>Advanced: connect a Git remote manually (SSH / HTTPS)</span>
+              <span>{t("Advanced: connect a Git remote manually (SSH / HTTPS)")}</span>
               <span>→</span>
             </button>
             <div className="ob-secure">
               <LockIcon className="ico" />
               <span>
-                Creates a private repository only. Your token stays in the system keychain — never
-                in the repo, config, or logs.
+                {t("Creates a private repository only. Your token stays in the system keychain — never in the repo, config, or logs.")}
               </span>
             </div>
           </section>
@@ -683,15 +680,15 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => void handleCancelGithub()}
                 disabled={cancellingGithub}
               >
-                ← Back
+                {t("← Back")}
               </button>
-              <span className="ob-step-label">GITHUB DEVICE FLOW</span>
+              <span className="ob-step-label">{t("GITHUB DEVICE FLOW")}</span>
             </div>
-            <h2>Confirm sign-in<br />on GitHub.</h2>
+            <h2>{t("Confirm sign-in")}<br />{t("on GitHub.")}</h2>
 
             {githubErrorMessage ? (
               <>
-                <p className="ob-desc">GitHub sign-in did not complete.</p>
+                <p className="ob-desc">{t("GitHub sign-in did not complete.")}</p>
                 <div className="ob-error" role="alert">{githubErrorMessage}</div>
                 <div className="ob-actions-row">
                   <button
@@ -700,7 +697,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                     onClick={() => void handleGithubRetry()}
                     disabled={githubRetrying}
                   >
-                    {githubRetrying ? "Starting…" : "Retry"}
+                    {githubRetrying ? t("Starting…") : t("Retry")}
                   </button>
                   <button
                     type="button"
@@ -708,22 +705,21 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                     onClick={() => void handleCancelGithub()}
                     disabled={cancellingGithub}
                   >
-                    {cancellingGithub ? "Back…" : "Back"}
+                    {cancellingGithub ? t("Back…") : t("Back")}
                   </button>
                 </div>
               </>
             ) : githubDevice ? (
               <>
                 <p className="ob-desc">
-                  Copy the code below, enter it on the GitHub page, and approve access. We'll continue
-                  automatically.
+                  {t("Copy the code below, enter it on the GitHub page, and approve access. We'll continue automatically.")}
                 </p>
                 <div className="ob-steps-lab">
                   <div className="ob-mini-step">
                     <span className="step-num">1</span>
                     <div>
-                      <strong>Copy the device code</strong>
-                      <span>The code expires in {formatDuration(githubDevice.expiresIn)} and works once.</span>
+                      <strong>{t("Copy the device code")}</strong>
+                      <span>{t("The code expires in")} {formatDuration(githubDevice.expiresIn)} {t("and works once.")}</span>
                       <div className="device-code">
                         <code>{githubDevice.userCode}</code>
                         <button
@@ -732,7 +728,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                           onClick={() => void copyText(githubDevice.userCode, "device-code")}
                         >
                           {copied === "device-code" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
-                          <span>{copied === "device-code" ? "Copied" : "Copy"}</span>
+                          <span>{copied === "device-code" ? t("Copied") : t("Copy")}</span>
                         </button>
                       </div>
                     </div>
@@ -740,8 +736,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                   <div className="ob-mini-step">
                     <span className="step-num">2</span>
                     <div>
-                      <strong>Open GitHub and approve</strong>
-                      <span>GitMemo will request access to create or use a private repository.</span>
+                      <strong>{t("Open GitHub and approve")}</strong>
+                      <span>{t("GitMemo will request access to create or use a private repository.")}</span>
                       <div className="ob-uri-row">
                         <code>{githubDevice.verificationUri}</code>
                         <button
@@ -749,7 +745,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                           className="link-inline"
                           onClick={() => void copyText(githubDevice.verificationUri, "verification-uri")}
                         >
-                          {copied === "verification-uri" ? "Copied" : "Copy URL"}
+                          {copied === "verification-uri" ? t("Copied") : t("Copy URL")}
                         </button>
                       </div>
                       <button
@@ -759,7 +755,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                           openUrl(githubDevice.verificationUri)
                         }
                       >
-                        <span>Open GitHub authorization page</span>
+                        <span>{t("Open GitHub authorization page")}</span>
                         <ExternalIcon className="ico" />
                       </button>
                     </div>
@@ -768,36 +764,36 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 <div className="wait-row">
                   <span className="spinner" />
                   <span>
-                    {githubPolling ? "Checking with GitHub…" : "Waiting for you to approve on GitHub…"}
+                    {githubPolling ? t("Checking with GitHub…") : t("Waiting for you to approve on GitHub…")}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleCancelGithub()}
                     disabled={cancellingGithub}
                   >
-                    {cancellingGithub ? "Cancelling…" : "Cancel"}
+                    {cancellingGithub ? t("Cancelling…") : t("Cancel")}
                   </button>
                 </div>
                 <p className="ob-wait-note">
-                  Checking every {Math.max(1, Math.round(githubDevice.interval))}s · code expires in{" "}
-                  {formatDuration(githubDevice.expiresIn)}. Keep this window open.
+                  {t("Checking every")} {Math.max(1, Math.round(githubDevice.interval))}{t("s · code expires in")}{" "}
+                  {formatDuration(githubDevice.expiresIn)}{t(". Keep this window open.")}
                 </p>
               </>
             ) : (
               <>
                 <p className="ob-desc">
                   {githubPollStatus === "authorized"
-                    ? "GitHub sign-in complete. Moving to editor setup…"
-                    : "Requesting a GitHub device code…"}
+                    ? t("GitHub sign-in complete. Moving to editor setup…")
+                    : t("Requesting a GitHub device code…")}
                 </p>
                 <div className="wait-row">
                   <span className="spinner" />
                   <span>
                     {githubPollStatus === "authorized"
-                      ? "Opening editor setup…"
+                      ? t("Opening editor setup…")
                       : githubRetrying
-                        ? "Starting GitHub sign-in…"
-                        : "Preparing GitHub sign-in…"}
+                        ? t("Starting GitHub sign-in…")
+                        : t("Preparing GitHub sign-in…")}
                   </span>
                 </div>
               </>
@@ -814,14 +810,13 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => setStep("step1")}
                 disabled={giteeLoading}
               >
-                ← Back
+                {t("← Back")}
               </button>
-              <span className="ob-step-label">GITEE OAUTH · AUTHORIZATION CODE</span>
+              <span className="ob-step-label">{t("GITEE OAUTH · AUTHORIZATION CODE")}</span>
             </div>
-            <h2>Connect your<br />Gitee app.</h2>
+            <h2>{t("Connect your")}<br />{t("Gitee app.")}</h2>
             <p className="ob-desc">
-              Gitee needs you to create a one-time OAuth app. Credentials stay on this device and
-              never enter the repository.
+              {t("Gitee needs you to create a one-time OAuth app. Credentials stay on this device and never enter the repository.")}
             </p>
 
             {!oauthClientStatus &&
@@ -829,7 +824,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
             (oauthClientLoading || oauthClientStatusState === "idle") ? (
               <div className="wait-row">
                 <span className="spinner" />
-                <span>Checking Gitee OAuth configuration…</span>
+                <span>{t("Checking Gitee OAuth configuration…")}</span>
               </div>
             ) : !oauthClientStatus && oauthClientError ? (
               <>
@@ -840,18 +835,18 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                     className="btn btn-primary btn-sm"
                     onClick={() => void loadOauthClientStatus()}
                   >
-                    Retry
+                    {t("Retry")}
                   </button>
                 </div>
               </>
             ) : oauthClientStatus && giteeConfigured && !editingGiteeCredentials ? (
               <>
                 <div className="ob-field">
-                  <span className="ob-field-label">CLIENT ID</span>
+                  <span className="ob-field-label">{t("CLIENT ID")}</span>
                   <input readOnly value={oauthClientStatus.giteeClientId} />
                 </div>
                 <div className="ob-field">
-                  <span className="ob-field-label">CLIENT SECRET</span>
+                  <span className="ob-field-label">{t("CLIENT SECRET")}</span>
                   <input readOnly type="password" value="••••••••••••••••••••" />
                 </div>
                 {oauthClientError && !oauthClientLoading && (
@@ -863,14 +858,14 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                   onClick={handleStartUpdateGiteeCredentials}
                   disabled={savingGiteeCredentials}
                 >
-                  Update credentials
+                  {t("Update credentials")}
                 </button>
               </>
             ) : (
               <>
                 <div className="ob-field">
                   <label htmlFor="gitee-client-id">
-                    <span className="ob-field-label">CLIENT ID</span>
+                    <span className="ob-field-label">{t("CLIENT ID")}</span>
                   </label>
                   <input
                     id="gitee-client-id"
@@ -883,7 +878,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 </div>
                 <div className="ob-field">
                   <label htmlFor="gitee-client-secret">
-                    <span className="ob-field-label">CLIENT SECRET</span>
+                    <span className="ob-field-label">{t("CLIENT SECRET")}</span>
                   </label>
                   <input
                     id="gitee-client-secret"
@@ -895,8 +890,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 </div>
                 <p className="ob-field-hint">
                   {giteeConfigured
-                    ? "Leave the Client Secret blank to keep the saved secret."
-                    : "Paste the Client ID and Client Secret from your Gitee OAuth app."}
+                    ? t("Leave the Client Secret blank to keep the saved secret.")
+                    : t("Paste the Client ID and Client Secret from your Gitee OAuth app.")}
                 </p>
                 {(giteeFormError ?? oauthClientError) && (
                   <div className="ob-error" role="alert">{giteeFormError ?? oauthClientError}</div>
@@ -909,10 +904,10 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                     disabled={savingGiteeCredentials}
                   >
                     {savingGiteeCredentials
-                      ? "Saving…"
+                      ? t("Saving…")
                       : giteeConfigured
-                        ? "Update credentials"
-                        : "Save credentials"}
+                        ? t("Update credentials")
+                        : t("Save credentials")}
                   </button>
                   {giteeConfigured && (
                     <button
@@ -921,7 +916,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                       onClick={handleCancelUpdateGiteeCredentials}
                       disabled={savingGiteeCredentials}
                     >
-                      Cancel
+                      {t("Cancel")}
                     </button>
                   )}
                 </div>
@@ -930,20 +925,20 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
 
             <div className="ob-callback">
               <div className="ob-callback-row">
-                <span>Callback URL</span>
+                <span>{t("Callback URL")}</span>
                 <code>{callbackUrl}</code>
                 <button
                   type="button"
                   className="link-inline"
                   onClick={() => void copyText(callbackUrl, "callback-url")}
                 >
-                  {copied === "callback-url" ? "Copied" : "Copy"}
+                  {copied === "callback-url" ? t("Copied") : t("Copy")}
                 </button>
               </div>
               <span className="ob-callback-note">
                 {giteeConfigured
-                  ? "Configuration saved. You can authorize now."
-                  : "Add this callback URL to your Gitee OAuth app, then save the credentials."}
+                  ? t("Configuration saved. You can authorize now.")
+                  : t("Add this callback URL to your Gitee OAuth app, then save the credentials.")}
               </span>
             </div>
 
@@ -953,17 +948,16 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                   <>
                     <div className="wait-row">
                       <span className="spinner" />
-                      <span>Waiting for Gitee callback…</span>
+                      <span>{t("Waiting for Gitee callback…")}</span>
                     </div>
                     <p className="ob-wait-note">
-                      Finish authorizing in the browser tab that just opened. This window continues
-                      automatically when Gitee redirects back.
+                      {t("Finish authorizing in the browser tab that just opened. This window continues automatically when Gitee redirects back.")}
                     </p>
                   </>
                 ) : giteeAuthStatus === "authorized" ? (
                   <div className="wait-row">
                     <span className="spinner" />
-                    <span>Authorized — opening editor setup…</span>
+                    <span>{t("Authorized — opening editor setup…")}</span>
                   </div>
                 ) : giteeVisibleError ? (
                   <>
@@ -974,14 +968,14 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                         className="btn btn-primary btn-sm"
                         onClick={() => void handleAuthorizeGitee()}
                       >
-                        Retry
+                        {t("Retry")}
                       </button>
                       <button
                         type="button"
                         className="link-inline"
                         onClick={() => setStep("step1")}
                       >
-                        Back
+                        {t("Back")}
                       </button>
                     </div>
                   </>
@@ -993,11 +987,11 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                       onClick={() => void handleAuthorizeGitee()}
                       disabled={oauthClientLoading || savingGiteeCredentials}
                     >
-                      <span>Authorize with Gitee</span>
+                      <span>{t("Authorize with Gitee")}</span>
                       <ExternalIcon className="ico" />
                     </button>
                     <p className="ob-wait-note">
-                      A browser window will open for Gitee authorization.
+                      {t("A browser window will open for Gitee authorization.")}
                     </p>
                   </>
                 )}
@@ -1010,14 +1004,13 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
           <section className="ob-card">
             <div className="ob-topline">
               <button type="button" className="ob-back" onClick={() => setStep("step1")}>
-                ← Back
+                {t("← Back")}
               </button>
-              <span className="ob-step-label">MANUAL · GIT REMOTE</span>
+              <span className="ob-step-label">{t("MANUAL · GIT REMOTE")}</span>
             </div>
-            <h2>Connect a remote<br />manually.</h2>
+            <h2>{t("Connect a remote")}<br />{t("manually.")}</h2>
             <p className="ob-desc">
-              Choose a host, enter an SSH or HTTPS URL, and pick or generate an SSH key. Manual
-              setup stays available as an advanced path.
+              {t("Choose a host, enter an SSH or HTTPS URL, and pick or generate an SSH key. Manual setup stays available as an advanced path.")}
             </p>
             <div className="ob-platforms">
               {PLATFORMS.map((name) => (
@@ -1032,7 +1025,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               ))}
             </div>
             <div className="ob-field">
-              <span className="ob-field-label">GIT URL</span>
+              <span className="ob-field-label">{t("GIT URL")}</span>
               <input
                 value={gitUrl}
                 onChange={(event) => {
@@ -1046,22 +1039,22 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               />
             </div>
             <p className="ob-field-hint">
-              Suggested for {platform}: <code>{suggestion}</code>
+              {t("Suggested for")} {platform}: <code>{suggestion}</code>
             </p>
             <div className="ob-field">
-              <span className="ob-field-label">SSH KEY</span>
+              <span className="ob-field-label">{t("SSH KEY")}</span>
               <select
                 value={selectedKeyPath ?? ""}
                 onChange={(event) => setSelectedKeyPath(event.target.value || null)}
                 disabled={sshKeyScanLoading || generatingSshKey}
               >
                 {sshKeyScanLoading && sshKeys.length === 0 ? (
-                  <option value="">Scanning local SSH keys…</option>
+                  <option value="">{t("Scanning local SSH keys…")}</option>
                 ) : sshKeys.length === 0 ? (
-                  <option value="">No SSH keys found — generate a new key</option>
+                  <option value="">{t("No SSH keys found — generate a new key")}</option>
                 ) : (
                   <>
-                    {!selectedKeyPath && <option value="">Select an SSH key…</option>}
+                    {!selectedKeyPath && <option value="">{t("Select an SSH key…")}</option>}
                     {sshKeys.map((candidate) => (
                       <option key={candidate.path} value={candidate.path}>
                         {candidate.path}
@@ -1088,7 +1081,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => void handleGenerateSshKey()}
                 disabled={generatingSshKey || sshKeyScanLoading}
               >
-                {generatingSshKey ? "Generating key…" : "Generate a new key…"}
+                {generatingSshKey ? t("Generating key…") : t("Generate a new key…")}
               </button>
               <button
                 type="button"
@@ -1096,7 +1089,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => void runSshScan()}
                 disabled={sshKeyScanLoading || generatingSshKey}
               >
-                {sshKeyScanLoading ? "Scanning…" : "Rescan keys"}
+                {sshKeyScanLoading ? t("Scanning…") : t("Rescan keys")}
               </button>
             </div>
             {(sshLocalError ?? sshKeyError) && (
@@ -1104,7 +1097,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
             )}
             <div className="ob-manual-row">
               <label>
-                <span className="ob-field-label">BRANCH</span>
+                <span className="ob-field-label">{t("BRANCH")}</span>
                 <input
                   value={branch}
                   onChange={(event) => setBranch(event.target.value)}
@@ -1119,8 +1112,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 disabled={!deployKeysUrl}
                 title={
                   deployKeysUrl
-                    ? "Open the Deploy Keys page for this remote"
-                    : "Enter an SSH remote URL to get a Deploy Keys link"
+                    ? t("Open the Deploy Keys page for this remote")
+                    : t("Enter an SSH remote URL to get a Deploy Keys link")
                 }
                 onClick={() => {
                   if (deployKeysUrl) openUrl(deployKeysUrl);
@@ -1134,7 +1127,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 onClick={() => void handleTestRemote()}
                 disabled={remoteTestLoading || !currentGitUrl}
               >
-                {remoteTestLoading ? "Testing…" : "Test connection"}
+                {remoteTestLoading ? t("Testing…") : t("Test connection")}
               </button>
             </div>
             <p className={remoteStatusClass}>{remoteStatusText}</p>
@@ -1144,7 +1137,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               disabled={!currentGitUrl}
               onClick={() => setStep("editor")}
             >
-              Continue to editor integrations →
+              {t("Continue to editor integrations →")}
             </button>
           </section>
         )}
@@ -1153,27 +1146,26 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
           <section className="ob-card">
             <div className="ob-topline">
               <button type="button" className="ob-back" onClick={handleEditorBack}>
-                ← Back
+                {t("← Back")}
               </button>
-              <span className="ob-step-label">EDITOR INTEGRATIONS</span>
+              <span className="ob-step-label">{t("EDITOR INTEGRATIONS")}</span>
             </div>
-            <h2>Connect your<br />AI editors.</h2>
+            <h2>{t("Connect your")}<br />{t("AI editors.")}</h2>
             <p className="ob-desc">
-              GitMemo injects rules and capture hooks for the editors you choose. You can change
-              this later in Settings → Integrations.
+              {t("GitMemo injects rules and capture hooks for the editors you choose. You can change this later in Settings → Integrations.")}
             </p>
             {mode === "oauth" && oauthSummary && (
               <div className="repo-card ob-editor-repo">
                 <ProviderBadge provider={oauthSummaryProvider} />
                 <div className="repo-copy">
-                  <strong>{oauthSummary.repoFullName ?? "Repository connected"}</strong>
+                  <strong>{oauthSummary.repoFullName ?? t("Repository connected")}</strong>
                   <span>
                     {oauthSummaryProviderLabel} ·{" "}
-                    {oauthSummary.repoCreated ? "created private repository" : "existing private repository"}
+                    {oauthSummary.repoCreated ? t("created private repository") : t("existing private repository")}
                     {oauthSummary.userLogin ? ` · @${oauthSummary.userLogin}` : ""}
                   </span>
                 </div>
-                <span className="repo-badge">Connected</span>
+                <span className="repo-badge">{t("Connected")}</span>
               </div>
             )}
             <div className="ob-editor-list">
@@ -1197,7 +1189,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               className="btn btn-primary btn-block ob-continue-btn"
               onClick={handleInitialize}
             >
-              Initialize library →
+              {t("Initialize library →")}
             </button>
           </section>
         )}
@@ -1205,21 +1197,21 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
         {step === "init" && (
           <section className="ob-card">
             <div className="ob-topline">
-              <span className="ob-step-label">INITIALIZING LIBRARY</span>
+              <span className="ob-step-label">{t("INITIALIZING LIBRARY")}</span>
             </div>
             <h2>
               {initializing
-                ? "Setting things up…"
+                ? t("Setting things up…")
                 : initResult?.ok
-                  ? "Library initialized."
-                  : "Setup needs attention."}
+                  ? t("Library initialized.")
+                  : t("Setup needs attention.")}
             </h2>
             <p className="ob-desc">
               {initializing
-                ? "Preparing folders, Git, configuration, and editor integrations. Every step reports its own result."
+                ? t("Preparing folders, Git, configuration, and editor integrations. Every step reports its own result.")
                 : initResult?.ok
-                  ? "Every setup step completed successfully. Continue to see your library summary."
-                  : "Review the step results below. Retry the same setup or go back to adjust your choices."}
+                  ? t("Every setup step completed successfully. Continue to see your library summary.")
+                  : t("Review the step results below. Retry the same setup or go back to adjust your choices.")}
             </p>
             {initSteps.length > 0 && (
               <div className="ob-steps-lab">
@@ -1236,8 +1228,8 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                       )}
                     </span>
                     <div>
-                      <strong>{initStep.title}</strong>
-                      <span>{initStep.message}</span>
+                      <strong>{t(initStep.title)}</strong>
+                      <span>{t(initStep.message)}</span>
                     </div>
                   </div>
                 ))}
@@ -1246,7 +1238,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
             {initializing && (
               <div className="wait-row">
                 <span className="spinner" />
-                <span>Initializing…</span>
+                <span>{t("Initializing…")}</span>
               </div>
             )}
             {!initializing && initFailureMessage && (
@@ -1254,10 +1246,10 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 <div className="ob-error" role="alert">{initFailureMessage}</div>
                 <div className="ob-actions-row">
                   <button type="button" className="btn btn-primary btn-sm" onClick={handleInitRetry}>
-                    Retry
+                    {t("Retry")}
                   </button>
                   <button type="button" className="link-inline" onClick={() => setStep("editor")}>
-                    Back to editor setup
+                    {t("Back to editor setup")}
                   </button>
                 </div>
               </>
@@ -1268,7 +1260,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                 className="btn btn-primary btn-block ob-continue-btn"
                 onClick={() => setStep("success")}
               >
-                Continue to result →
+                {t("Continue to result →")}
               </button>
             )}
           </section>
@@ -1279,15 +1271,14 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
             <div className="success-mark"><TrinketIcon paint="check" /></div>
             <div className="ob-step-label">
               {mode === "oauth"
-                ? `CONNECTED · ${oauthSummaryProviderLabel.toUpperCase()} REPOSITORY READY`
+                ? t("CONNECTED · {0} REPOSITORY READY", oauthSummaryProviderLabel.toUpperCase())
                 : mode === "manual"
-                  ? "CONNECTED · REMOTE READY"
-                  : "READY · LOCAL LIBRARY CREATED"}
+                  ? t("CONNECTED · REMOTE READY")
+                  : t("READY · LOCAL LIBRARY CREATED")}
             </div>
-            <h2>{mode === "oauth" ? "Connected!" : "You're all set!"}</h2>
+            <h2>{mode === "oauth" ? t("Connected!") : t("You're all set!")}</h2>
             <p className="ob-desc ob-success-desc">
-              Your memory library is ready. Start tidying up in Notes, or let the clipboard begin
-              remembering.
+              {t("Your memory library is ready. Start tidying up in Notes, or let the clipboard begin remembering.")}
             </p>
             <div className="repo-card">
               {mode === "oauth" ? (
@@ -1298,32 +1289,32 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
               <div className="repo-copy">
                 {mode === "oauth" ? (
                   <>
-                    <strong>{oauthSummary?.repoFullName ?? successRemote ?? "Repository connected"}</strong>
+                    <strong>{oauthSummary?.repoFullName ?? successRemote ?? t("Repository connected")}</strong>
                     <span>
-                      {oauthSummaryProviderLabel} · Private repository ·{" "}
+                      {oauthSummaryProviderLabel} {t("· Private repository ·")}{" "}
                       {oauthSummary?.repoCreated ? "created" : "connected"}
-                      {oauthSummary?.userLogin ? ` · signed in as @${oauthSummary.userLogin}` : ""}
+                      {oauthSummary?.userLogin ? t(" · signed in as @{0}", oauthSummary.userLogin) : ""}
                     </span>
                   </>
                 ) : (
                   <>
-                    <strong>{libraryPath || "GitMemo library"}</strong>
+                    <strong>{libraryPath || t("GitMemo library")}</strong>
                     <span>
                       {mode === "manual"
-                        ? successRemote || "Manual remote"
-                        : "Local only — no remote connected"}{" "}
-                      · branch {successBranch}
+                        ? successRemote || t("Manual remote")
+                        : t("Local only — no remote connected")}{" "}
+                      {t("· branch")} {successBranch}
                     </span>
                   </>
                 )}
               </div>
               <span className="repo-badge">
-                {mode === "oauth" ? "Synced" : mode === "manual" ? "Remote" : "Local"}
+                {mode === "oauth" ? t("Synced") : mode === "manual" ? t("Remote") : t("Local")}
               </span>
             </div>
             {mode === "oauth" && libraryPath && (
               <p className="ob-success-path">
-                Library location · <code>{libraryPath}</code>
+                {t("Library location ·")} <code>{libraryPath}</code>
               </p>
             )}
             {(oauthSummary?.repoHtmlUrl || successDeployKeysUrl || sshPublicKey) && (
@@ -1336,7 +1327,7 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                       openUrl(oauthSummary.repoHtmlUrl!)
                     }
                   >
-                    Open repository ↗
+                    {t("Open repository ↗")}
                   </button>
                 )}
                 {successDeployKeysUrl && (
@@ -1354,37 +1345,36 @@ export default function Onboarding({ onEnterLibrary }: OnboardingProps) {
                     className="link-inline"
                     onClick={() => void copyText(sshPublicKey, "ssh-key")}
                   >
-                    {copied === "ssh-key" ? "SSH public key copied" : "Copy SSH public key"}
+                    {copied === "ssh-key" ? t("SSH public key copied") : t("Copy SSH public key")}
                   </button>
                 )}
               </div>
             )}
             <div className="success-actions">
               <button type="button" className="btn btn-primary btn-sm" onClick={onEnterLibrary}>
-                Enter library →
+                {t("Enter library →")}
               </button>
               {!restartConfirm && (
                 <button type="button" className="link-inline" onClick={() => setRestartConfirm(true)}>
-                  Switch account / start over
+                  {t("Switch account / start over")}
                 </button>
               )}
             </div>
             {restartConfirm && (
               <div className="ob-error ob-restart-confirm" role="status">
                 <span>
-                  This library is already set up. Starting over won't delete local files, but
-                  signing in again may switch the synced repository.
+                  {t("This library is already set up. Starting over won't delete local files, but signing in again may switch the synced repository.")}
                 </span>
                 <div className="ob-actions-row">
                   <button type="button" className="btn btn-primary btn-sm" onClick={handleRestartConfirm}>
-                    Start over
+                    {t("Start over")}
                   </button>
                   <button
                     type="button"
                     className="link-inline"
                     onClick={() => setRestartConfirm(false)}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>

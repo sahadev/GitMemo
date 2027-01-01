@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useClipImagePreview } from "../../hooks";
 import { cx } from "../ui";
+import { t } from "../../i18n";
 
 interface ClipThumbnailProps {
   imagePath?: string;
@@ -49,7 +50,7 @@ export default function ClipThumbnail({ imagePath, fileName, className }: ClipTh
         ref={(element) => setNode(element)}
         className={cx("clip-thumb-img", className)}
         src={preview.src}
-        alt={fileName ? `Screenshot ${fileName}` : "Clipboard screenshot"}
+        alt={fileName ? t("Screenshot {0}", fileName) : t("Clipboard screenshot")}
         draggable={false}
       />
     );

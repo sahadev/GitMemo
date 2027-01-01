@@ -48,15 +48,17 @@ import {
   useDocumentPrint,
 } from "../hooks";
 import "./config.css";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 const SORT_OPTIONS: Array<{ label: string; value: ContentSort }> = [
-  { label: "Updated", value: "updated" },
-  { label: "Created", value: "created" },
-  { label: "Title", value: "title" },
+  { label: t("Updated"), value: "updated" },
+  { label: t("Created"), value: "created" },
+  { label: t("Title"), value: "title" },
 ];
 
 const FOLDER_OPTIONS: Array<SegmentedOption<EditorConfigFolder>> = [
-  { value: "claude-config", label: "Claude Code" },
+  { value: "claude-config", label: t("Claude Code") },
   { value: "cursor-config", label: "Cursor" },
 ];
 
@@ -73,18 +75,18 @@ interface CategoryTab {
 }
 
 const CLAUDE_TABS: CategoryTab[] = [
-  { id: "memory", label: "Memory", query: "/memory/" },
-  { id: "skills", label: "Skills", query: "/skills/" },
-  { id: "config", label: "Config", query: "claude-config/settings.json" },
-  { id: "rules", label: "Rules", query: "claude-config/CLAUDE.md" },
-  { id: "docs", label: "Docs", query: "docs/" },
+  { id: "memory", label: t("Memory"), query: "/memory/" },
+  { id: "skills", label: t("Skills"), query: "/skills/" },
+  { id: "config", label: t("Config"), query: "claude-config/settings.json" },
+  { id: "rules", label: t("Rules"), query: "claude-config/CLAUDE.md" },
+  { id: "docs", label: t("Docs"), query: "docs/" },
 ];
 
 const CURSOR_TABS: CategoryTab[] = [
-  { id: "rules", label: "Rules", query: "cursor-config/rules/" },
+  { id: "rules", label: t("Rules"), query: "cursor-config/rules/" },
   { id: "mcp", label: "MCP", query: "cursor-config/mcp.json" },
-  { id: "skills", label: "Skills", query: "/skills/" },
-  { id: "docs", label: "Docs", query: "docs/" },
+  { id: "skills", label: t("Skills"), query: "/skills/" },
+  { id: "docs", label: t("Docs"), query: "docs/" },
 ];
 
 const MARKDOWN_EXTENSIONS = new Set(["md", "markdown", "mdx", "mdc", "txt", "text"]);
@@ -145,27 +147,17 @@ function formatShortDate(value?: string | null, ts?: number): string {
   const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const dayDiff = Math.round((todayStart - dateStart) / 86400000);
   if (dayDiff === 0) {
-    return `Today ${date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    return t("Today {0}", date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
   }
-  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff === 1) return t("Yesterday");
   const sameYear = date.getFullYear() === now.getFullYear();
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
+  return formatMonthDay(date, { year: !sameYear });
 }
 
 function formatLongDate(value?: string | null, ts?: number): string {
   const date = parseDate(value, ts);
   if (!date) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatMonthDay(date, { year: true, time: true });
 }
 
 function joinLibraryPath(libraryDir: string, relPath: string): string {
@@ -177,10 +169,10 @@ function joinLibraryPath(libraryDir: string, relPath: string): string {
 }
 
 function integrationStatusMeta(item: IntegrationStatus): { label: string; tone: BadgeTone } {
-  if (!item.connected) return { label: "Not configured", tone: "neutral" };
-  if (item.id === "codex") return { label: "Read-only capture", tone: "config" };
-  if (item.id === "opencode") return { label: "Save on demand", tone: "config" };
-  return { label: "Connected", tone: "success" };
+  if (!item.connected) return { label: t("Not configured"), tone: "neutral" };
+  if (item.id === "codex") return { label: t("Read-only capture"), tone: "config" };
+  if (item.id === "opencode") return { label: t("Save on demand"), tone: "config" };
+  return { label: t("Connected"), tone: "success" };
 }
 
 function integrationPresentation(item: IntegrationStatus): {
@@ -196,7 +188,7 @@ function integrationPresentation(item: IntegrationStatus): {
     case "opencode":
       return { mark: "O", coral: false, hint: "~/.config/opencode → AGENTS.md" };
     case "codex":
-      return { mark: "X", coral: true, hint: "~/.codex → read-only capture" };
+      return { mark: "X", coral: true, hint: t("~/.codex → read-only capture") };
     default:
       return {
         mark: item.label.trim().charAt(0).toUpperCase() || "E",
@@ -244,10 +236,10 @@ export default function ConfigPage() {
   const folderLabel = editor.folder === "cursor-config" ? "Cursor" : "Claude Code";
   const revealLabel =
     platformFlags.os === "macos"
-      ? "Reveal in Finder"
+      ? t("Reveal in Finder")
       : platformFlags.os === "windows"
-        ? "Reveal in Explorer"
-        : "Reveal in File Manager";
+        ? t("Reveal in Explorer")
+        : t("Reveal in File Manager");
 
   /* Page bootstrap: load the current snapshot folder, integrations and library path once. */
   useEffect(() => {
@@ -308,7 +300,7 @@ export default function ConfigPage() {
   const detailLoading = !detail && (content.status === "loading" || content.status === "idle");
   const detailError =
     !detail && content.status === "error"
-      ? content.error ?? "Couldn't load this snapshot."
+      ? content.error ?? t("Couldn't load this snapshot.")
       : null;
   const refreshError = detail && content.status === "error" ? content.error : null;
   const metaSize = detail?.sizeBytes ?? activeItem?.sizeBytes ?? 0;
@@ -316,7 +308,7 @@ export default function ConfigPage() {
   const metaModifiedTs = detail?.modifiedTs ?? activeItem?.modifiedTs;
   const sourceLabel =
     detail?.source || (detailPath.startsWith("cursor-config/") ? "Cursor" : "Claude Code");
-  const modalTitle = fileName(detailPath) || detail?.title?.trim() || "Snapshot";
+  const modalTitle = fileName(detailPath) || detail?.title?.trim() || t("Snapshot");
   const isStarred = Boolean(detail?.starred ?? activeItem?.starred);
   const allowPdf = Boolean(
     detail && detail.exists && !detail.isBinary && isMarkdownPath(detailPath),
@@ -340,12 +332,12 @@ export default function ConfigPage() {
       const count = await editor.syncEditorConfigSnapshots();
       showToast(
         count > 0
-          ? `Snapshots synced from ${count} editor${count === 1 ? "" : "s"}`
-          : "No local editor config found to sync",
+          ? t("Snapshots synced from {0} editor{1}", count, count === 1 ? "" : "s")
+          : t("No local editor config found to sync"),
         { tone: count > 0 ? "success" : "default" },
       );
     } catch (error) {
-      showToast(`Snapshot sync failed: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Snapshot sync failed: {0}", errorMessage(error)), { tone: "error" });
     }
   };
 
@@ -362,14 +354,14 @@ export default function ConfigPage() {
       const changed = result.connected !== item.connected;
       const message =
         result.message === "enabled"
-          ? `${item.label} connected`
+          ? t("{0} connected", item.label)
           : result.message === "disabled"
-            ? `${item.label} disconnected`
+            ? t("{0} disconnected", item.label)
             : result.message ||
               `${item.label} ${result.connected ? "connected" : "disconnected"}`;
       showToast(message, { tone: changed ? "success" : "default" });
     } catch (error) {
-      showToast(`Could not update ${item.label}: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not update {0}: {1}", item.label, errorMessage(error)), { tone: "error" });
     }
   };
 
@@ -455,9 +447,9 @@ export default function ConfigPage() {
     setStarBusy(true);
     try {
       await content.setContentFavorite(next);
-      showToast(next ? "Added to favorites" : "Removed from favorites", { tone: "success" });
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"), { tone: "success" });
     } catch (error) {
-      showToast(`Could not update favorite: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Could not update favorite: {0}", errorMessage(error)), { tone: "error" });
     } finally {
       setStarBusy(false);
     }
@@ -466,7 +458,7 @@ export default function ConfigPage() {
   const handleCopyPath = async (pathValue: string) => {
     if (!pathValue) return;
     const ok = await copyText(pathValue, "path");
-    if (ok) showToast("Path copied", { tone: "success" });
+    if (ok) showToast(t("Path copied"), { tone: "success" });
   };
 
   const handleCopyFullPath = async () => {
@@ -474,31 +466,31 @@ export default function ConfigPage() {
     if (!metaPath) return;
     if (!detailFullPath) {
       const ok = await copyText(metaPath, "full");
-      if (ok) showToast("Library folder not loaded · relative path copied");
+      if (ok) showToast(t("Library folder not loaded · relative path copied"));
       return;
     }
     const ok = await copyText(detailFullPath, "full");
-    if (ok) showToast("Full path copied", { tone: "success" });
+    if (ok) showToast(t("Full path copied"), { tone: "success" });
   };
 
   const handleReveal = async () => {
     setMenuOpen(false);
     if (!metaPath) return;
     if (!detailFullPath) {
-      showToast("Library folder is not available yet", { tone: "error" });
+      showToast(t("Library folder is not available yet"), { tone: "error" });
       return;
     }
     try {
       await revealPath(detailFullPath);
-      showToast("Revealed in file manager", { tone: "success" });
+      showToast(t("Revealed in file manager"), { tone: "success" });
     } catch (error) {
-      showToast(`Couldn't reveal file: ${errorMessage(error)}`, { tone: "error" });
+      showToast(t("Couldn't reveal file: {0}", errorMessage(error)), { tone: "error" });
     }
   };
 
   const handleExportPdf = () => {
     setMenuOpen(false);
-    showToast("Export PDF isn't available in this build · use your system print dialog");
+    showToast(t("Export PDF isn't available in this build · use your system print dialog"));
   };
 
   useKeyboardShortcuts(
@@ -515,22 +507,22 @@ export default function ConfigPage() {
   );
 
   const emptyTitle = searchActive
-    ? "No snapshot files match"
+    ? t("No snapshot files match")
     : editor.starredOnly
-      ? "No starred snapshot files"
-      : "No snapshot files";
+      ? t("No starred snapshot files")
+      : t("No snapshot files");
   const emptyDescription = searchActive
-    ? `Nothing matches “${searchInput.trim() || activeSearch}” in ${folderLabel} snapshots. Clear the search or choose another section.`
+    ? t("Nothing matches “{0}” in {1} snapshots. Clear the search or choose another section.", searchInput.trim() || activeSearch, folderLabel)
     : editor.starredOnly
-      ? "Nothing matches the Starred filter in this section. Clear the filter to browse all snapshot files."
-      : `No ${folderLabel} snapshot files in ${activeTab.label}. Sync the snapshot from your editor, or choose another section to browse.`;
+      ? t("Nothing matches the Starred filter in this section. Clear the filter to browse all snapshot files.")
+      : t("No {0} snapshot files in {1}. Sync the snapshot from your editor, or choose another section to browse.", folderLabel, activeTab.label);
   const emptyAction = searchActive ? (
     <Button variant="soft" size="sm" onClick={clearSearch}>
-      Clear search
+      {t("Clear search")}
     </Button>
   ) : editor.starredOnly ? (
     <Button variant="soft" size="sm" onClick={() => void editor.load({ starredOnly: false })}>
-      Show all files
+      {t("Show all files")}
     </Button>
   ) : (
     <Button
@@ -541,7 +533,7 @@ export default function ConfigPage() {
       disabled={syncing}
       onClick={() => void handleSyncSnapshot()}
     >
-      Sync snapshot
+      {t("Sync snapshot")}
     </Button>
   );
 
@@ -574,13 +566,13 @@ export default function ConfigPage() {
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <p className="config-integration-summary">
-          {item.summary || "No status details are available for this editor."}
+          {item.summary ? t(item.summary) : t("No status details are available for this editor.")}
         </p>
         <div className="config-foot config-integration-foot">
           <span>
             {integrations.loadedAt
-              ? `Checked ${formatShortDate(integrations.loadedAt)}`
-              : "Not checked yet"}
+              ? t("Checked {0}", formatShortDate(integrations.loadedAt))
+              : t("Not checked yet")}
           </span>
           <div className="config-integration-actions">
             {connectedFolder ? (
@@ -589,7 +581,7 @@ export default function ConfigPage() {
                 className="link-btn"
                 onClick={() => viewFolderSnapshots(connectedFolder)}
               >
-                View files →
+                {t("View files →")}
               </button>
             ) : null}
             <Button
@@ -599,7 +591,7 @@ export default function ConfigPage() {
               disabled={!busy && anyBusy}
               onClick={() => void handleIntegrationToggle(item)}
             >
-              {item.connected ? "Disconnect" : "Connect"}
+              {item.connected ? t("Disconnect") : t("Connect")}
             </Button>
           </div>
         </div>
@@ -608,7 +600,7 @@ export default function ConfigPage() {
   };
 
   const renderDetailToolbar = () => (
-    <div className="detail-toolbar in-modal" role="toolbar" aria-label="Snapshot detail toolbar">
+    <div className="detail-toolbar in-modal" role="toolbar" aria-label={t("Snapshot detail toolbar")}>
       <span className="dt-title">
         {modalTitle}
         <small>{[sourceLabel, metaPath].filter(Boolean).join(" · ")}</small>
@@ -617,8 +609,8 @@ export default function ConfigPage() {
       <button
         type="button"
         className="dt-btn"
-        title="Refresh (⌘R)"
-        aria-label="Refresh snapshot"
+        title={t("Refresh (⌘R)")}
+        aria-label={t("Refresh snapshot")}
         disabled={content.loading}
         onClick={() => void handleRefreshDetail()}
       >
@@ -627,8 +619,8 @@ export default function ConfigPage() {
       <button
         type="button"
         className={`dt-btn${isStarred ? " is-active" : ""}`}
-        title={isStarred ? "Remove from favorites" : "Add to favorites"}
-        aria-label={isStarred ? "Remove from favorites" : "Add to favorites"}
+        title={isStarred ? t("Remove from favorites") : t("Add to favorites")}
+        aria-label={isStarred ? t("Remove from favorites") : t("Add to favorites")}
         aria-pressed={isStarred}
         disabled={starBusy || !metaPath || detailLoading}
         onClick={() => void toggleStar()}
@@ -638,8 +630,8 @@ export default function ConfigPage() {
       <button
         type="button"
         className="dt-btn"
-        title="Copy path"
-        aria-label="Copy path"
+        title={t("Copy path")}
+        aria-label={t("Copy path")}
         disabled={!metaPath}
         onClick={() => void handleCopyPath(metaPath)}
       >
@@ -650,8 +642,8 @@ export default function ConfigPage() {
         <button
           type="button"
           className={`dt-btn${menuOpen ? " accent" : ""}`}
-          title="More actions"
-          aria-label="More actions"
+          title={t("More actions")}
+          aria-label={t("More actions")}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
@@ -659,7 +651,7 @@ export default function ConfigPage() {
           <MoreIcon className="ico" />
         </button>
         {menuOpen ? (
-          <div className="more-menu" role="menu" aria-label="More actions" ref={menuRef} tabIndex={-1}>
+          <div className="more-menu" role="menu" aria-label={t("More actions")} ref={menuRef} tabIndex={-1}>
             <button
               type="button"
               className="more-item"
@@ -676,7 +668,7 @@ export default function ConfigPage() {
               onClick={() => void handleCopyFullPath()}
             >
               <CopyIcon className="ico" />
-              Copy full path on this device
+              {t("Copy full path on this device")}
             </button>
             {allowPdf ? (
               <button
@@ -686,7 +678,7 @@ export default function ConfigPage() {
                 onClick={handleExportPdf}
               >
                 <ExportIcon className="ico" />
-                Export PDF
+                {t("Export PDF")}
               </button>
             ) : null}
           </div>
@@ -695,8 +687,8 @@ export default function ConfigPage() {
       <button
         type="button"
         className="dt-btn"
-        title="Close (Esc)"
-        aria-label="Close"
+        title={t("Close (Esc)")}
+        aria-label={t("Close")}
         onClick={closeDetailModal}
       >
         <XIcon className="ico" />
@@ -709,14 +701,14 @@ export default function ConfigPage() {
       return (
         <div className="config-modal-state" role="status">
           <Spinner />
-          <span>Loading snapshot…</span>
+          <span>{t("Loading snapshot…")}</span>
         </div>
       );
     }
     if (detailError) {
       return (
         <div className="config-modal-state" role="alert">
-          <strong>Couldn't load this snapshot</strong>
+          <strong>{t("Couldn't load this snapshot")}</strong>
           <p>{detailError}</p>
           <div className="config-modal-state-actions">
             <Button
@@ -726,10 +718,10 @@ export default function ConfigPage() {
               loading={content.loading}
               onClick={() => void handleRefreshDetail()}
             >
-              Retry
+              {t("Retry")}
             </Button>
             <Button variant="soft" size="sm" onClick={closeDetailModal}>
-              Close
+              {t("Close")}
             </Button>
           </div>
         </div>
@@ -739,7 +731,7 @@ export default function ConfigPage() {
       return (
         <div className="config-modal-state" role="status">
           <Spinner />
-          <span>Loading snapshot…</span>
+          <span>{t("Loading snapshot…")}</span>
         </div>
       );
     }
@@ -747,18 +739,18 @@ export default function ConfigPage() {
       <>
         {refreshError ? (
           <div className="config-error-banner" role="alert">
-            <span>Couldn't refresh snapshot: {refreshError}</span>
+            <span>{t("Couldn't refresh snapshot:")} {refreshError}</span>
             <button
               type="button"
               className="link-btn"
               onClick={() => void handleRefreshDetail()}
             >
-              Retry
+              {t("Retry")}
             </button>
           </div>
         ) : null}
         <div className="detail-meta config-detail-meta">
-          <Badge tone="config">Read-only</Badge>
+          <Badge tone="config">{t("Read-only")}</Badge>
           <span>{sourceLabel}</span>
           <span className="dot" />
           <code title={metaPath}>{metaPath || "—"}</code>
@@ -769,16 +761,15 @@ export default function ConfigPage() {
           {isStarred ? (
             <>
               <span className="dot" />
-              <span>Starred</span>
+              <span>{t("Starred")}</span>
             </>
           ) : null}
         </div>
         {!detail.exists ? (
           <div className="config-modal-state">
-            <strong>Snapshot file missing</strong>
+            <strong>{t("Snapshot file missing")}</strong>
             <p>
-              This snapshot can no longer be found at <code>{metaPath}</code>. Sync the snapshot
-              again or refresh to re-check.
+              {t("This snapshot can no longer be found at")} <code>{metaPath}</code>{t(". Sync the snapshot again or refresh to re-check.")}
             </p>
             <div className="config-modal-state-actions">
               <Button
@@ -788,10 +779,10 @@ export default function ConfigPage() {
                 loading={content.loading}
                 onClick={() => void handleRefreshDetail()}
               >
-                Refresh
+                {t("Refresh")}
               </Button>
               <Button variant="soft" size="sm" onClick={closeDetailModal}>
-                Close
+                {t("Close")}
               </Button>
             </div>
           </div>
@@ -799,26 +790,26 @@ export default function ConfigPage() {
           <div className="modal-transcript config-binary-note">
             <div className="config-binary-head">
               <ConfigIcon className="ico" />
-              <strong>Binary file — preview not available</strong>
+              <strong>{t("Binary file — preview not available")}</strong>
             </div>
-            <p>This snapshot file is binary and can't be previewed as text.</p>
+            <p>{t("This snapshot file is binary and can't be previewed as text.")}</p>
             <dl className="config-binary-meta">
               <div>
-                <dt>Source</dt>
+                <dt>{t("Source")}</dt>
                 <dd>{sourceLabel}</dd>
               </div>
               <div>
-                <dt>Path</dt>
+                <dt>{t("Path")}</dt>
                 <dd>
                   <code>{detail.path}</code>
                 </dd>
               </div>
               <div>
-                <dt>Size</dt>
+                <dt>{t("Size")}</dt>
                 <dd>{formatFileSize(detail.sizeBytes)}</dd>
               </div>
               <div>
-                <dt>Updated</dt>
+                <dt>{t("Updated")}</dt>
                 <dd>{formatLongDate(detail.modifiedAt, detail.modifiedTs)}</dd>
               </div>
             </dl>
@@ -827,10 +818,10 @@ export default function ConfigPage() {
           <div className="modal-transcript config-binary-note">
             <div className="config-binary-head">
               <ConfigIcon className="ico" />
-              <strong>This snapshot file is empty</strong>
+              <strong>{t("This snapshot file is empty")}</strong>
             </div>
             <p>
-              <code>{detail.path}</code> contains no text content yet.
+              <code>{detail.path}</code> {t("contains no text content yet.")}
             </p>
           </div>
         ) : isMarkdownPath(detail.path) ? (
@@ -846,8 +837,8 @@ export default function ConfigPage() {
     <section className="page active" aria-busy={editor.loading || integrations.loading}>
       <div className="page-head">
         <div>
-          <h1>Editor config</h1>
-          <div className="eyebrow">EDITOR CONFIG · SNAPSHOTS</div>
+          <h1>{t("Editor config")}</h1>
+          <div className="eyebrow">{t("EDITOR CONFIG · SNAPSHOTS")}</div>
         </div>
         <div className="page-head-actions">
           <Button
@@ -858,7 +849,7 @@ export default function ConfigPage() {
             disabled={syncing}
             onClick={() => void handleSyncSnapshot()}
           >
-            Sync snapshot
+            {t("Sync snapshot")}
           </Button>
           <Button
             variant="soft"
@@ -868,20 +859,20 @@ export default function ConfigPage() {
             disabled={refreshingAll}
             onClick={() => void handleRefreshAll()}
           >
-            Refresh
+            {t("Refresh")}
           </Button>
         </div>
       </div>
 
-      <section className="config-integrations" aria-label="Editor integrations">
+      <section className="config-integrations" aria-label={t("Editor integrations")}>
         <div className="config-section-head">
           <div className="config-section-title">
-            <h3>Editor integrations</h3>
-            <span>Injection &amp; capture</span>
+            <h3>{t("Editor integrations")}</h3>
+            <span>{t("Injection &amp; capture")}</span>
           </div>
           <div className="config-section-tools">
             <button type="button" className="link-btn" onClick={() => setPage("localfiles")}>
-              Editor workspace →
+              {t("Editor workspace →")}
             </button>
             <Button
               variant="soft"
@@ -891,7 +882,7 @@ export default function ConfigPage() {
               disabled={Boolean(integrations.updating)}
               onClick={() => void handleRefreshIntegrations()}
             >
-              Refresh
+              {t("Refresh")}
             </Button>
           </div>
         </div>
@@ -899,14 +890,14 @@ export default function ConfigPage() {
         {integrationsLoading ? (
           <div className="config-integrations-state" role="status">
             <Spinner />
-            <span>Loading editor integrations…</span>
+            <span>{t("Loading editor integrations…")}</span>
           </div>
         ) : integrations.status === "error" && integrations.items.length === 0 ? (
           <EmptyState
             className="empty-state paper config-empty"
             icon={<ConfigIcon className="ico" />}
-            title="Couldn't load editor integrations"
-            description={integrations.error ?? "Integration status is unavailable right now."}
+            title={t("Couldn't load editor integrations")}
+            description={integrations.error ?? t("Integration status is unavailable right now.")}
             action={
               <Button
                 variant="soft"
@@ -915,7 +906,7 @@ export default function ConfigPage() {
                 loading={integrations.loading}
                 onClick={() => void handleRefreshIntegrations()}
               >
-                Try again
+                {t("Try again")}
               </Button>
             }
           />
@@ -923,8 +914,8 @@ export default function ConfigPage() {
           <EmptyState
             className="empty-state paper config-empty"
             icon={<ConfigIcon className="ico" />}
-            title="No editor integrations"
-            description="No supported AI editors were detected on this device."
+            title={t("No editor integrations")}
+            description={t("No supported AI editors were detected on this device.")}
             action={
               <Button
                 variant="soft"
@@ -933,7 +924,7 @@ export default function ConfigPage() {
                 loading={integrations.loading}
                 onClick={() => void handleRefreshIntegrations()}
               >
-                Refresh
+                {t("Refresh")}
               </Button>
             }
           />
@@ -941,13 +932,13 @@ export default function ConfigPage() {
           <>
             {integrations.error ? (
               <div className="config-error-banner" role="alert">
-                <span>Couldn't refresh integrations: {integrations.error}</span>
+                <span>{t("Couldn't refresh integrations:")} {integrations.error}</span>
                 <button
                   type="button"
                   className="link-btn"
                   onClick={() => void handleRefreshIntegrations()}
                 >
-                  Retry
+                  {t("Retry")}
                 </button>
               </div>
             ) : null}
@@ -960,11 +951,11 @@ export default function ConfigPage() {
 
       <div className="panel config-browser" ref={browserRef}>
         <div className="section-title">
-          <h3 style={{ fontSize: 18 }}>Snapshot browser</h3>
+          <h3 style={{ fontSize: 18 }}>{t("Snapshot browser")}</h3>
           <span>
             {editor.loadedAt
-              ? `Read-only · Loaded ${formatShortDate(editor.loadedAt)}`
-              : "Read-only · refreshed from the local editor before listing"}
+              ? t("Read-only · Loaded {0}", formatShortDate(editor.loadedAt))
+              : t("Read-only · refreshed from the local editor before listing")}
           </span>
         </div>
         <div className="config-browser-top">
@@ -972,13 +963,13 @@ export default function ConfigPage() {
             options={FOLDER_OPTIONS}
             value={editor.folder}
             onChange={(value) => void handleFolderChange(value)}
-            ariaLabel="Snapshot source editor"
+            ariaLabel={t("Snapshot source editor")}
           />
           <SegmentedControl
             options={tabs.map((tab) => ({ value: tab.id, label: tab.label }))}
             value={activeTab.id}
             onChange={(value) => void handleSubTabChange(value)}
-            ariaLabel="Snapshot section"
+            ariaLabel={t("Snapshot section")}
           />
           <span className="config-browser-spacer" />
           <div className="config-search">
@@ -986,15 +977,15 @@ export default function ConfigPage() {
               inputSize="sm"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={`Search ${folderLabel} snapshots…`}
-              aria-label="Search snapshot files"
+              placeholder={t("Search {0} snapshots…", folderLabel)}
+              aria-label={t("Search snapshot files")}
               leading={<SearchIcon className="ico" />}
               trailing={
                 searchInput ? (
                   <button
                     type="button"
                     className="config-search-clear"
-                    aria-label="Clear search"
+                    aria-label={t("Clear search")}
                     onClick={clearSearch}
                   >
                     <XIcon className="ico" />
@@ -1010,15 +1001,15 @@ export default function ConfigPage() {
             onClick={toggleStarredOnly}
           >
             <StarIcon className="ico config-filter-star" />
-            Starred
+            {t("Starred")}
           </button>
           <div className="config-sort">
             <Select
               selectSize="sm"
               options={SORT_OPTIONS}
               value={editor.sort}
-              aria-label="Sort snapshot files"
-              title="Sort snapshot files"
+              aria-label={t("Sort snapshot files")}
+              title={t("Sort snapshot files")}
               onChange={(event) => handleSortChange(event.target.value as ContentSort)}
             />
           </div>
@@ -1027,19 +1018,19 @@ export default function ConfigPage() {
         {searchActive ? (
           <div className="config-search-banner">
             <span>
-              Search results for “{activeSearch}” across all {folderLabel} snapshots
+              {t("Search results for “{0}” across all {1} snapshots", activeSearch, folderLabel)}
             </span>
             <button type="button" className="link-btn" onClick={clearSearch}>
-              Clear search
+              {t("Clear search")}
             </button>
           </div>
         ) : null}
 
         {editor.error && editor.items.length > 0 ? (
           <div className="config-error-banner" role="alert">
-            <span>Couldn't refresh snapshots: {editor.error}</span>
+            <span>{t("Couldn't refresh snapshots:")} {editor.error}</span>
             <button type="button" className="link-btn" onClick={() => void editor.refresh()}>
-              Retry
+              {t("Retry")}
             </button>
           </div>
         ) : null}
@@ -1047,14 +1038,14 @@ export default function ConfigPage() {
         {initialLoading ? (
           <div className="config-browser-state" role="status">
             <Spinner />
-            <span>Loading snapshot files…</span>
+            <span>{t("Loading snapshot files…")}</span>
           </div>
         ) : editor.status === "error" && editor.items.length === 0 ? (
           <EmptyState
             className="empty-state paper config-empty"
             icon={<ConfigIcon className="ico" />}
-            title="Couldn't load snapshot files"
-            description={editor.error ?? "Snapshot files could not be loaded right now."}
+            title={t("Couldn't load snapshot files")}
+            description={editor.error ?? t("Snapshot files could not be loaded right now.")}
             action={
               <Button
                 variant="soft"
@@ -1063,7 +1054,7 @@ export default function ConfigPage() {
                 loading={editor.loading}
                 onClick={() => void editor.refresh()}
               >
-                Try again
+                {t("Try again")}
               </Button>
             }
           />
@@ -1083,7 +1074,7 @@ export default function ConfigPage() {
               id="snapshot-list"
             >
               {editor.items.map((item) => {
-                const rowBadge = editor.folder === "cursor-config" ? "CU" : "CL";
+                const rowBadge = editor.folder === "cursor-config" ? "CU" : t("CL");
                 const name = fileName(item.path);
                 return (
                   <button
@@ -1091,7 +1082,7 @@ export default function ConfigPage() {
                     className={`snapshot-row${activePath === item.path ? " active" : ""}`}
                     key={item.path}
                     title={item.path}
-                    aria-label={`Open snapshot ${name}`}
+                    aria-label={t("Open snapshot {0}", name)}
                     onClick={() => openSnapshot(item)}
                   >
                     <span className="file-badge code snapshot-badge">{rowBadge}</span>
@@ -1103,10 +1094,10 @@ export default function ConfigPage() {
                       </span>
                     </span>
                     {item.starred ? (
-                      <StarIcon className="ico snapshot-star" aria-label="Starred" />
+                      <StarIcon className="ico snapshot-star" aria-label={t("Starred")} />
                     ) : null}
                     <Badge tone="config" className="snapshot-chip">
-                      Read-only
+                      {t("Read-only")}
                     </Badge>
                   </button>
                 );
@@ -1115,8 +1106,7 @@ export default function ConfigPage() {
             <div ref={sentinelRef} className="config-sentinel" aria-hidden="true" />
             <div className="pagination-bar config-pagination">
               <span>
-                Showing {editor.items.length} of {visibleTotal} snapshot{" "}
-                {visibleTotal === 1 ? "file" : "files"}
+                {t("Showing {0} of {1} snapshot files", editor.items.length, visibleTotal)}
               </span>
               {editor.hasMore ? (
                 <Button
@@ -1126,7 +1116,7 @@ export default function ConfigPage() {
                   loading={editor.loadingMore}
                   onClick={() => void editor.loadMore()}
                 >
-                  Load more
+                  {t("Load more")}
                 </Button>
               ) : null}
             </div>

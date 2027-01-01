@@ -44,6 +44,8 @@ import {
 } from "../hooks";
 import "./search.css";
 import { replaceMarkdownBody, stripMarkdownFrontmatter } from "../utils/markdown";
+import { t } from "../i18n";
+import { formatMonthDay } from "../utils/datetime";
 
 type ChipMeta = { label: string; className: string };
 interface DetailBadge {
@@ -59,25 +61,24 @@ interface ChipSource {
 }
 
 const TYPE_FILTERS: { value: SearchTypeFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "note", label: "Notes" },
-  { value: "clip", label: "Clips" },
-  { value: "conversation", label: "Conversations" },
-  { value: "plan", label: "Plans" },
-  { value: "import", label: "Imports" },
-  { value: "config", label: "Config" },
+  { value: "all", label: t("All") },
+  { value: "note", label: t("Notes") },
+  { value: "clip", label: t("Clips") },
+  { value: "conversation", label: t("Conversations") },
+  { value: "plan", label: t("Plans") },
+  { value: "import", label: t("Imports") },
+  { value: "config", label: t("Config") },
 ];
 
 const BROWSE_SECTIONS: { page: PageId; label: string }[] = [
-  { page: "notes", label: "Notes" },
-  { page: "clips", label: "Clips" },
-  { page: "conversations", label: "Conversations" },
-  { page: "imports", label: "Imports" },
-  { page: "config", label: "Config" },
+  { page: "notes", label: t("Notes") },
+  { page: "clips", label: t("Clips") },
+  { page: "conversations", label: t("Conversations") },
+  { page: "imports", label: t("Imports") },
+  { page: "config", label: t("Config") },
 ];
 
 const BASE_RESCUE_TERMS = ["OAuth", "Clip", "Plan"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -99,13 +100,13 @@ function chipFor(item: ChipSource): ChipMeta {
   const kind = (item.kind || "").toLowerCase();
   const path = item.path || "";
   if (raw === "plan" || kind === "plan" || path.startsWith("plans/") || path.startsWith("notes/plan/")) {
-    return { label: "Plan", className: "chip-plan" };
+    return { label: t("Plan"), className: "chip-plan" };
   }
   if (raw === "conversation" || kind === "conversation" || path.startsWith("conversations/")) {
-    return { label: "Conversation", className: "chip-conv" };
+    return { label: t("Conversation"), className: "chip-conv" };
   }
   if (raw === "clip" || kind === "clip" || path.startsWith("clips/")) {
-    return { label: "Clip", className: "chip-clip" };
+    return { label: t("Clip"), className: "chip-clip" };
   }
   if (
     raw === "import" ||
@@ -114,7 +115,7 @@ function chipFor(item: ChipSource): ChipMeta {
     path.startsWith("notes/imports/") ||
     path.startsWith("notes/import/")
   ) {
-    return { label: "Import", className: "chip-import" };
+    return { label: t("Import"), className: "chip-import" };
   }
   if (
     raw === "config" ||
@@ -122,12 +123,12 @@ function chipFor(item: ChipSource): ChipMeta {
     path.startsWith("claude-config/") ||
     path.startsWith("cursor-config/")
   ) {
-    return { label: "Config", className: "chip-config" };
+    return { label: t("Config"), className: "chip-config" };
   }
   if (raw === "note" || path.startsWith("notes/")) {
-    return { label: "Note", className: "chip-note" };
+    return { label: t("Note"), className: "chip-note" };
   }
-  if (!raw) return { label: "Item", className: "chip-muted" };
+  if (!raw) return { label: t("Item"), className: "chip-muted" };
   return { label: raw.charAt(0).toUpperCase() + raw.slice(1), className: "chip-muted" };
 }
 
@@ -161,15 +162,13 @@ function formatDateLabel(value: string | undefined, timestamp: number | undefine
   const startOfDay = (input: Date) => new Date(input.getFullYear(), input.getMonth(), input.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
   const hhmm = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  if (diffDays === 0) return `Today ${hhmm}`;
-  if (diffDays === 1) return `Yesterday ${hhmm}`;
-  const day = date.getDate();
-  const month = MONTHS[date.getMonth()];
+  if (diffDays === 0) return t("Today {0}", hhmm);
+  if (diffDays === 1) return t("Yesterday {0}", hhmm);
   if (date.getFullYear() === now.getFullYear()) {
-    if (diffDays > 1 && diffDays < 7) return `${day} ${month} ${hhmm}`;
-    return `${day} ${month}`;
+    if (diffDays > 1 && diffDays < 7) return formatMonthDay(date, { time: true });
+    return formatMonthDay(date);
   }
-  return `${day} ${month} ${date.getFullYear()}`;
+  return formatMonthDay(date, { year: true });
 }
 
 function renderSnippet(text: string): ReactNode {
@@ -240,9 +239,9 @@ function ResultRow({
   const ariaLabel = [
     chip.label,
     title,
-    item.starred ? "Starred" : null,
-    item.unread ? "Unread" : null,
-    !item.exists ? "Missing" : null,
+    item.starred ? t("Starred") : null,
+    item.unread ? t("Unread") : null,
+    !item.exists ? t("Missing") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -263,7 +262,7 @@ function ResultRow({
           {snippet ? renderSnippet(snippet) : <span className="sp-snippet-empty">{item.source || chip.label}</span>}
         </span>
         <span className="sp-meta">
-          {!item.exists ? <span className="sp-missing-label">Missing · </span> : null}
+          {!item.exists ? <span className="sp-missing-label">{t("Missing ·")} </span> : null}
           {item.path}
           {dateLabel ? ` · ${dateLabel}` : ""}
         </span>
@@ -279,7 +278,7 @@ function ResultRow({
 
 function SearchSkeleton() {
   return (
-    <div className="sp-skeletons" role="status" aria-live="polite" aria-label="Searching the library">
+    <div className="sp-skeletons" role="status" aria-live="polite" aria-label={t("Searching the library")}>
       {[0, 1, 2, 3, 4].map((index) => (
         <div className="sp-skeleton-row" key={index}>
           <span className="sp-skeleton sp-skeleton-chip" />
@@ -368,10 +367,10 @@ export default function SearchPage() {
   const detailSubtitle = detail && chip ? toolbarSubtitle(detail, chip) : "";
   const revealLabel =
     flags.os === "macos"
-      ? "Reveal in Finder"
+      ? t("Reveal in Finder")
       : flags.os === "windows"
-        ? "Reveal in File Explorer"
-        : "Reveal in file manager";
+        ? t("Reveal in File Explorer")
+        : t("Reveal in file manager");
   const filterLabel = TYPE_FILTERS.find((filter) => filter.value === type)?.label ?? type;
   const isInitialLoading = !error && items.length === 0 && (status === "idle" || status === "loading");
   const showResults = status !== "error" && items.length > 0;
@@ -381,30 +380,30 @@ export default function SearchPage() {
   const rescueSuggestions = showEmpty && hasStoreQuery ? buildRescueSuggestions(storeQuery) : [];
   const deleteMessage = detail
     ? detailIsConversation
-      ? `This moves “${detail.title}” out of Conversations and into Recently Deleted.`
-      : `This removes “${detail.title}” from its source view and moves it to Recently Deleted.`
+      ? t("This moves “{0}” out of Conversations and into Recently Deleted.", detail.title)
+      : t("This removes “{0}” from its source view and moves it to Recently Deleted.", detail.title)
     : "";
 
   let metaText: string;
   if (showSearchError) {
     metaText = "Search failed";
   } else if (status === "loading" || status === "idle") {
-    metaText = hasStoreQuery ? `Searching for “${storeQuery}”…` : "Loading recent content…";
+    metaText = hasStoreQuery ? t("Searching for “{0}”…", storeQuery) : t("Loading recent content…");
   } else if (hasStoreQuery) {
-    metaText = `${total} result${total === 1 ? "" : "s"} for “${storeQuery}”`;
+    metaText = t("{0} result{1} for “{2}”", total, total === 1 ? "" : "s", storeQuery);
   } else if (type !== "all") {
-    metaText = `Recent ${filterLabel} · ${total} item${total === 1 ? "" : "s"}`;
+    metaText = t("Recent {0} · {1} item{2}", filterLabel, total, total === 1 ? "" : "s");
   } else {
-    metaText = `Recent & all content · ${total} item${total === 1 ? "" : "s"}`;
+    metaText = t("Recent & all content · {0} item{1}", total, total === 1 ? "" : "s");
   }
 
   let emptyTitle: string;
   let emptyDescription: string;
   if (hasStoreQuery) {
-    emptyTitle = `No matches for “${storeQuery}”`;
+    emptyTitle = t("No matches for “{0}”", storeQuery);
     emptyDescription = "Try a shorter keyword, check the spelling, or browse a section instead.";
   } else if (type !== "all") {
-    emptyTitle = `No ${filterLabel.toLowerCase()} yet`;
+    emptyTitle = t("No {0} yet", filterLabel.toLowerCase());
     emptyDescription = "Nothing in this view yet. Try another type filter or browse a section instead.";
   } else {
     emptyTitle = "No content yet";
@@ -414,27 +413,27 @@ export default function SearchPage() {
   const emptyAction = hasStoreQuery ? (
     <div className="sp-empty-actions">
       <Button variant="soft" size="sm" onClick={handleClear}>
-        Clear query
+        {t("Clear query")}
       </Button>
       {type !== "all" ? (
         <Button variant="soft" size="sm" onClick={() => handleTypeChange("all")}>
-          Show all types
+          {t("Show all types")}
         </Button>
       ) : null}
       <Button variant="soft" size="sm" onClick={() => setPage("notes")}>
-        Notes
+        {t("Notes")}
       </Button>
       <Button variant="soft" size="sm" onClick={() => setPage("clips")}>
-        Clips
+        {t("Clips")}
       </Button>
       <Button variant="soft" size="sm" onClick={() => setPage("conversations")}>
-        Conversations
+        {t("Conversations")}
       </Button>
     </div>
   ) : type !== "all" ? (
     <div className="sp-empty-actions">
       <Button variant="soft" size="sm" onClick={() => handleTypeChange("all")}>
-        Show all types
+        {t("Show all types")}
       </Button>
     </div>
   ) : undefined;
@@ -517,7 +516,7 @@ export default function SearchPage() {
     setEditing(false);
     setDraft("");
     setSplit(false);
-    if (notify) showToast("Editing cancelled · changes discarded");
+    if (notify) showToast(t("Editing cancelled · changes discarded"));
   }
 
   function handleClear() {
@@ -550,9 +549,9 @@ export default function SearchPage() {
       setEditing(false);
       setDraft("");
       setSplit(false);
-      showToast(result.committed ? "Saved · committed to Git" : "Changes saved", { tone: "success" });
+      showToast(result.committed ? t("Saved · committed to Git") : t("Changes saved"), { tone: "success" });
     } catch (cause) {
-      showToast(`Couldn't save changes: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't save changes: {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setSaving(false);
     }
@@ -564,9 +563,9 @@ export default function SearchPage() {
     setStarBusy(true);
     try {
       await setContentFavorite(next);
-      showToast(next ? "Added to favorites" : "Removed from favorites", { tone: "success" });
+      showToast(next ? t("Added to favorites") : t("Removed from favorites"), { tone: "success" });
     } catch (cause) {
-      showToast(`Couldn't update favorite: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't update favorite: {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setStarBusy(false);
     }
@@ -575,7 +574,7 @@ export default function SearchPage() {
   async function handleCopyClip() {
     if (!detail || !canCopyClip) return;
     const ok = await copyText(stripMarkdownFrontmatter(detail.content), "clip");
-    if (ok) showToast("Clip content copied", { tone: "success" });
+    if (ok) showToast(t("Clip content copied"), { tone: "success" });
   }
 
   async function handleCopyPath() {
@@ -585,7 +584,7 @@ export default function SearchPage() {
     const target = syncDir ? joinPath(syncDir, detail.path) : detail.path;
     const ok = await copyText(target, "path");
     if (ok) {
-      showToast(syncDir ? `Full path copied · ${target}` : `Path copied · ${detail.path}`, {
+      showToast(syncDir ? t("Full path copied · {0}", target) : t("Path copied · {0}", detail.path), {
         tone: "success",
       });
     }
@@ -597,7 +596,7 @@ export default function SearchPage() {
     try {
       await revealContent(detail.path);
     } catch (cause) {
-      showToast(`Couldn't reveal item: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't reveal item: {0}", errorMessage(cause)), { tone: "error" });
     }
   }
 
@@ -605,15 +604,15 @@ export default function SearchPage() {
     if (!detail || !canExportPdf) return;
     setMenuOpen(false);
     if (typeof window.print !== "function") {
-      showToast("Printing isn't available in this environment", { tone: "error" });
+      showToast(t("Printing isn't available in this environment"), { tone: "error" });
       return;
     }
-    showToast("Opening system print dialog…");
+    showToast(t("Opening system print dialog…"));
     window.setTimeout(() => {
       try {
         void printDocument();
       } catch (cause) {
-        showToast(`Couldn't open the print dialog: ${errorMessage(cause)}`, { tone: "error" });
+        showToast(t("Couldn't open the print dialog: {0}", errorMessage(cause)), { tone: "error" });
       }
     }, 80);
   }
@@ -623,7 +622,7 @@ export default function SearchPage() {
     setRefreshingIndex(true);
     try {
       await refresh();
-      showToast("Search index refreshed", { tone: "success" });
+      showToast(t("Search index refreshed"), { tone: "success" });
     } finally {
       setRefreshingIndex(false);
     }
@@ -632,7 +631,7 @@ export default function SearchPage() {
   async function handleRefreshDetail() {
     if (!path || detailLoading) return;
     await Promise.all([refreshContent(), refresh()]);
-    showToast("Search result refreshed from disk", { tone: "success" });
+    showToast(t("Search result refreshed from disk"), { tone: "success" });
   }
 
   function handleRefreshShortcut() {
@@ -662,7 +661,7 @@ export default function SearchPage() {
   async function handleConfirmDelete() {
     if (!detail || deleting) return;
     const deletedPath = detail.path;
-    const deletedLabel = chip?.label ?? "Item";
+    const deletedLabel = chip?.label ?? t("Item");
     const currentIndex = items.findIndex((item) => item.path === deletedPath);
     const nextPath =
       (currentIndex >= 0
@@ -677,28 +676,28 @@ export default function SearchPage() {
       setSplit(false);
       setMenuOpen(false);
       if (result.canUndo) {
-        showToast(`${deletedLabel} moved to Recently Deleted`, {
+        showToast(t("{0} moved to Recently Deleted", deletedLabel), {
           duration: 7000,
           action: {
-            label: "Undo",
+            label: t("Undo"),
             onClick: async () => {
               try {
                 const undone = await undoDelete();
                 await refreshRef.current();
-                showToast(undone.message || "Restored from Recently Deleted", { tone: "success" });
+                showToast(undone.message || t("Restored from Recently Deleted"), { tone: "success" });
               } catch (cause) {
-                showToast(`Couldn't undo delete: ${errorMessage(cause)}`, { tone: "error" });
+                showToast(t("Couldn't undo delete: {0}", errorMessage(cause)), { tone: "error" });
               }
             },
           },
         });
       } else {
-        showToast(result.message || `${deletedLabel} deleted`, { tone: "success" });
+        showToast(result.message || t("{0} deleted", deletedLabel), { tone: "success" });
       }
       if (nextPath) await openContent(nextPath);
     } catch (cause) {
       setDeleteOpen(false);
-      showToast(`Couldn't delete: ${errorMessage(cause)}`, { tone: "error" });
+      showToast(t("Couldn't delete: {0}", errorMessage(cause)), { tone: "error" });
     } finally {
       setDeleting(false);
     }
@@ -773,14 +772,14 @@ export default function SearchPage() {
     },
   ]);
 
-  const editingSubtitle = draft !== (detail?.content ?? "") ? "Editing · Unsaved changes" : "Editing";
+  const editingSubtitle = draft !== (detail?.content ?? "") ? "Editing · Unsaved changes" : t("Editing");
 
   return (
     <section className="page active sp-page">
       <div className="page-head">
         <div>
-          <h1>Search</h1>
-          <div className="eyebrow">SEARCH · FULL LIBRARY</div>
+          <h1>{t("Search")}</h1>
+          <div className="eyebrow">{t("SEARCH · FULL LIBRARY")}</div>
         </div>
         <div className="page-head-actions">
           <Button
@@ -790,7 +789,7 @@ export default function SearchPage() {
             loading={refreshingIndex}
             onClick={() => void handleRefreshIndex()}
           >
-            Refresh index
+            {t("Refresh index")}
           </Button>
         </div>
       </div>
@@ -811,23 +810,23 @@ export default function SearchPage() {
                   runSearchNow(input, type);
                 }
               }}
-              placeholder="Search everything… (⌘K opens quick search)"
+              placeholder={t("Search everything… (⌘K opens quick search)")}
               autoComplete="off"
               spellCheck={false}
-              aria-label="Search the whole library"
+              aria-label={t("Search the whole library")}
             />
             <button
               className="icon-btn sp-clear-btn"
               type="button"
-              title="Clear query"
-              aria-label="Clear query"
+              title={t("Clear query")}
+              aria-label={t("Clear query")}
               onClick={handleClear}
             >
               <XIcon className="ico" />
             </button>
           </div>
 
-          <div className="sp-type-pills" role="group" aria-label="Filter search results by type">
+          <div className="sp-type-pills" role="group" aria-label={t("Filter search results by type")}>
             {TYPE_FILTERS.map((filter) => (
               <button
                 key={filter.value}
@@ -842,8 +841,8 @@ export default function SearchPage() {
           </div>
 
           {showEmpty ? (
-            <div className="rescue-row" role="group" aria-label="Rescue suggestions">
-              <span className="sp-rescue-label">{hasStoreQuery ? "Try instead:" : "Browse:"}</span>
+            <div className="rescue-row" role="group" aria-label={t("Rescue suggestions")}>
+              <span className="sp-rescue-label">{hasStoreQuery ? t("Try instead:") : t("Browse:")}</span>
               {hasStoreQuery
                 ? rescueSuggestions.map((suggestion) => (
                     <button key={suggestion} type="button" onClick={() => handleSuggestion(suggestion)}>
@@ -861,7 +860,7 @@ export default function SearchPage() {
           <div
             className={cx("search-page-results", loading && items.length > 0 && "is-loading")}
             role={showResults ? "listbox" : undefined}
-            aria-label={showResults ? "Search results" : undefined}
+            aria-label={showResults ? t("Search results") : undefined}
             aria-busy={loading || undefined}
           >
             {isInitialLoading ? <SearchSkeleton /> : null}
@@ -870,16 +869,16 @@ export default function SearchPage() {
               <EmptyState
                 className="sp-results-empty"
                 icon={<SearchIcon className="ico" />}
-                title="Search failed"
-                description={error ?? "Something went wrong while searching the library."}
+                title={t("Search failed")}
+                description={error ?? t("Something went wrong while searching the library.")}
                 action={
                   <div className="sp-empty-actions">
                     <Button variant="soft" size="sm" onClick={handleRetrySearch}>
-                      Retry search
+                      {t("Retry search")}
                     </Button>
                     {input ? (
                       <Button variant="soft" size="sm" onClick={handleClear}>
-                        Clear query
+                        {t("Clear query")}
                       </Button>
                     ) : null}
                   </div>
@@ -899,7 +898,7 @@ export default function SearchPage() {
                 ))}
                 {loading ? (
                   <div className="sp-list-loading" role="status">
-                    <Spinner /> Searching…
+                    <Spinner /> {t("Searching…")}
                   </div>
                 ) : null}
               </>
@@ -920,9 +919,9 @@ export default function SearchPage() {
           <div className="sp-results-footer">
             {showLoadMoreError ? (
               <div className="sp-inline-error" role="alert">
-                <span>Couldn't load more results: {error}</span>
+                <span>{t("Couldn't load more results:")} {error}</span>
                 <button type="button" onClick={() => void loadMore()}>
-                  Retry
+                  {t("Retry")}
                 </button>
               </div>
             ) : null}
@@ -931,13 +930,13 @@ export default function SearchPage() {
             </div>
             {status === "ready" ? (
               <div className="sp-results-count">
-                Showing {items.length} of {total}
+                {t("Showing")} {items.length} of {total}
               </div>
             ) : null}
             {status === "ready" && hasMore && !error ? (
               <div className="sp-load-more" ref={sentinelRef}>
                 <Button variant="ghost" size="sm" loading={loadingMore} onClick={() => void loadMore()}>
-                  Load more
+                  {t("Load more")}
                 </Button>
               </div>
             ) : null}
@@ -948,7 +947,7 @@ export default function SearchPage() {
           {detail ? (
             <>
               {editing ? (
-                <div className="detail-toolbar sp-detail-toolbar" role="toolbar" aria-label="Search result toolbar">
+                <div className="detail-toolbar sp-detail-toolbar" role="toolbar" aria-label={t("Search result toolbar")}>
                   <span className="dt-title">
                     {detail.title}
                     <small>{editingSubtitle}</small>
@@ -957,8 +956,8 @@ export default function SearchPage() {
                   <button
                     className={cx("dt-btn", detail.starred && "is-active")}
                     type="button"
-                    title={detail.starred ? "Unstar (⌘⇧S)" : "Star (⌘⇧S)"}
-                    aria-label={detail.starred ? "Unstar" : "Star"}
+                    title={detail.starred ? t("Unstar (⌘⇧S)") : t("Star (⌘⇧S)")}
+                    aria-label={detail.starred ? t("Unstar") : t("Star")}
                     aria-pressed={detail.starred}
                     disabled={!detail.exists || starBusy || saving}
                     onClick={() => void handleToggleStar()}
@@ -968,8 +967,8 @@ export default function SearchPage() {
                   <button
                     className={cx("dt-btn", split && "accent")}
                     type="button"
-                    title={"Toggle split preview (⌘\\)"}
-                    aria-label="Toggle split preview"
+                    title={t("Toggle split preview (⌘\\)")}
+                    aria-label={t("Toggle split preview")}
                     aria-pressed={split}
                     disabled={saving}
                     onClick={() => setSplit((value) => !value)}
@@ -980,8 +979,8 @@ export default function SearchPage() {
                   <button
                     className="dt-btn"
                     type="button"
-                    title="Cancel (Esc)"
-                    aria-label="Cancel editing"
+                    title={t("Cancel (Esc)")}
+                    aria-label={t("Cancel editing")}
                     disabled={saving}
                     onClick={cancelEditing}
                   >
@@ -990,8 +989,8 @@ export default function SearchPage() {
                   <button
                     className="dt-btn save"
                     type="button"
-                    title="Save (⌘S)"
-                    aria-label="Save changes"
+                    title={t("Save (⌘S)")}
+                    aria-label={t("Save changes")}
                     disabled={saving}
                     onClick={() => void handleSave()}
                   >
@@ -999,7 +998,7 @@ export default function SearchPage() {
                   </button>
                 </div>
               ) : (
-                <div className="detail-toolbar sp-detail-toolbar" role="toolbar" aria-label="Search result toolbar">
+                <div className="detail-toolbar sp-detail-toolbar" role="toolbar" aria-label={t("Search result toolbar")}>
                   <span className="dt-title">
                     {detail.title}
                     <small>{detailSubtitle}</small>
@@ -1008,8 +1007,8 @@ export default function SearchPage() {
                   <button
                     className={cx("dt-btn", detailLoading && "is-busy")}
                     type="button"
-                    title="Refresh (⌘R)"
-                    aria-label="Refresh result"
+                    title={t("Refresh (⌘R)")}
+                    aria-label={t("Refresh result")}
                     disabled={detailLoading}
                     onClick={() => void handleRefreshDetail()}
                   >
@@ -1018,8 +1017,8 @@ export default function SearchPage() {
                   <button
                     className={cx("dt-btn", detail.starred && "is-active")}
                     type="button"
-                    title={detail.starred ? "Unstar (⌘⇧S)" : "Star (⌘⇧S)"}
-                    aria-label={detail.starred ? "Unstar" : "Star"}
+                    title={detail.starred ? t("Unstar (⌘⇧S)") : t("Star (⌘⇧S)")}
+                    aria-label={detail.starred ? t("Unstar") : t("Star")}
                     aria-pressed={detail.starred}
                     disabled={!detail.exists || starBusy}
                     onClick={() => void handleToggleStar()}
@@ -1030,8 +1029,8 @@ export default function SearchPage() {
                     <button
                       className="dt-btn"
                       type="button"
-                      title="Edit (⌘E)"
-                      aria-label="Edit"
+                      title={t("Edit (⌘E)")}
+                      aria-label={t("Edit")}
                       onClick={beginEdit}
                     >
                       <EditIcon className="ico" />
@@ -1041,8 +1040,8 @@ export default function SearchPage() {
                     <button
                       className={cx("dt-btn", copied === "clip" && "accent")}
                       type="button"
-                      title={copied === "clip" ? "Clip content copied" : "Copy clip content (⌘⇧C)"}
-                      aria-label="Copy clip content"
+                      title={copied === "clip" ? t("Clip content copied") : t("Copy clip content (⌘⇧C)")}
+                      aria-label={t("Copy clip content")}
                       onClick={() => void handleCopyClip()}
                     >
                       {copied === "clip" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
@@ -1052,8 +1051,8 @@ export default function SearchPage() {
                     <button
                       className="dt-btn danger"
                       type="button"
-                      title="Delete (⌘Delete)"
-                      aria-label="Delete"
+                      title={t("Delete (⌘Delete)")}
+                      aria-label={t("Delete")}
                       onClick={requestDelete}
                     >
                       <TrashIcon className="ico" />
@@ -1064,8 +1063,8 @@ export default function SearchPage() {
                     <button
                       className="dt-btn"
                       type="button"
-                      title="More actions (⌘.)"
-                      aria-label="More actions"
+                      title={t("More actions (⌘.)")}
+                      aria-label={t("More actions")}
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
                       onClick={() => setMenuOpen((value) => !value)}
@@ -1073,7 +1072,7 @@ export default function SearchPage() {
                       <MoreIcon className="ico" />
                     </button>
                     {menuOpen ? (
-                      <div className="more-menu sp-more-menu" role="menu" aria-label="More actions" tabIndex={-1} ref={menuRef}>
+                      <div className="more-menu sp-more-menu" role="menu" aria-label={t("More actions")} tabIndex={-1} ref={menuRef}>
                         <button
                           className="more-item"
                           type="button"
@@ -1091,12 +1090,12 @@ export default function SearchPage() {
                           onClick={() => void handleCopyPath()}
                         >
                           {copied === "path" ? <CheckIcon className="ico" /> : <CopyIcon className="ico" />}
-                          {copied === "path" ? "Path copied" : "Copy full path"}
+                          {copied === "path" ? t("Path copied") : t("Copy full path")}
                         </button>
                         {canExportPdf ? (
                           <button className="more-item" type="button" role="menuitem" onClick={handleExportPdf}>
                             <ExportIcon className="ico" />
-                            Export PDF
+                            {t("Export PDF")}
                           </button>
                         ) : null}
                       </div>
@@ -1118,7 +1117,7 @@ export default function SearchPage() {
                   {detail.unread ? (
                     <span className="sp-detail-unread">
                       <i />
-                      Unread
+                      {t("Unread")}
                     </span>
                   ) : null}
                 </div>
@@ -1132,9 +1131,9 @@ export default function SearchPage() {
 
               {detailError ? (
                 <div className="sp-detail-error" role="alert">
-                  <span>Couldn't refresh this document: {detailError}</span>
+                  <span>{t("Couldn't refresh this document:")} {detailError}</span>
                   <button type="button" onClick={() => void refreshContent()}>
-                    Retry
+                    {t("Retry")}
                   </button>
                 </div>
               ) : null}
@@ -1147,13 +1146,13 @@ export default function SearchPage() {
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     spellCheck={false}
-                    aria-label={`Edit ${detail.title}`}
-                    placeholder="Write Markdown…"
+                    aria-label={t("Edit {0}", detail.title)}
+                    placeholder={t("Write Markdown…")}
                   />
                   {split ? (
                     <Markdown
                       className="preview-pane"
-                      content={draft.trim() ? draft : "*Nothing to preview yet.*"}
+                      content={draft.trim() ? draft : t("*Nothing to preview yet.*")}
                       filePath={detail.path}
                     />
                   ) : null}
@@ -1163,11 +1162,11 @@ export default function SearchPage() {
                   compact
                   className="sp-detail-body-empty"
                   icon={<FolderIcon className="ico" />}
-                  title="Item not found"
-                  description="This result is indexed, but the file no longer exists on disk."
+                  title={t("Item not found")}
+                  description={t("This result is indexed, but the file no longer exists on disk.")}
                   action={
                     <Button variant="soft" size="sm" onClick={() => void refreshContent()}>
-                      Retry
+                      {t("Retry")}
                     </Button>
                   }
                 />
@@ -1176,35 +1175,35 @@ export default function SearchPage() {
                   compact
                   className="sp-detail-body-empty"
                   icon={<FolderIcon className="ico" />}
-                  title="Preview unavailable"
-                  description="This file isn't a Markdown document, so it can't be shown here."
+                  title={t("Preview unavailable")}
+                  description={t("This file isn't a Markdown document, so it can't be shown here.")}
                 />
               ) : detail.content.trim() ? (
                 <Markdown className="search-detail-body" content={detail.content} filePath={detail.path} />
               ) : (
-                <div className="sp-empty-doc">This document is empty.</div>
+                <div className="sp-empty-doc">{t("This document is empty.")}</div>
               )}
             </>
           ) : path && detailLoading ? (
             <EmptyState
               className="sp-detail-empty"
               icon={<Spinner />}
-              title="Loading document…"
+              title={t("Loading document…")}
               description={<span className="sp-detail-path">{path}</span>}
             />
           ) : path && detailError ? (
             <EmptyState
               className="sp-detail-empty"
               icon={<XIcon className="ico" />}
-              title="Couldn't open this result"
+              title={t("Couldn't open this result")}
               description={detailError}
               action={
                 <div className="sp-empty-actions">
                   <Button variant="soft" size="sm" onClick={() => void refreshContent()}>
-                    Retry
+                    {t("Retry")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={handleCloseDetail}>
-                    Close
+                    {t("Close")}
                   </Button>
                 </div>
               }
@@ -1213,8 +1212,8 @@ export default function SearchPage() {
             <EmptyState
               className="sp-detail-empty"
               icon={<SearchIcon className="ico" />}
-              title="Nothing selected"
-              description="Choose a result on the left to preview its content and actions here."
+              title={t("Nothing selected")}
+              description={t("Choose a result on the left to preview its content and actions here.")}
             />
           )}
         </div>
@@ -1225,15 +1224,15 @@ export default function SearchPage() {
         onClose={() => {
           if (!deleting) setDeleteOpen(false);
         }}
-        title={chip ? `Delete ${chip.label.toLowerCase()}?` : "Delete item?"}
+        title={chip ? t("Delete {0}?", chip.label.toLowerCase()) : t("Delete item?")}
         size="sm"
         footer={
           <>
             <Button variant="soft" size="sm" disabled={deleting} onClick={() => setDeleteOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="danger" size="sm" loading={deleting} onClick={() => void handleConfirmDelete()}>
-              Delete
+              {t("Delete")}
             </Button>
           </>
         }

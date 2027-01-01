@@ -180,6 +180,7 @@ import type {
   VaultStatus,
 } from "../types/data";
 import { stripMarkdownFrontmatter } from "../utils/markdown";
+import { t } from "../i18n";
 
 export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGED_ITEMS = 1000;
@@ -1884,7 +1885,7 @@ export const useDataStore = create<DataState>()((set, get) => {
         listenGitSyncStarted(() => {
           if (disposed) return;
           set((state) => ({
-            sync: { ...state.sync, state: "syncing", message: "Syncing…" },
+            sync: { ...state.sync, state: "syncing", message: t("Syncing…") },
           }));
         }),
       );
@@ -2518,7 +2519,7 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     syncNow: async () => {
       if (get().sync.state === "syncing") {
-        throw new Error("Sync already in progress");
+        throw new Error(t("Sync already in progress"));
       }
       set((state) => ({ sync: { ...state.sync, state: "syncing", message: null } }));
       const refreshAfterSync = async (): Promise<void> => {
@@ -3044,7 +3045,7 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     openEditorDirectory: async (rel) => {
       const workspace = get().editorWorkspace;
-      if (!workspace.root) throw new Error("No editor root selected");
+      if (!workspace.root) throw new Error(t("No editor root selected"));
       await loadEditorDirectoryInternal(workspace.root, normalizeEditorRel(rel), true);
     },
 
@@ -3061,7 +3062,7 @@ export const useDataStore = create<DataState>()((set, get) => {
     openEditorFile: async (rel) => {
       const workspace = get().editorWorkspace;
       const root = workspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       const targetRel = normalizeEditorRel(rel);
       if (!targetRel) throw new Error("File path is required");
       const seq = ++seqCounters.editorFile;
@@ -3169,7 +3170,7 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     createEditorFile: async (rel, content) => {
       const root = get().editorWorkspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       const result = await createEditorFileService(root, normalizeEditorRel(rel), content);
       await refreshEditorDirectoryIfActive();
       return result;
@@ -3177,7 +3178,7 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     createEditorDirectory: async (rel) => {
       const root = get().editorWorkspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       const result = await createEditorDirectoryService(root, normalizeEditorRel(rel));
       await refreshEditorDirectoryIfActive();
       return result;
@@ -3185,7 +3186,7 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     deleteEditorFile: async (rel) => {
       const root = get().editorWorkspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       const normalizedRel = normalizeEditorRel(rel);
       const result = await deleteEditorFileService(root, normalizedRel);
       const selected = get().editorWorkspace.selectedFile;
@@ -3198,13 +3199,13 @@ export const useDataStore = create<DataState>()((set, get) => {
 
     resolveEditorFileAbs: async (rel) => {
       const root = get().editorWorkspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       return resolveEditorFileAbsService(root, normalizeEditorRel(rel));
     },
 
     revealEditorFile: async (rel) => {
       const root = get().editorWorkspace.root;
-      if (!root) throw new Error("No editor root selected");
+      if (!root) throw new Error(t("No editor root selected"));
       await revealEditorFileService(root, normalizeEditorRel(rel));
     },
 
@@ -3607,7 +3608,7 @@ export const useDataStore = create<DataState>()((set, get) => {
     copyContentToClipboard: async (path) => {
       const detail = await readContentService(path);
       const text = stripMarkdownFrontmatter(detail.content).trim() || detail.title || "";
-      if (!text) throw new Error("Nothing to copy");
+      if (!text) throw new Error(t("Nothing to copy"));
       await writeClipboardTextService(text, 1500);
       return text;
     },

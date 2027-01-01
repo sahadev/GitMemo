@@ -3,15 +3,16 @@ import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon, TrinketIcon } from "../
 import { useGitSync, useOverview, usePage, useSidebar, useToast, useUnread } from "../../hooks";
 import type { PageId } from "../../stores";
 import logo from "../../assets/logo.svg";
+import { t } from "../../i18n";
 
 const integerFormat = new Intl.NumberFormat("en-US");
 
 const MORE_PAGES: Array<{ id: PageId; label: string; icon: ReactNode; countKey?: "imports" | "config" }> = [
-  { id: "imports", label: "Imports", icon: <TrinketIcon paint="import" />, countKey: "imports" },
-  { id: "config", label: "Editor config", icon: <TrinketIcon paint="config" /> },
-  { id: "localfiles", label: "Local files", icon: <TrinketIcon paint="folder" /> },
-  { id: "vault", label: "Vault", icon: <TrinketIcon paint="vault" /> },
-  { id: "settings", label: "Settings", icon: <TrinketIcon paint="settings" /> },
+  { id: "imports", label: t("Imports"), icon: <TrinketIcon paint="import" />, countKey: "imports" },
+  { id: "config", label: t("Editor config"), icon: <TrinketIcon paint="config" /> },
+  { id: "localfiles", label: t("Local files"), icon: <TrinketIcon paint="folder" /> },
+  { id: "vault", label: t("Vault"), icon: <TrinketIcon paint="vault" /> },
+  { id: "settings", label: t("Settings"), icon: <TrinketIcon paint="settings" /> },
 ];
 
 export default function Sidebar() {
@@ -32,7 +33,7 @@ export default function Sidebar() {
   const unpushed = gitStatus?.unpushed ?? stats?.unpushedItems ?? 0;
   const branch = gitStatus?.branch || "main";
   const syncFailed = syncState === "failed";
-  const syncHead = syncing ? "Syncing…" : syncFailed ? "Sync failed" : unpushed > 0 ? `${unpushed} unpushed` : "Synced to Git";
+  const syncHead = syncing ? t("Syncing…") : syncFailed ? t("Sync failed") : unpushed > 0 ? t("{0} unpushed", unpushed) : t("Synced to Git");
   const repoSize = stats?.repositorySizeMb ?? 0;
   const clipsUsed = storage?.clipsUsedGb ?? 0;
   const clipsQuota = storage?.clipsQuotaGb ?? 4;
@@ -58,7 +59,7 @@ export default function Sidebar() {
       <span>{label}</span>
       {count !== undefined ? <span className="nav-count">{count}</span> : null}
       {unreadCount && unreadCount > 0 ? (
-        <span className="nav-unread" title={`${unreadCount} unread`}>
+        <span className="nav-unread" title={t("{0} unread", unreadCount)}>
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       ) : null}
@@ -70,8 +71,8 @@ export default function Sidebar() {
       <button
         className="sidebar-toggle"
         type="button"
-        title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        title={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
+        aria-label={sidebarCollapsed ? t("Expand sidebar") : t("Collapse sidebar")}
         onClick={() => {
           if (sidebarCollapsed) setCollapsedMoreOpen(false);
           toggleSidebar();
@@ -83,18 +84,18 @@ export default function Sidebar() {
         <div className="side-brand">
           <div className="logo-mark small" aria-hidden="true"><img src={logo} alt="" /></div>
           <div className="side-brand-copy">
-            <div className="wordmark">GitMemo<span>.</span></div>
-            <small>Memory library</small>
+            <div className="wordmark">{t("GitMemo")}<span>.</span></div>
+            <small>{t("Memory library")}</small>
           </div>
         </div>
         <nav>
           <div className="nav-group">
-            <div className="nav-label">Library</div>
-            {navButton("overview", "Overview", <TrinketIcon paint="home" />)}
-            {navButton("notes", "Notes", <TrinketIcon paint="note" />, loading ? undefined : integerFormat.format(notesCount), unreadCounts.notes ?? 0)}
-            {navButton("conversations", "Conversations", <TrinketIcon paint="chat" />, loading ? undefined : integerFormat.format(conversationsCount), unreadCounts.conversations ?? 0)}
-            {navButton("clips", "Clips", <TrinketIcon paint="clip" />, loading ? undefined : integerFormat.format(clipsCount))}
-            {navButton("favorites", "Favorites", <TrinketIcon paint="star" />, loading ? undefined : integerFormat.format(favoritesCount))}
+            <div className="nav-label">{t("Library")}</div>
+            {navButton("overview", t("Overview"), <TrinketIcon paint="home" />)}
+            {navButton("notes", t("Notes"), <TrinketIcon paint="note" />, loading ? undefined : integerFormat.format(notesCount), unreadCounts.notes ?? 0)}
+            {navButton("conversations", t("Conversations"), <TrinketIcon paint="chat" />, loading ? undefined : integerFormat.format(conversationsCount), unreadCounts.conversations ?? 0)}
+            {navButton("clips", t("Clips"), <TrinketIcon paint="clip" />, loading ? undefined : integerFormat.format(clipsCount))}
+            {navButton("favorites", t("Favorites"), <TrinketIcon paint="star" />, loading ? undefined : integerFormat.format(favoritesCount))}
           </div>
           <div className="nav-group">
             <button
@@ -107,7 +108,7 @@ export default function Sidebar() {
               }}
             >
               <TrinketIcon paint="more" />
-              <span>More</span>
+              <span>{t("More")}</span>
               <ChevronRightIcon className="ico chev" />
             </button>
             {activeMoreOpen ? (
@@ -135,7 +136,7 @@ export default function Sidebar() {
             <div className="sync-meta">
               {syncFailed && syncMessage
                 ? syncMessage
-                : `${unpushed} unpushed · dirty ${gitStatus?.dirtyFiles ?? 0} · ${repoSize} MB`}
+                : t("{0} unpushed · dirty {1} · {2} MB", unpushed, gitStatus?.dirtyFiles ?? 0, repoSize)}
             </div>
             <button
               className="sync-btn"
@@ -143,21 +144,21 @@ export default function Sidebar() {
               disabled={syncing}
               onClick={() => {
                 void syncNow().then((result) => {
-                  if (result) showToast(result.message || (result.ok ? "Synced" : "Sync failed"));
+                  if (result) showToast(result.message || (result.ok ? t("Synced") : t("Sync failed")));
                 }).catch((cause) => showToast(String(cause), { tone: "error" }));
               }}
             >
               <RefreshIcon className="ico" />
-              <span>{syncing ? "Syncing…" : "Sync now"}</span>
+              <span>{syncing ? t("Syncing…") : t("Sync now")}</span>
             </button>
             {syncFailed || (gitStatus && gitStatus.behind > 0) ? (
               <button className="link-btn" type="button" style={{ marginTop: 8, fontSize: 9.5, color: "#E9B5A6" }} onClick={() => setPage("settings")}>
-                View sync details
+                {t("View sync details")}
               </button>
             ) : null}
             <div className="quota">
               <div>
-                <span>Clips storage</span>
+                <span>{t("Clips storage")}</span>
                 <strong>{clipsUsed} / {clipsQuota} GB</strong>
               </div>
               <div className="quota-bar"><i style={{ width: `${quotaPercent}%` }} /></div>
@@ -166,7 +167,7 @@ export default function Sidebar() {
           <button className="side-version" type="button" onClick={() => setPage("settings")}>
             <span className="upd" />
             <span>GitMemo v2.0.0</span>
-            <small>Release</small>
+            <small>{t("Release")}</small>
           </button>
         </div>
       </aside>

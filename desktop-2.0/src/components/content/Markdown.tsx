@@ -7,6 +7,7 @@ import {
   stripMarkdownFrontmatter,
 } from "../../utils/markdown";
 import "./Markdown.css";
+import { t } from "../../i18n";
 
 export interface MarkdownProps {
   content: string;
@@ -53,8 +54,8 @@ function MarkdownImage({
   }
   if (!preview.src) {
     return (
-      <span className="md-local-image-pending" role="img" aria-label={alt || "Local image"}>
-        {alt || "Local image"}
+      <span className="md-local-image-pending" role="img" aria-label={alt || t("Local image")}>
+        {alt || t("Local image")}
       </span>
     );
   }
@@ -85,7 +86,7 @@ export default function Markdown({ content, className = "preview-pane", filePath
             {...props}
             href={href}
             target={external ? "_blank" : undefined}
-            rel={external ? "noreferrer noopener" : undefined}
+            rel={external ? t("noreferrer noopener") : undefined}
             onClick={
               external
                 ? (event) => {
