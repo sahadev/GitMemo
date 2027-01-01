@@ -618,5 +618,111 @@ export interface BranchResult {
 export interface UpdateCheckResult {
   available: boolean;
   currentVersion: string;
+  latestVersion?: string;
+  releaseUrl?: string;
+  publishedAt?: string;
+  notes?: string;
   message: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bootstrap / onboarding / OAuth DTOs                                        */
+/* -------------------------------------------------------------------------- */
+
+export interface BootstrapState {
+  initialized: boolean;
+  syncDir: string;
+  remote: string;
+  branch: string;
+  libraryReady: boolean;
+  hasConfig: boolean;
+}
+
+export interface InitRequest {
+  /** Empty string means local-only mode. */
+  gitUrl: string;
+  branch?: string;
+  sshKeyPath?: string;
+  lang?: string;
+  editors?: string[];
+}
+
+export interface InitStep {
+  id: string;
+  title: string;
+  ok: boolean;
+  message: string;
+}
+
+export interface InitResult {
+  ok: boolean;
+  syncDir: string;
+  steps: InitStep[];
+  sshPublicKey?: string;
+  deployKeysUrl?: string;
+  remote: string;
+  branch: string;
+}
+
+export interface FinalizeOnboardingResult {
+  ok: boolean;
+  syncDir: string;
+  steps: InitStep[];
+}
+
+export interface GitRemoteTestResult {
+  ok: boolean;
+  message: string;
+}
+
+export interface SshKeyCandidate {
+  path: string;
+  publicKey: string;
+  source: string;
+  recommended: boolean;
+  reason: string | null;
+  encrypted: boolean;
+}
+
+export interface SshKeyScanResult {
+  candidates: SshKeyCandidate[];
+  recommendedKeyPath: string | null;
+  deployKeysUrl: string | null;
+}
+
+export type OAuthProvider = "github" | "gitee";
+
+export interface OAuthClientStatus {
+  githubClientId: string;
+  githubConfigured: boolean;
+  giteeClientId: string;
+  giteeConfigured: boolean;
+  giteeCallback: string;
+}
+
+export interface OAuthDeviceInfo {
+  userCode: string;
+  verificationUri: string;
+  interval: number;
+  expiresIn: number;
+}
+
+export type OAuthPollStatus = "pending" | "authorized" | "error";
+
+export interface OAuthPollResult {
+  status: OAuthPollStatus;
+  waitSeconds?: number;
+  error?: string;
+  provider?: string;
+  userLogin?: string;
+  repoFullName?: string;
+  repoHtmlUrl?: string;
+  repoCloneUrl?: string;
+  repoCreated?: boolean;
+}
+
+export interface OAuthLoginOptions {
+  repo?: string;
+  createRepo?: boolean;
+  lang?: string;
 }

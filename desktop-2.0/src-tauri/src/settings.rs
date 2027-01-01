@@ -461,7 +461,7 @@ fn validate_proxy_url(mode: &ProxyMode, url: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn save_settings_at(state_dir: &Path, mut settings: Settings) -> Result<Settings, String> {
+fn normalize_and_validate_settings(settings: &mut Settings) -> Result<(), String> {
     settings.import_file_size_limit_kb =
         normalize_import_file_size_limit_kb(settings.import_file_size_limit_kb);
     settings.text_clip_retention_days =
@@ -474,12 +474,17 @@ pub(crate) fn save_settings_at(state_dir: &Path, mut settings: Settings) -> Resu
     if !matches!(language.as_str(), "en" | "zh") {
         return Err(format!("Unsupported language: {language}"));
     }
-    settings.language = language.clone();
+    settings.language = language;
+    Ok(())
+}
+
+pub(crate) fn save_settings_at(state_dir: &Path, mut settings: Settings) -> Result<Settings, String> {
+    normalize_and_validate_settings(&mut settings)?;
 
     let file = SettingsFile::from(&settings);
     let content = toml::to_string_pretty(&file).map_err(|e| e.to_string())?;
     write_string_atomic(&settings_path(state_dir), &content)?;
-    save_language_at(state_dir, &language)?;
+    save_language_at(state_dir, &settings.language)?;
     Ok(settings)
 }
 
@@ -503,19 +508,123 @@ pub async fn get_settings() -> Result<Settings, String> {
     .await
 }
 
-#[tauri::command]
-pub async fn save_settings(settings: Settings) -> Result<Settings, String> {
-    run_blocking(move || {
-        let sync_dir = resolve_sync_dir();
-        let state_dir = resolve_state_dir(&sync_dir);
-        save_settings_at(&state_dir, settings)
-    })
-    .await
+fn detect_system_proxy() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let output = std::process::Command::new("scutil").arg("--proxy").output().ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        let mut https_host: Option<String> = None;
+        let mut https_port: Option<String> = None;
+        let mut http_host: Option<String> = None;
+        let mut http_port: Option<String> = None;
+        for line in text.lines() {
+            let line = line.trim();
+            if let Some(value) = line.strip_prefix("HTTPSProxy : ") {
+                https_host = Some(value.trim().to_string());
+            } else if let Some(value) = line.strip_prefix("HTTPSPort : ") {
+                https_port = Some(value.trim().to_string());
+            } else if let Some(value) = line.strip_prefix("HTTPProxy : ") {
+                http_host = Some(value.trim().to_string());
+            } else if let Some(value) = line.strip_prefix("HTTPPort : ") {
+                http_port = Some(value.trim().to_string());
+            }
+        }
+        let (host, port) = match (https_host, https_port) {
+            (Some(h), Some(p)) if !h.is_empty() => (h, p),
+            _ => match (http_host, http_port) {
+                (Some(h), Some(p)) if !h.is_empty() => (h, p),
+                _ => return None,
+            },
+        };
+        return Some(format!("http://{host}:{port}"));
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
+/// Apply proxy settings to the process environment before network operations.
+pub fn apply_proxy_env() {
+    let sync_dir = resolve_sync_dir();
+    let state_dir = resolve_state_dir(&sync_dir);
+    let settings = load_settings_at(&state_dir);
+    match settings.proxy_mode {
+        ProxyMode::None => {
+            std::env::remove_var("HTTP_PROXY");
+            std::env::remove_var("HTTPS_PROXY");
+            std::env::set_var("NO_PROXY", "*");
+        }
+        ProxyMode::Custom if !settings.proxy_url.trim().is_empty() => {
+            std::env::set_var("HTTP_PROXY", settings.proxy_url.trim());
+            std::env::set_var("HTTPS_PROXY", settings.proxy_url.trim());
+            std::env::remove_var("NO_PROXY");
+        }
+        _ => {
+            std::env::remove_var("NO_PROXY");
+            if let Some(proxy) = detect_system_proxy() {
+                std::env::set_var("HTTP_PROXY", &proxy);
+                std::env::set_var("HTTPS_PROXY", &proxy);
+            } else {
+                std::env::remove_var("HTTP_PROXY");
+                std::env::remove_var("HTTPS_PROXY");
+            }
+        }
+    }
 }
 
 #[tauri::command]
-pub async fn update_settings(settings: Settings) -> Result<Settings, String> {
-    save_settings(settings).await
+pub async fn save_settings(
+    app: tauri::AppHandle,
+    mut settings: Settings,
+) -> Result<Settings, String> {
+    let saved = run_blocking(move || {
+        let sync_dir = resolve_sync_dir();
+        let state_dir = resolve_state_dir(&sync_dir);
+        // Validate before touching OS launch-at-login state so a rejected
+        // settings payload cannot leave the OS and settings file out of sync.
+        normalize_and_validate_settings(&mut settings)?;
+        let previous = load_settings_at(&state_dir);
+        let autostart_changed = previous.autostart != settings.autostart;
+        if autostart_changed {
+            crate::autostart::apply(settings.autostart)
+                .map_err(|error| format!("Failed to update auto-start: {error}"))?;
+        }
+        match save_settings_at(&state_dir, settings) {
+            Ok(saved) => Ok(saved),
+            Err(error) => {
+                if autostart_changed {
+                    let _ = crate::autostart::apply(previous.autostart);
+                }
+                Err(error)
+            }
+        }
+    })
+    .await?;
+
+    // Re-register global shortcuts from a blocking thread; registration errors
+    // are logged and must never fail an otherwise successful settings save.
+    apply_proxy_env();
+    let shortcut_app = app.clone();
+    let shortcuts = saved.shortcuts.clone();
+    let _ = run_blocking(move || {
+        crate::shortcuts::apply_settings_shortcuts(&shortcut_app, &shortcuts);
+        Ok(())
+    })
+    .await;
+
+    Ok(saved)
+}
+
+#[tauri::command]
+pub async fn update_settings(
+    app: tauri::AppHandle,
+    settings: Settings,
+) -> Result<Settings, String> {
+    save_settings(app, settings).await
 }
 
 #[cfg(test)]

@@ -1,4 +1,6 @@
 mod app_meta;
+mod autostart;
+mod bootstrap;
 mod cli;
 mod clipboard;
 mod content;
@@ -7,9 +9,12 @@ mod external_files;
 mod git_sync;
 mod import;
 mod integrations;
+mod oauth;
 mod overview;
+mod quick_paste;
 mod runtime;
 mod settings;
+mod shortcuts;
 mod state;
 mod tray;
 mod unread;
@@ -24,7 +29,25 @@ struct ChangeSubscriptionState(Mutex<Option<ChangeSubscription>>);
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(
+                    |app: &tauri::AppHandle,
+                     shortcut: &tauri_plugin_global_shortcut::Shortcut,
+                     event: tauri_plugin_global_shortcut::ShortcutEvent| {
+                        shortcuts::handle_shortcut_event(app, shortcut, event);
+                    },
+                )
+                .build(),
+        )
         .setup(|app| {
             let handle = app.handle().clone();
             let sync_dir = overview::resolve_sync_dir();
@@ -40,9 +63,49 @@ pub fn run() {
                     app.manage(ChangeSubscriptionState(Mutex::new(None)));
                 }
             }
+            settings::apply_proxy_env();
             clipboard::auto_start_if_enabled(app.handle());
+            if let Err(error) = quick_paste::create_window(app.handle()) {
+                eprintln!("[gitmemo] quick paste window unavailable: {error}");
+            }
             if let Err(error) = tray::setup_tray(app.handle()) {
                 eprintln!("[gitmemo] tray unavailable: {error}");
+            }
+            // Shortcut registration marshals to the main thread and blocks, so it
+            // must run off the setup/main thread after the event loop starts.
+            let shortcut_handle = app.handle().clone();
+            std::thread::spawn(move || shortcuts::register_from_settings(&shortcut_handle));
+            // Pull remote changes and capture new AI conversations in the background.
+            let startup_handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let sync_dir = overview::resolve_sync_dir();
+                if sync_dir.join(".git").exists() {
+                    if gitmemo_core::services::startup::run_startup(
+                        &sync_dir,
+                        gitmemo_core::services::sync::StartupMode::Desktop,
+                    )
+                    .is_ok()
+                    {
+                        let event = gitmemo_core::storage::events::ChangeEvent {
+                            scope: gitmemo_core::storage::events::ChangeScope::Library,
+                            commit_id: None,
+                            changed_paths: Vec::new(),
+                            at: chrono::Local::now()
+                                .to_rfc3339_opts(chrono::SecondsFormat::Secs, false),
+                        };
+                        let _ = startup_handle.emit("library-changed", event);
+                    }
+                }
+            });
+            // Keep background capture/tray alive when the main window is closed.
+            if let Some(window) = app.get_webview_window("main") {
+                let window_to_hide = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = window_to_hide.hide();
+                    }
+                });
             }
             Ok(())
         })
@@ -69,6 +132,9 @@ pub fn run() {
             settings::get_settings,
             settings::save_settings,
             settings::update_settings,
+            shortcuts::update_global_shortcuts,
+            shortcuts::focus_main_window,
+            quick_paste::toggle_quick_paste,
             git_sync::get_git_status,
             git_sync::sync_now,
             git_sync::test_remote,
@@ -124,7 +190,36 @@ pub fn run() {
             runtime::get_ssh_public_key,
             runtime::reveal_content,
             runtime::check_for_updates,
+            runtime::open_external_url,
+            bootstrap::get_bootstrap_state,
+            bootstrap::get_init_status,
+            bootstrap::init_gitmemo,
+            bootstrap::initialize_library,
+            bootstrap::finalize_onboarding,
+            bootstrap::scan_ssh_keys,
+            bootstrap::generate_ssh_key,
+            bootstrap::test_git_remote,
+            oauth::oauth_get_client_status,
+            oauth::oauth_save_client,
+            oauth::oauth_github_start,
+            oauth::oauth_github_poll,
+            oauth::oauth_github_cancel,
+            oauth::oauth_gitee_login,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Reopen {
+                has_visible_windows,
+                ..
+            } = event
+            {
+                if !has_visible_windows {
+                    if let Some(window) = app_handle.get_webview_window("main") {
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
+                }
+            }
+        });
 }

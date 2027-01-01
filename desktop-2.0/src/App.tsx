@@ -1,20 +1,89 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import AppShell from "./components/shell/AppShell";
 import Onboarding from "./Onboarding";
-import { useAppView, useLibraryChanges, useTheme } from "./hooks";
+import { useAppBootstrap, useAppView, useLibraryChanges, useTheme } from "./hooks";
+import "./onboarding.css";
+
+function BootScreen({
+  error,
+  onRetry,
+}: {
+  error?: string | null;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="boot-screen">
+      <div className="window-drag-strip" data-tauri-drag-region />
+      <div className="ob-brand boot-brand">
+        <div className="logo-mark" aria-hidden="true">G</div>
+        <div className="ob-brand-copy">
+          <div className="wordmark">GitMemo<span>.</span></div>
+          <small>Personal memory library</small>
+        </div>
+      </div>
+      {error ? (
+        <div className="boot-error-card" role="alert">
+          <div className="ob-step-label">STARTUP CHECK FAILED</div>
+          <h1>Couldn't check your library.</h1>
+          <p className="boot-error-detail">{error}</p>
+          <button type="button" className="btn btn-primary" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <div className="boot-status" role="status">
+          <span className="boot-spinner" aria-hidden="true" />
+          <span>Checking your library…</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function App() {
   useLibraryChanges();
   const { view, setView } = useAppView();
   const { theme } = useTheme();
+  const { bootstrap, status, error, retry } = useAppBootstrap();
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  const canOpenOnboarding =
+    view === "onboarding" &&
+    status === "ready" &&
+    bootstrap !== null &&
+    !bootstrap.initialized;
+
+  if (canOpenOnboarding && !onboardingOpen) {
+    setOnboardingOpen(true);
+  }
+
   if (view === "library") {
     return <AppShell />;
   }
 
-  return <Onboarding onEnterLibrary={() => setView("library")} />;
+  // Once the initial bootstrap check confirms the library is not initialized,
+  // onboarding owns the window until the user enters the library. Later
+  // bootstrap refreshes (init / OAuth) must not replace onboarding mid-flow.
+  if (onboardingOpen) {
+    return <Onboarding onEnterLibrary={() => setView("library")} />;
+  }
+
+  if (status === "error") {
+    return (
+      <BootScreen
+        error={error ?? "Could not read the library state."}
+        onRetry={() => {
+          void retry();
+        }}
+      />
+    );
+  }
+
+  // Covers idle/loading, and the brief window where bootstrap is ready with
+  // initialized=true while useAppBootstrap switches the view to "library".
+  return <BootScreen />;
 }

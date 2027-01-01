@@ -25,3 +25,8 @@ export async function revealContent(path: string): Promise<void> {
 export async function checkForUpdates(): Promise<UpdateCheckResult> {
   return invokeCommand<UpdateCheckResult>("check_for_updates");
 }
+
+/** Open an http(s) URL in the system default browser. */
+export async function openExternalUrl(url: string): Promise<void> {
+  await invokeCommand<void>("open_external_url", { url });
+}

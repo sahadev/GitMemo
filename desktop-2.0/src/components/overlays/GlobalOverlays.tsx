@@ -1,11 +1,54 @@
 import { useEffect, useRef, useState } from "react";
-import { parseShortcut, useKeyboardShortcuts, usePage, useSettings, type PageId } from "../../hooks";
+import {
+  parseShortcut,
+  useContentDetail,
+  useKeyboardShortcuts,
+  usePage,
+  useSettings,
+  type PageId,
+} from "../../hooks";
+import {
+  focusMainWindow,
+  listenGlobalShortcuts,
+  listenQuickPasteNavigate,
+  listenQuickPasteOpen,
+} from "../../services/globalShortcuts";
 import DropZoneOverlay from "./DropZoneOverlay";
 import QuickPasteOverlay from "./QuickPasteOverlay";
 import QuickSearchOverlay from "./QuickSearchOverlay";
+import { pageForItem } from "./overlayUtils";
 import "./overlays.css";
 
 type ActiveOverlay = "search" | "paste" | null;
+type GlobalShortcutAction = "global_search" | "app_search" | "quick_note" | "quick_paste";
+
+const GLOBAL_SHORTCUT_DEDUPE_MS = 250;
+const PAGE_IDS: PageId[] = [
+  "overview",
+  "search",
+  "notes",
+  "conversations",
+  "clips",
+  "favorites",
+  "imports",
+  "config",
+  "localfiles",
+  "vault",
+  "settings",
+];
+
+function isGlobalShortcutAction(value: string): value is GlobalShortcutAction {
+  return (
+    value === "global_search" ||
+    value === "app_search" ||
+    value === "quick_note" ||
+    value === "quick_paste"
+  );
+}
+
+function isPageId(value: unknown): value is PageId {
+  return typeof value === "string" && (PAGE_IDS as string[]).includes(value);
+}
 
 interface DroppedBatch {
   id: number;
@@ -43,11 +86,14 @@ const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
  */
 export function GlobalOverlays() {
   const { setPage } = usePage();
+  const { openContent } = useContentDetail();
   const { settings, status: settingsStatus, loadSettings } = useSettings();
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay>(null);
   const [dropped, setDropped] = useState<DroppedBatch | null>(null);
   const dropSeqRef = useRef(0);
   const quickNoteTimerRef = useRef<number | null>(null);
+  const lastActionAtRef = useRef<Record<string, number>>({});
+  const triggerActionRef = useRef<(action: GlobalShortcutAction) => void>(() => {});
 
   useEffect(() => {
     if (settingsStatus === "idle") void loadSettings();
@@ -121,6 +167,88 @@ export function GlobalOverlays() {
     }, 80);
   }
 
+  function performAction(action: GlobalShortcutAction) {
+    switch (action) {
+      case "app_search":
+        if (dropOpen) return;
+        setActiveOverlay((current) => (current === "search" ? null : "search"));
+        return;
+      case "global_search":
+        if (dropOpen) return;
+        setActiveOverlay("search");
+        return;
+      case "quick_paste":
+        if (dropOpen) return;
+        setActiveOverlay((current) => (current === "paste" ? null : "paste"));
+        return;
+      case "quick_note":
+        if (dropOpen || activeOverlay !== null) return;
+        handleQuickNote();
+        return;
+    }
+  }
+
+  /**
+   * Shared entry point for in-app keyboard shortcuts and system-wide shortcut
+   * events. Dedupes identical actions fired close together (e.g. a keydown and
+   * a global-shortcut event for the same key press).
+   */
+  function triggerAction(action: GlobalShortcutAction) {
+    const now = Date.now();
+    const last = lastActionAtRef.current[action] ?? 0;
+    if (now - last < GLOBAL_SHORTCUT_DEDUPE_MS) return;
+    lastActionAtRef.current[action] = now;
+    performAction(action);
+  }
+  triggerActionRef.current = triggerAction;
+
+  /* System-wide shortcuts and standalone Quick Paste actions forwarded to main. */
+  useEffect(() => {
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+    const keep = (unlisten: () => void) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    };
+
+    void listenGlobalShortcuts((action) => {
+      if (!isGlobalShortcutAction(action)) return;
+      triggerActionRef.current(action);
+    })
+      .then(keep)
+      .catch((cause: unknown) => {
+        console.error("[gitmemo] failed to listen for global shortcuts", cause);
+      });
+
+    void listenQuickPasteOpen((payload) => {
+      const page = isPageId(payload.page) ? payload.page : pageForItem({ path: payload.path });
+      setActiveOverlay(null);
+      setPage(page);
+      void openContent(payload.path);
+      void focusMainWindow().catch(() => {});
+    })
+      .then(keep)
+      .catch((cause: unknown) => {
+        console.error("[gitmemo] failed to listen for quick paste results", cause);
+      });
+
+    void listenQuickPasteNavigate((payload) => {
+      if (!isPageId(payload.page)) return;
+      setActiveOverlay(null);
+      setPage(payload.page);
+      void focusMainWindow().catch(() => {});
+    })
+      .then(keep)
+      .catch((cause: unknown) => {
+        console.error("[gitmemo] failed to listen for quick paste navigation", cause);
+      });
+
+    return () => {
+      disposed = true;
+      unlisteners.splice(0).forEach((unlisten) => unlisten());
+    };
+  }, [openContent, setPage]);
+
   const appSearchShortcut = effectiveShortcut(
     settings?.shortcuts.appSearch,
     DEFAULT_GLOBAL_SHORTCUTS.appSearch,
@@ -139,24 +267,24 @@ export function GlobalOverlays() {
       shortcut: appSearchShortcut,
       allowInEditable: true,
       enabled: !dropOpen,
-      handler: () => setActiveOverlay((current) => (current === "search" ? null : "search")),
+      handler: () => triggerAction("app_search"),
     },
     {
       shortcut: globalSearchShortcut,
       allowInEditable: true,
       enabled: !dropOpen,
-      handler: () => setActiveOverlay("search"),
+      handler: () => triggerAction("global_search"),
     },
     {
       shortcut: "CmdOrCtrl+Shift+P",
       allowInEditable: true,
       enabled: !dropOpen,
-      handler: () => setActiveOverlay((current) => (current === "paste" ? null : "paste")),
+      handler: () => triggerAction("quick_paste"),
     },
     {
       shortcut: quickNoteShortcut,
       enabled: navigationEnabled,
-      handler: handleQuickNote,
+      handler: () => triggerAction("quick_note"),
     },
     ...PAGE_SHORTCUTS.map(({ shortcut, page }) => ({
       shortcut,

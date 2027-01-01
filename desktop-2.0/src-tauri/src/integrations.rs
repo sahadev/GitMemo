@@ -325,7 +325,7 @@ pub(crate) fn update_integration_at(
     })
 }
 
-fn production_opencode_paths(home: &Path) -> (PathBuf, PathBuf) {
+pub(crate) fn production_opencode_paths(home: &Path) -> (PathBuf, PathBuf) {
     (
         inject::opencode_config_dir(),
         home.join(".opencode"),

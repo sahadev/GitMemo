@@ -83,3 +83,10 @@ The shared core service `gitmemo_core::services::overview` (used by the thin Tau
 - `meta` (sync dir, index db path, indexed document count, computation time)
 
 The commit loop is `commit_library_changes` (Rust: local git commit via `commit_only`, no push) → store `commitAndRefreshOverview` → `loadOverview()` in the same call chain. It is exposed to components only through `useOverview().commitAndRefreshOverview`.
+
+## Release
+
+- Startup gate calls `get_bootstrap_state`: an existing initialized library opens directly into the library shell; a fresh install enters the real onboarding flow.
+- Onboarding uses the shared core APIs through hooks: GitHub Device Flow / Gitee OAuth, manual Git remote with SSH key scan/generate and remote test, local-only init, editor integrations, real init steps, and `finalize_onboarding` for OAuth libraries (builds index + applies integrations).
+- Desktop shell features: native tray, close-to-tray, single-instance focus, launch-at-login enforcement, proxy environment application, startup pull + conversation capture, system-wide global shortcuts (`global_search`, `app_search`, `quick_note`, `quick_paste`), and a separate native Quick Paste window (`quick-paste.html`).
+- Packaging: `pnpm tauri build` produces `GitMemo.app` and `GitMemo_2.0.0_aarch64.dmg` under `src-tauri/target/release/bundle/`.

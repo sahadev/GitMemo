@@ -12,6 +12,7 @@ export function useRuntime() {
   const setBranch = useDataStore((state) => state.setBranch);
   const revealContent = useDataStore((state) => state.revealContent);
   const checkForUpdates = useDataStore((state) => state.checkForUpdates);
+  const openExternalUrl = useDataStore((state) => state.openExternalUrl);
 
   return {
     sshPublicKey: runtime.sshPublicKey,
@@ -20,6 +21,10 @@ export function useRuntime() {
     sshPublicKeyError: runtime.sshPublicKeyError,
     sshPublicKeyLoadedAt: runtime.sshPublicKeyLoadedAt,
     updateCheck: runtime.updateCheck,
+    latestVersion: runtime.updateCheck?.latestVersion ?? null,
+    releaseUrl: runtime.updateCheck?.releaseUrl ?? null,
+    publishedAt: runtime.updateCheck?.publishedAt ?? null,
+    updateNotes: runtime.updateCheck?.notes ?? null,
     updateCheckStatus: runtime.updateCheckStatus,
     updateCheckLoading: runtime.updateCheckStatus === "loading",
     updateCheckError: runtime.updateCheckError,
@@ -29,5 +34,6 @@ export function useRuntime() {
     setBranch,
     revealContent,
     checkForUpdates,
+    openExternalUrl,
   };
 }

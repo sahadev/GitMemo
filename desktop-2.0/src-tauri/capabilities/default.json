@@ -1,12 +1,14 @@
 {
   "identifier": "default",
-  "description": "Default capability for the GitMemo 2.0 main window",
+  "description": "Default capability for the GitMemo 2.0 main and Quick Paste windows",
   "windows": [
-    "main"
+    "main",
+    "quick-paste"
   ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
+    "core:window:allow-hide",
     "dialog:default"
   ]
 }

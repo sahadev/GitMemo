@@ -1,0 +1,36 @@
+/* Standalone Quick Paste window chrome: the shared .qp-* panel fills the window. */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--paper);
+}
+
+#root,
+.qp-standalone {
+  width: 100%;
+  height: 100%;
+}
+
+.qp-standalone {
+  display: flex;
+  background: var(--paper);
+}
+
+.qp-card.qp-card--standalone {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

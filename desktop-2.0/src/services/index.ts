@@ -80,4 +80,35 @@ export {
   importMarkdownDocuments,
   type PickImportFilesOptions,
 } from "./import";
-export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates } from "./runtime";
+export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl } from "./runtime";
+export {
+  getBootstrapState, finalizeOnboarding,
+  getInitStatus,
+  initGitmemo,
+  initializeLibrary,
+  testGitRemote,
+  scanSshKeys,
+  generateSshKey,
+} from "./bootstrap";
+export {
+  oauthGetClientStatus,
+  oauthSaveClient,
+  oauthGithubStart,
+  oauthGithubPoll,
+  oauthGithubCancel,
+  oauthGiteeLogin,
+} from "./oauth";
+export {
+  listenGlobalShortcuts,
+  listenQuickPasteOpen,
+  listenQuickPasteNavigate,
+  listenQuickPasteShown,
+  emitQuickPasteOpen,
+  emitQuickPasteNavigate,
+  focusMainWindow,
+  toggleQuickPaste,
+  updateGlobalShortcuts,
+  type QuickPasteOpenPayload,
+  type QuickPasteNavigatePayload,
+  type ShortcutRegistrationReport,
+} from "./globalShortcuts";

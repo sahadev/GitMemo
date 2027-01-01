@@ -1,0 +1,280 @@
+/* Onboarding + startup boot screen additions. Base onboarding styles live in styles.css. */
+
+/* ---------- startup boot screen ---------- */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 46px 56px;
+  color: var(--cream);
+  background:
+    radial-gradient(900px 520px at 12% 4%, rgba(220, 229, 216, 0.13), transparent 60%),
+    radial-gradient(700px 480px at 86% 92%, rgba(231, 111, 81, 0.12), transparent 62%),
+    linear-gradient(155deg, #0E3230 0%, #123C3A 52%, #174441 100%);
+  background-attachment: fixed;
+}
+
+.boot-brand {
+  pointer-events: none;
+}
+
+.boot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  color: #B9C9C2;
+}
+
+.boot-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 241, 231, 0.2);
+  border-top-color: var(--cream);
+  animation: spin 0.9s linear infinite;
+  flex: 0 0 auto;
+}
+
+.boot-error-card {
+  width: min(440px, 100%);
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 30px 32px;
+  text-align: center;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.28);
+}
+
+.boot-error-card .ob-step-label {
+  margin-bottom: 10px;
+}
+
+.boot-error-card h1 {
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.boot-error-detail {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.boot-error-card .btn {
+  margin-top: 20px;
+}
+
+/* ---------- onboarding form / status additions ---------- */
+.ob-back:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ob-local:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ob-field label {
+  display: block;
+}
+
+.provider:disabled {
+  opacity: 0.72;
+  cursor: progress;
+  transform: none;
+  box-shadow: none;
+}
+
+.link-inline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.ob-field-hint {
+  margin-top: 7px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ob-field-hint code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  word-break: break-all;
+}
+
+.ob-key-detail {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ob-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.ob-inline-link {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.ob-uri-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+
+.ob-uri-row code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--forest);
+  word-break: break-all;
+}
+
+.ob-callback-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ob-callback-row code {
+  word-break: break-all;
+}
+
+.ob-callback-row .link-inline {
+  margin-left: auto;
+}
+
+.ob-callback-note {
+  display: block;
+  margin-top: 5px;
+}
+
+.ob-credential-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.ob-credential-actions .btn {
+  flex: 1;
+}
+
+.ob-error {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(185, 74, 56, 0.28);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: left;
+  word-break: break-word;
+}
+
+.ob-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.ob-error .ob-actions-row {
+  margin-top: 10px;
+}
+
+.ob-wait-note {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.ob-remote-status.ok {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.ob-remote-status.error {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.ob-mini-step.fail .step-num {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.ob-mini-step.fail strong {
+  color: var(--red);
+}
+
+.repo-copy strong {
+  overflow-wrap: anywhere;
+}
+
+.repo-card.ob-editor-repo {
+  margin-top: 16px;
+}
+
+.ob-success-path {
+  margin-top: 12px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.ob-success-path code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--forest);
+}
+
+.ob-restart-confirm {
+  margin-top: 16px;
+  text-align: left;
+}
+
+@media (max-width: 980px) {
+  .boot-screen {
+    padding: 36px 32px;
+  }
+}

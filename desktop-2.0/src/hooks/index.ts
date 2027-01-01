@@ -63,8 +63,12 @@ export { useVault } from "./useVault";
 export { useAppMeta } from "./useAppMeta";
 export { useClipboard } from "./useClipboard";
 export { useRuntime } from "./useRuntime";
+export { useBootstrap } from "./useBootstrap";
+export { useAppBootstrap } from "./useAppBootstrap";
+export { useOnboarding } from "./useOnboarding";
 export type {
   AppMeta,
+  BootstrapState,
   BranchResult,
   CaptureNowResult,
   CliInfo,
@@ -93,6 +97,7 @@ export type {
   ExternalFileContent,
   ExternalFileItem,
   FavoriteEntry,
+  GitRemoteTestResult,
   GitStatus,
   ImportCheckResult,
   ImportMode,
@@ -100,6 +105,9 @@ export type {
   ImportResult,
   ImportedFile,
   ImportsFilter,
+  InitRequest,
+  InitResult,
+  InitStep,
   IntegrationAction,
   IntegrationStatus,
   KeyboardShortcuts,
@@ -107,6 +115,12 @@ export type {
   LogEntry,
   NotesFilter,
   NotesKindFilter,
+  OAuthClientStatus,
+  OAuthDeviceInfo,
+  OAuthLoginOptions,
+  OAuthPollResult,
+  OAuthPollStatus,
+  OAuthProvider,
   PlanSourceFilter,
   PlansFilter,
   ProxyMode,
@@ -121,6 +135,8 @@ export type {
   SetFavoriteResult,
   Settings,
   SettingsUpdate,
+  SshKeyCandidate,
+  SshKeyScanResult,
   SyncImagesResult,
   SyncNowResult,
   SyncState,

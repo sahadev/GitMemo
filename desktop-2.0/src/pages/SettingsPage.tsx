@@ -23,6 +23,7 @@ import {
   useIntegrations,
   usePage,
   usePlatformFlags,
+  useRuntime,
   useSettings,
   useTheme,
   useTimedCopy,
@@ -166,11 +167,6 @@ const QUOTA_OPTIONS: { value: number; label: string }[] = [
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
-];
-
-const LANGUAGE_OPTIONS: { value: string; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "zh", label: "中文" },
 ];
 
 const PROXY_MODE_OPTIONS: { value: ProxyMode; label: string }[] = [
@@ -376,10 +372,6 @@ function shortcutPatch(key: ShortcutKey, value: string): Partial<KeyboardShortcu
   const patch: Partial<KeyboardShortcuts> = {};
   patch[key] = value;
   return patch;
-}
-
-async function openExternal(url: string): Promise<void> {
-  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -803,9 +795,12 @@ export default function SettingsPage() {
     if (tab !== "general") setProxyStatus(null);
   };
 
+  const { openExternalUrl } = useRuntime();
+
   const openExternalWithToast = (url: string, label: string) => {
-    void openExternal(url);
-    showToast(`Opening ${label} in your browser`);
+    void openExternalUrl(url)
+      .then(() => showToast(`Opened ${label} in your browser`))
+      .catch((cause) => showToast(`Could not open ${label}: ${String(cause)}`, { tone: "error" }));
   };
 
   /* ------------------------------ General ------------------------------ */
@@ -814,16 +809,6 @@ export default function SettingsPage() {
     if (nextTheme === theme) return;
     setTheme(nextTheme);
     showToast(nextTheme === "dark" ? "Dark appearance selected" : "Light appearance selected");
-  };
-
-  const handleLanguageChange = (nextLanguage: string) => {
-    if (!settings || settingsSaving || nextLanguage === settings.language) return;
-    void savePatch(
-      { language: nextLanguage },
-      nextLanguage === "zh"
-        ? "Language saved · 中文 (interface text stays English in this build)"
-        : "Interface language set to English",
-    );
   };
 
   const handleAutostartChange = (next: boolean) => {
@@ -1185,8 +1170,9 @@ export default function SettingsPage() {
     }
     const url = commitWebUrl(gitStatus.remote, gitStatus.lastCommitId);
     if (url) {
-      void openExternal(url);
-      showToast("Opening commit in your browser");
+      void openExternalUrl(url)
+        .then(() => showToast("Opened commit in your browser"))
+        .catch((cause) => showToast(`Could not open commit: ${String(cause)}`, { tone: "error" }));
       return;
     }
     const ok = await copyText(gitStatus.lastCommitId, "commit");
@@ -1415,15 +1401,9 @@ export default function SettingsPage() {
             <div className="setting-row">
               <div className="setting-copy">
                 <strong>Language</strong>
-                <span>Interface language · stored in the library config</span>
+                <span>Desktop interface language · English only in this release</span>
               </div>
-              <SegmentedControl
-                ariaLabel="Language"
-                options={LANGUAGE_OPTIONS}
-                value={settings.language === "zh" ? "zh" : "en"}
-                onChange={handleLanguageChange}
-                disabled={settingsSaving}
-              />
+              <span className="chip chip-muted">English</span>
             </div>
             <div className="setting-row">
               <div className="setting-copy">

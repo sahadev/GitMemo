@@ -74,6 +74,10 @@ export function useGitSync() {
     refreshSshPublicKey,
 
     updateCheck: runtime.updateCheck,
+    latestVersion: runtime.updateCheck?.latestVersion ?? null,
+    releaseUrl: runtime.updateCheck?.releaseUrl ?? null,
+    publishedAt: runtime.updateCheck?.publishedAt ?? null,
+    updateNotes: runtime.updateCheck?.notes ?? null,
     updateCheckStatus: runtime.updateCheckStatus,
     updateCheckLoading: runtime.updateCheckStatus === "loading",
     updateCheckError: runtime.updateCheckError,

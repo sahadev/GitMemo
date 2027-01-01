@@ -93,7 +93,22 @@ function buildPasteRescues(rawInput: string, mode: PasteMode): string[] {
   return [...new Set(out)].filter(Boolean).slice(0, 3).map((entry) => prefix + entry);
 }
 
-export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) {
+export interface QuickPasteOverlayProps {
+  onClose: () => void;
+  /** Render the panel directly instead of as a modal overlay portal (standalone window). */
+  standalone?: boolean;
+  /** Override result handling (standalone window forwards the choice to the main window). */
+  onOpenResult?: (item: SearchItem) => void;
+  /** Override command navigation (standalone window forwards the page to the main window). */
+  onNavigatePage?: (page: PageId) => void;
+}
+
+export default function QuickPasteOverlay({
+  onClose,
+  standalone = false,
+  onOpenResult,
+  onNavigatePage,
+}: QuickPasteOverlayProps) {
   const [raw, setRaw] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -166,6 +181,10 @@ export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) 
 
   function openResult(item: SearchItem) {
     restorePrevious();
+    if (onOpenResult) {
+      onOpenResult(item);
+      return;
+    }
     onClose();
     setPage(pageForItem(item));
     void openContent(item.path);
@@ -173,8 +192,8 @@ export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) 
 
   function runCommand(command: CommandDef) {
     restorePrevious();
-    onClose();
     if (command.id === "sync") {
+      onClose();
       if (syncing) {
         showToast("Sync already in progress", { tone: "error" });
         return;
@@ -194,9 +213,16 @@ export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) 
       return;
     }
     if (command.page) {
+      if (onNavigatePage) {
+        onNavigatePage(command.page);
+        return;
+      }
+      onClose();
       setPage(command.page);
       showToast(`Opened ${command.pageLabel ?? command.title} page`);
+      return;
     }
+    onClose();
   }
 
   function executeRow(row: PasteRow | undefined) {
@@ -373,6 +399,59 @@ export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) 
   const footAction = mode === "command" ? "run command" : mode === "file" ? "open file" : "open result";
   const shortcutLabel = platform.os === "macos" ? "⌘⇧P" : "Ctrl+Shift+P";
 
+  const card = (
+    <div
+      ref={cardRef}
+      className={cx("qp-card", standalone && "qp-card--standalone")}
+      role="dialog"
+      aria-modal={standalone ? undefined : "true"}
+      aria-label="Quick Paste"
+      tabIndex={-1}
+    >
+      <div className="qp-input-row">
+        <span className="qp-mode-badge">{mode.toUpperCase()}</span>
+        <input
+          ref={inputRef}
+          className="qp-input"
+          type="text"
+          value={raw}
+          placeholder={placeholderFor(mode)}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Quick Paste"
+          onChange={(event) => {
+            setRaw(event.target.value);
+            setSelectedIndex(0);
+          }}
+          onKeyDown={handleInputKeyDown}
+        />
+        <Kbd>ESC</Kbd>
+      </div>
+      <div className="qp-list" role="listbox" aria-label="Quick Paste results" aria-busy={showPending}>
+        {listBody}
+      </div>
+      <div className="qp-foot">
+        <span>
+          <Kbd>↑</Kbd>
+          <Kbd>↓</Kbd> navigate
+        </span>
+        <span>
+          <Kbd>↵</Kbd> {footAction}
+        </span>
+        <span className="spacer" />
+        <span>Quick Paste · {shortcutLabel}</span>
+      </div>
+    </div>
+  );
+
+  if (standalone) {
+    return (
+      <div id="quick-paste-overlay" className="qp-standalone">
+        {card}
+      </div>
+    );
+  }
+
   return createPortal(
     <div
       id="quick-paste-overlay"
@@ -381,41 +460,7 @@ export default function QuickPasteOverlay({ onClose }: { onClose: () => void }) 
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div ref={cardRef} className="qp-card" role="dialog" aria-modal="true" aria-label="Quick Paste" tabIndex={-1}>
-        <div className="qp-input-row">
-          <span className="qp-mode-badge">{mode.toUpperCase()}</span>
-          <input
-            ref={inputRef}
-            className="qp-input"
-            type="text"
-            value={raw}
-            placeholder={placeholderFor(mode)}
-            autoComplete="off"
-            spellCheck={false}
-            aria-label="Quick Paste"
-            onChange={(event) => {
-              setRaw(event.target.value);
-              setSelectedIndex(0);
-            }}
-            onKeyDown={handleInputKeyDown}
-          />
-          <Kbd>ESC</Kbd>
-        </div>
-        <div className="qp-list" role="listbox" aria-label="Quick Paste results" aria-busy={showPending}>
-          {listBody}
-        </div>
-        <div className="qp-foot">
-          <span>
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd> navigate
-          </span>
-          <span>
-            <Kbd>↵</Kbd> {footAction}
-          </span>
-          <span className="spacer" />
-          <span>Quick Paste · {shortcutLabel}</span>
-        </div>
-      </div>
+      {card}
     </div>,
     document.body,
   );

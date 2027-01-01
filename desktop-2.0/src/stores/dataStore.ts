@@ -3,6 +3,7 @@ import {
   addExternalFile as addExternalFileService,
   captureConversationsNow as captureConversationsNowService,
   checkForUpdates as checkForUpdatesService,
+  openExternalUrl as openExternalUrlService,
   checkImportFiles as checkImportFilesService,
   cleanupClips as cleanupClipsService,
   clearCrashLogs as clearCrashLogsService,
@@ -20,6 +21,7 @@ import {
   detectCli as detectCliService,
   fetchOverview,
   getAppMeta as getAppMetaService,
+  getBootstrapState as getBootstrapStateService,
   getCleanupState as getCleanupStateService,
   getCliStatus as getCliStatusService,
   getClipboardStatus as getClipboardStatusService,
@@ -35,6 +37,8 @@ import {
   getVaultStatus as getVaultStatusService,
   importFiles as importFilesService,
   importMarkdownDocuments as importMarkdownDocumentsService,
+  initGitmemo as initGitmemoService,
+  finalizeOnboarding as finalizeOnboardingService,
   initVault as initVaultService,
   listClipImages as listClipImagesService,
   listContent as listContentService,
@@ -48,6 +52,12 @@ import {
   lockVault as lockVaultService,
   markFolderRead as markFolderReadService,
   markRead as markReadService,
+  oauthGetClientStatus as oauthGetClientStatusService,
+  oauthGiteeLogin as oauthGiteeLoginService,
+  oauthGithubCancel as oauthGithubCancelService,
+  oauthGithubPoll as oauthGithubPollService,
+  oauthGithubStart as oauthGithubStartService,
+  oauthSaveClient as oauthSaveClientService,
   pendingClipImageCount as pendingClipImageCountService,
   pickImportFiles as pickImportFilesService,
   readClipboardNow as readClipboardNowService,
@@ -66,6 +76,7 @@ import {
   saveEditorFile as saveEditorFileService,
   saveExternalFile as saveExternalFileService,
   saveSettings as saveSettingsService,
+  scanSshKeys as scanSshKeysService,
   searchContent as searchContentService,
   setBranch as setBranchService,
   setFavorite as setFavoriteService,
@@ -75,7 +86,9 @@ import {
   syncClipImage as syncClipImageService,
   syncNow as syncNowService,
   syncPendingClipImages as syncPendingClipImagesService,
+  testGitRemote as testGitRemoteService,
   testRemote as testRemoteService,
+  generateSshKey as generateSshKeyService,
   undoDelete as undoDeleteService,
   undoDeleteImage as undoDeleteImageService,
   unlockVault as unlockVaultService,
@@ -83,6 +96,7 @@ import {
 } from "../services";
 import type {
   AppMeta,
+  BootstrapState,
   BranchResult,
   CaptureNowResult,
   CliInfo,
@@ -111,11 +125,14 @@ import type {
   ExternalFileContent,
   ExternalFileItem,
   FavoriteEntry,
+  GitRemoteTestResult,
   GitStatus,
   ImportCheckResult,
   ImportMode,
   ImportResult,
   ImportsFilter,
+  InitRequest,
+  InitResult,
   IntegrationAction,
   IntegrationStatus,
   KeyboardShortcuts,
@@ -124,6 +141,11 @@ import type {
   LogEntry,
   NotesFilter,
   NotesKindFilter,
+  OAuthClientStatus,
+  OAuthDeviceInfo,
+  OAuthLoginOptions,
+  OAuthPollResult,
+  OAuthProvider,
   OverviewData,
   PlansFilter,
   RemoteResult,
@@ -134,6 +156,8 @@ import type {
   SetFavoriteResult,
   Settings,
   SettingsUpdate,
+  SshKeyCandidate,
+  SshKeyScanResult,
   SyncImagesResult,
   SyncNowResult,
   SyncState,
@@ -333,6 +357,67 @@ export interface RuntimeSliceState {
   updateCheckStatus: DataStatus;
   updateCheckError: string | null;
   updateCheckLoadedAt: string | null;
+}
+
+export interface BootstrapSliceState {
+  state: BootstrapState | null;
+  status: DataStatus;
+  error: string | null;
+  loadedAt: string | null;
+}
+
+export interface OnboardingSliceState {
+  oauthClientStatus: OAuthClientStatus | null;
+  oauthClientStatusState: DataStatus;
+  oauthClientError: string | null;
+  githubDevice: OAuthDeviceInfo | null;
+  githubPollResult: OAuthPollResult | null;
+  githubPolling: boolean;
+  githubError: string | null;
+  giteeResult: OAuthPollResult | null;
+  giteeLoading: boolean;
+  giteeError: string | null;
+  initResult: InitResult | null;
+  initializing: boolean;
+  initError: string | null;
+  remoteTestResult: GitRemoteTestResult | null;
+  remoteTestLoading: boolean;
+  remoteTestError: string | null;
+  sshKeyScan: SshKeyScanResult | null;
+  sshKeyScanLoading: boolean;
+  sshKeyError: string | null;
+  generatedSshKey: SshKeyCandidate | null;
+  generatingSshKey: boolean;
+  actionError: string | null;
+  updatedAt: string | null;
+}
+
+function initialOnboardingState(): OnboardingSliceState {
+  return {
+    oauthClientStatus: null,
+    oauthClientStatusState: "idle",
+    oauthClientError: null,
+    githubDevice: null,
+    githubPollResult: null,
+    githubPolling: false,
+    githubError: null,
+    giteeResult: null,
+    giteeLoading: false,
+    giteeError: null,
+    initResult: null,
+    initializing: false,
+    initError: null,
+    remoteTestResult: null,
+    remoteTestLoading: false,
+    remoteTestError: null,
+    sshKeyScan: null,
+    sshKeyScanLoading: false,
+    sshKeyError: null,
+    generatedSshKey: null,
+    generatingSshKey: false,
+    actionError: null,
+    updatedAt: null,
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -659,6 +744,10 @@ const seqCounters = {
   clipboardCleanup: 0,
   runtimeSsh: 0,
   runtimeUpdate: 0,
+  bootstrap: 0,
+  oauthClient: 0,
+  onboardingGithubPoll: 0,
+  onboardingGitee: 0,
 };
 
 interface DataState {
@@ -693,6 +782,8 @@ interface DataState {
   clipboard: ClipboardSliceState;
   importActions: ImportActionsSliceState;
   runtime: RuntimeSliceState;
+  bootstrap: BootstrapSliceState;
+  onboarding: OnboardingSliceState;
 
   /** The only entry point for loading/refreshing the overview domain. */
   loadOverview: () => Promise<void>;
@@ -865,6 +956,28 @@ interface DataState {
   setBranch: (name: string) => Promise<BranchResult>;
   revealContent: (path: string) => Promise<void>;
   checkForUpdates: () => Promise<UpdateCheckResult>;
+  openExternalUrl: (url: string) => Promise<void>;
+
+  /* Bootstrap */
+  loadBootstrapState: () => Promise<void>;
+
+  /* Onboarding */
+  loadOauthClientStatus: () => Promise<void>;
+  saveOauthClient: (
+    provider: OAuthProvider,
+    clientId: string,
+    clientSecret?: string,
+  ) => Promise<OAuthClientStatus>;
+  startGithubOAuth: (options?: OAuthLoginOptions) => Promise<OAuthDeviceInfo>;
+  pollGithubOAuth: () => Promise<OAuthPollResult>;
+  cancelGithubOAuth: () => Promise<void>;
+  giteeLogin: (options?: OAuthLoginOptions) => Promise<OAuthPollResult>;
+  runInit: (request: InitRequest) => Promise<InitResult>;
+  finalizeOnboarding: (editors: string[]) => Promise<InitResult>;
+  testGitRemote: (url: string) => Promise<GitRemoteTestResult>;
+  scanSshKeys: (gitUrl?: string) => Promise<SshKeyScanResult>;
+  generateSshKey: (gitUrl?: string) => Promise<SshKeyCandidate>;
+  resetOnboarding: () => void;
 }
 
 /**
@@ -1382,6 +1495,7 @@ export const useDataStore = create<DataState>()((set, get) => {
     }
   };
 
+  let githubPollPromise: Promise<OAuthPollResult> | null = null;
   let clipboardPending = 0;
   const beginClipboardPending = () => {
     clipboardPending += 1;
@@ -1534,6 +1648,8 @@ export const useDataStore = create<DataState>()((set, get) => {
       updateCheckError: null,
       updateCheckLoadedAt: null,
     },
+    bootstrap: { state: null, status: "idle", error: null, loadedAt: null },
+    onboarding: initialOnboardingState(),
 
     loadOverview: async () => {
       set({ overviewStatus: "loading", overviewError: null });
@@ -3334,6 +3450,10 @@ export const useDataStore = create<DataState>()((set, get) => {
       }
     },
 
+    openExternalUrl: async (url) => {
+      await openExternalUrlService(url);
+    },
+
     revealContent: async (path) => {
       await revealContentService(path);
     },
@@ -3369,6 +3489,509 @@ export const useDataStore = create<DataState>()((set, get) => {
         }
         throw cause instanceof Error ? cause : new Error(message);
       }
+    },
+
+    /* ------------------------------ Bootstrap ----------------------------- */
+
+    loadBootstrapState: async () => {
+      const seq = ++seqCounters.bootstrap;
+      set((state) => ({ bootstrap: { ...state.bootstrap, status: "loading", error: null } }));
+      try {
+        const data = await getBootstrapStateService();
+        if (seqCounters.bootstrap !== seq) return;
+        set({
+          bootstrap: {
+            state: data,
+            status: "ready",
+            error: null,
+            loadedAt: new Date().toISOString(),
+          },
+        });
+      } catch (cause) {
+        if (seqCounters.bootstrap !== seq) return;
+        set((state) => ({
+          bootstrap: { ...state.bootstrap, status: "error", error: errorMessage(cause) },
+        }));
+      }
+    },
+
+    /* ----------------------------- Onboarding ----------------------------- */
+
+    loadOauthClientStatus: async () => {
+      const seq = ++seqCounters.oauthClient;
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          oauthClientStatusState: "loading",
+          oauthClientError: null,
+        },
+      }));
+      try {
+        const status = await oauthGetClientStatusService();
+        if (seqCounters.oauthClient !== seq) return;
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            oauthClientStatus: status,
+            oauthClientStatusState: "ready",
+            oauthClientError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+      } catch (cause) {
+        if (seqCounters.oauthClient !== seq) return;
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            oauthClientStatusState: "error",
+            oauthClientError: message,
+            actionError: message,
+          },
+        }));
+      }
+    },
+
+    saveOauthClient: async (provider, clientId, clientSecret) => {
+      const seq = ++seqCounters.oauthClient;
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          oauthClientStatusState: "loading",
+          oauthClientError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const status = await oauthSaveClientService(provider, clientId, clientSecret);
+        if (seqCounters.oauthClient === seq) {
+          set((state) => ({
+            onboarding: {
+              ...state.onboarding,
+              oauthClientStatus: status,
+              oauthClientStatusState: "ready",
+              oauthClientError: null,
+              actionError: null,
+              updatedAt: new Date().toISOString(),
+            },
+          }));
+        }
+        return status;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        if (seqCounters.oauthClient === seq) {
+          set((state) => ({
+            onboarding: {
+              ...state.onboarding,
+              oauthClientStatusState: "error",
+              oauthClientError: message,
+              actionError: message,
+            },
+          }));
+        }
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    startGithubOAuth: async (options) => {
+      seqCounters.onboardingGithubPoll += 1;
+      githubPollPromise = null;
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          githubDevice: null,
+          githubPollResult: null,
+          githubPolling: false,
+          githubError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const device = await oauthGithubStartService(options);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            githubDevice: device,
+            githubError: null,
+            actionError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        return device;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            githubDevice: null,
+            githubError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    pollGithubOAuth: () => {
+      if (githubPollPromise) return githubPollPromise;
+      const promise = (async (): Promise<OAuthPollResult> => {
+        const seq = ++seqCounters.onboardingGithubPoll;
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            githubPolling: true,
+            githubError: null,
+            actionError: null,
+          },
+        }));
+        try {
+          const result = await oauthGithubPollService();
+          const current = seqCounters.onboardingGithubPoll === seq;
+          if (current) {
+            const errorMessageValue = result.status === "error" ? result.error ?? "GitHub authorization failed" : null;
+            set((state) => ({
+              onboarding: {
+                ...state.onboarding,
+                githubPollResult: result,
+                githubPolling: false,
+                githubDevice:
+                  result.status === "pending" ? state.onboarding.githubDevice : null,
+                githubError: errorMessageValue,
+                actionError: errorMessageValue ?? state.onboarding.actionError,
+                updatedAt: new Date().toISOString(),
+              },
+            }));
+          }
+          if (current && result.status === "authorized") {
+            await get().loadBootstrapState();
+          }
+          return result;
+        } catch (cause) {
+          const message = errorMessage(cause);
+          if (seqCounters.onboardingGithubPoll === seq) {
+            set((state) => ({
+              onboarding: {
+                ...state.onboarding,
+                githubPolling: false,
+                githubError: message,
+                actionError: message,
+              },
+            }));
+          }
+          throw cause instanceof Error ? cause : new Error(message);
+        }
+      })();
+      githubPollPromise = promise;
+      void promise.then(
+        () => {
+          if (githubPollPromise === promise) githubPollPromise = null;
+        },
+        () => {
+          if (githubPollPromise === promise) githubPollPromise = null;
+        },
+      );
+      return promise;
+    },
+
+    cancelGithubOAuth: async () => {
+      seqCounters.onboardingGithubPoll += 1;
+      githubPollPromise = null;
+      try {
+        await oauthGithubCancelService();
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            githubDevice: null,
+            githubPollResult: null,
+            githubPolling: false,
+            githubError: null,
+            actionError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            githubDevice: null,
+            githubPolling: false,
+            githubError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    giteeLogin: async (options) => {
+      if (get().onboarding.giteeLoading) {
+        throw new Error("Gitee authorization is already in progress");
+      }
+      const seq = ++seqCounters.onboardingGitee;
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          giteeLoading: true,
+          giteeResult: null,
+          giteeError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const result = await oauthGiteeLoginService(options);
+        const current = seqCounters.onboardingGitee === seq;
+        if (current) {
+          const errorMessageValue =
+            result.status === "error" ? result.error ?? "Gitee authorization failed" : null;
+          set((state) => ({
+            onboarding: {
+              ...state.onboarding,
+              giteeResult: result,
+              giteeLoading: false,
+              giteeError: errorMessageValue,
+              actionError: errorMessageValue ?? state.onboarding.actionError,
+              updatedAt: new Date().toISOString(),
+            },
+          }));
+        }
+        if (current && result.status === "authorized") {
+          await get().loadBootstrapState();
+        }
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        if (seqCounters.onboardingGitee === seq) {
+          set((state) => ({
+            onboarding: {
+              ...state.onboarding,
+              giteeLoading: false,
+              giteeError: message,
+              actionError: message,
+            },
+          }));
+        }
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    runInit: async (request) => {
+      if (get().onboarding.initializing) {
+        throw new Error("Initialization is already in progress");
+      }
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          initializing: true,
+          initResult: null,
+          initError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const result = await initGitmemoService(request);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            initResult: result,
+            initializing: false,
+            initError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        if (result.ok) await get().loadBootstrapState();
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            initializing: false,
+            initError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    finalizeOnboarding: async (editors) => {
+      if (get().onboarding.initializing) {
+        throw new Error("Initialization is already in progress");
+      }
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          initializing: true,
+          initResult: null,
+          initError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const result = await finalizeOnboardingService(editors);
+        const bootstrap = get().bootstrap.state;
+        const mapped: InitResult = {
+          ok: result.ok,
+          syncDir: result.syncDir,
+          steps: result.steps,
+          remote: bootstrap?.remote ?? "",
+          branch: bootstrap?.branch ?? "main",
+        };
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            initResult: mapped,
+            initializing: false,
+            initError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        if (result.ok) await get().loadBootstrapState();
+        return mapped;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            initializing: false,
+            initError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    testGitRemote: async (url) => {
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          remoteTestLoading: true,
+          remoteTestResult: null,
+          remoteTestError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const result = await testGitRemoteService(url);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            remoteTestResult: result,
+            remoteTestLoading: false,
+            remoteTestError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            remoteTestLoading: false,
+            remoteTestError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    scanSshKeys: async (gitUrl) => {
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          sshKeyScanLoading: true,
+          sshKeyError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const result = await scanSshKeysService(gitUrl);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            sshKeyScan: result,
+            sshKeyScanLoading: false,
+            sshKeyError: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }));
+        return result;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            sshKeyScanLoading: false,
+            sshKeyError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    generateSshKey: async (gitUrl) => {
+      if (get().onboarding.generatingSshKey) {
+        throw new Error("SSH key generation is already in progress");
+      }
+      set((state) => ({
+        onboarding: {
+          ...state.onboarding,
+          generatingSshKey: true,
+          sshKeyError: null,
+          actionError: null,
+        },
+      }));
+      try {
+        const candidate = await generateSshKeyService(gitUrl);
+        set((state) => {
+          const existing = state.onboarding.sshKeyScan;
+          const others = existing
+            ? existing.candidates
+                .filter((item) => item.path !== candidate.path)
+                .map((item) => (item.recommended ? { ...item, recommended: false } : item))
+            : [];
+          const nextScan: SshKeyScanResult = {
+            candidates: [candidate, ...others],
+            recommendedKeyPath: candidate.path,
+            deployKeysUrl: existing?.deployKeysUrl ?? null,
+          };
+          return {
+            onboarding: {
+              ...state.onboarding,
+              sshKeyScan: nextScan,
+              generatedSshKey: candidate,
+              generatingSshKey: false,
+              sshKeyError: null,
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        });
+        return candidate;
+      } catch (cause) {
+        const message = errorMessage(cause);
+        set((state) => ({
+          onboarding: {
+            ...state.onboarding,
+            generatingSshKey: false,
+            sshKeyError: message,
+            actionError: message,
+          },
+        }));
+        throw cause instanceof Error ? cause : new Error(message);
+      }
+    },
+
+    resetOnboarding: () => {
+      seqCounters.onboardingGithubPoll += 1;
+      seqCounters.onboardingGitee += 1;
+      seqCounters.oauthClient += 1;
+      githubPollPromise = null;
+      set({ onboarding: initialOnboardingState() });
     },
   };
 });

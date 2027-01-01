@@ -11,6 +11,10 @@ use gitmemo_core::utils::config::{Config, GitConfig};
 use gitmemo_core::utils::git_url::{validate_branch_name, validate_git_remote_url};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/sahadev/GitMemo/releases/latest";
+const UPDATE_CHECK_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +33,14 @@ pub struct BranchResult {
 pub struct UpdateCheckResult {
     pub available: bool,
     pub current_version: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub latest_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub release_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
     pub message: String,
 }
 
@@ -248,13 +260,144 @@ pub async fn reveal_content(path: String) -> Result<(), String> {
     .await
 }
 
+fn parse_version_number(part: &str) -> Option<u64> {
+    if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    part.parse().ok()
+}
+
+fn parse_semver(input: &str) -> Option<(u64, u64, u64)> {
+    let trimmed = input.trim().trim_start_matches(['v', 'V']);
+    let core = trimmed.split(['-', '+']).next().unwrap_or(trimmed);
+    let mut parts = core.split('.');
+    let major = parse_version_number(parts.next()?)?;
+    let minor = match parts.next() {
+        Some(part) => parse_version_number(part)?,
+        None => 0,
+    };
+    let patch = match parts.next() {
+        Some(part) => parse_version_number(part)?,
+        None => 0,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch))
+}
+
+fn version_is_newer(latest: &str, current: &str) -> Option<bool> {
+    let latest = parse_semver(latest)?;
+    let current = parse_semver(current)?;
+    Some(latest > current)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ReleaseInfo {
+    version: String,
+    html_url: Option<String>,
+    published_at: Option<String>,
+    notes: Option<String>,
+}
+
+fn parse_latest_release_payload(body: &str) -> Result<ReleaseInfo, String> {
+    let value: serde_json::Value = serde_json::from_str(body)
+        .map_err(|error| format!("Invalid release response: {error}"))?;
+    let tag_name = value
+        .get("tag_name")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "Release response is missing tag_name".to_string())?;
+    let version = tag_name.trim_start_matches(['v', 'V']).to_string();
+    let name = value
+        .get("name")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let html_url = value
+        .get("html_url")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToOwned::to_owned);
+    let published_at = value
+        .get("published_at")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToOwned::to_owned);
+    let notes = value
+        .get("body")
+        .and_then(|value| value.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(ToOwned::to_owned)
+        .or_else(|| name.map(ToOwned::to_owned));
+    Ok(ReleaseInfo {
+        version,
+        html_url,
+        published_at,
+        notes,
+    })
+}
+
+fn build_update_result(current: &str, release: &ReleaseInfo) -> Result<UpdateCheckResult, String> {
+    let newer = version_is_newer(&release.version, current).ok_or_else(|| {
+        format!(
+            "Could not compare release version \"{}\" with current version \"{}\"",
+            release.version, current
+        )
+    })?;
+    let message = if newer {
+        format!("GitMemo {} is available", release.version)
+    } else {
+        "You're running the latest version".to_string()
+    };
+    Ok(UpdateCheckResult {
+        available: newer,
+        current_version: current.to_string(),
+        latest_version: Some(release.version.clone()),
+        release_url: release.html_url.clone(),
+        published_at: release.published_at.clone(),
+        notes: release.notes.clone(),
+        message,
+    })
+}
+
+fn fetch_latest_release() -> Result<ReleaseInfo, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(UPDATE_CHECK_TIMEOUT)
+        .timeout_read(UPDATE_CHECK_TIMEOUT)
+        .timeout_write(UPDATE_CHECK_TIMEOUT)
+        .timeout(UPDATE_CHECK_TIMEOUT)
+        .build();
+    let user_agent = format!("GitMemo/{}", env!("CARGO_PKG_VERSION"));
+    let response = agent
+        .get(LATEST_RELEASE_URL)
+        .set("User-Agent", &user_agent)
+        .set("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|error| match error {
+            ureq::Error::Status(status, _) => {
+                format!("Update check failed: GitHub API returned HTTP {status}")
+            }
+            ureq::Error::Transport(transport) => format!("Update check failed: {transport}"),
+        })?;
+    let body = response
+        .into_string()
+        .map_err(|error| format!("Failed to read update response: {error}"))?;
+    parse_latest_release_payload(&body)
+}
+
+fn check_for_updates_sync() -> Result<UpdateCheckResult, String> {
+    let release = fetch_latest_release()?;
+    build_update_result(env!("CARGO_PKG_VERSION"), &release)
+}
+
 #[tauri::command]
 pub async fn check_for_updates() -> Result<UpdateCheckResult, String> {
-    Ok(UpdateCheckResult {
-        available: false,
-        current_version: env!("CARGO_PKG_VERSION").to_string(),
-        message: "You're running the latest version".to_string(),
-    })
+    run_blocking(check_for_updates_sync).await
 }
 
 #[cfg(test)]
@@ -397,5 +540,132 @@ mod tests {
             std::os::unix::fs::symlink(&outside, library.join("notes/link.md")).unwrap();
             assert!(resolve_content_path_at(&library, "notes/link.md").is_err());
         }
+    }
+
+    #[test]
+    fn parses_and_compares_semver_tags() {
+        assert_eq!(parse_semver("2.0.0"), Some((2, 0, 0)));
+        assert_eq!(parse_semver("v2.1.3"), Some((2, 1, 3)));
+        assert_eq!(parse_semver(" V3.0.0-beta.1 "), Some((3, 0, 0)));
+        assert_eq!(parse_semver("2.1"), Some((2, 1, 0)));
+        assert_eq!(parse_semver("2"), Some((2, 0, 0)));
+        assert_eq!(parse_semver("2.x.0"), None);
+        assert_eq!(parse_semver(""), None);
+
+        assert_eq!(version_is_newer("v2.0.1", "2.0.0"), Some(true));
+        assert_eq!(version_is_newer("2.0.0", "2.0.0"), Some(false));
+        assert_eq!(version_is_newer("1.9.9", "2.0.0"), Some(false));
+        assert_eq!(version_is_newer("2.1.0", "2.0.0"), Some(true));
+        assert_eq!(version_is_newer("not-a-version", "2.0.0"), None);
+    }
+
+    #[test]
+    fn parses_release_payload_and_builds_update_result() {
+        let release = parse_latest_release_payload(
+            r#"{
+                "tag_name": "v2.0.1",
+                "name": "GitMemo 2.0.1",
+                "html_url": "https://github.com/sahadev/GitMemo/releases/tag/v2.0.1",
+                "published_at": "2027-01-02T08:00:00Z",
+                "body": "Bug fixes and improvements"
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(release.version, "2.0.1");
+        assert_eq!(release.notes.as_deref(), Some("Bug fixes and improvements"));
+
+        let result = build_update_result("2.0.0", &release).unwrap();
+        assert!(result.available);
+        assert_eq!(result.current_version, "2.0.0");
+        assert_eq!(result.latest_version.as_deref(), Some("2.0.1"));
+        assert_eq!(
+            result.release_url.as_deref(),
+            Some("https://github.com/sahadev/GitMemo/releases/tag/v2.0.1")
+        );
+        assert_eq!(result.published_at.as_deref(), Some("2027-01-02T08:00:00Z"));
+        assert_eq!(result.notes.as_deref(), Some("Bug fixes and improvements"));
+        assert!(result.message.contains("2.0.1"));
+
+        let latest = build_update_result(
+            "2.0.0",
+            &ReleaseInfo {
+                version: "2.0.0".to_string(),
+                html_url: None,
+                published_at: None,
+                notes: None,
+            },
+        )
+        .unwrap();
+        assert!(!latest.available);
+        assert_eq!(latest.message, "You're running the latest version");
+
+        assert!(parse_latest_release_payload("{}").is_err());
+        assert!(parse_latest_release_payload("not json").is_err());
+        assert!(build_update_result(
+            "2.0.0",
+            &ReleaseInfo {
+                version: "nightly".to_string(),
+                html_url: None,
+                published_at: None,
+                notes: None,
+            },
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn update_check_result_serializes_camel_case_fields() {
+        let result = UpdateCheckResult {
+            available: true,
+            current_version: "2.0.0".to_string(),
+            latest_version: Some("2.0.1".to_string()),
+            release_url: Some("https://example.com/release".to_string()),
+            published_at: Some("2027-01-02T08:00:00Z".to_string()),
+            notes: Some("notes".to_string()),
+            message: "GitMemo 2.0.1 is available".to_string(),
+        };
+        let value = serde_json::to_value(&result).unwrap();
+        assert_eq!(value["available"], true);
+        assert_eq!(value["currentVersion"], "2.0.0");
+        assert_eq!(value["latestVersion"], "2.0.1");
+        assert_eq!(value["releaseUrl"], "https://example.com/release");
+        assert_eq!(value["publishedAt"], "2027-01-02T08:00:00Z");
+        assert_eq!(value["notes"], "notes");
+        assert_eq!(value["message"], "GitMemo 2.0.1 is available");
+
+        let minimal = UpdateCheckResult {
+            available: false,
+            current_version: "2.0.0".to_string(),
+            latest_version: None,
+            release_url: None,
+            published_at: None,
+            notes: None,
+            message: "You're running the latest version".to_string(),
+        };
+        let value = serde_json::to_value(&minimal).unwrap();
+        assert!(value.get("latestVersion").is_none());
+        assert!(value.get("releaseUrl").is_none());
+    }
+}
+
+/// Open an http(s) URL in the system default browser.
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("http://") || trimmed.starts_with("https://")) {
+        return Err("Only http(s) URLs can be opened externally".into());
+    }
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(trimmed).status();
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("cmd")
+        .args(["/C", "start", "", trimmed])
+        .status();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = std::process::Command::new("xdg-open").arg(trimmed).status();
+    match status {
+        Ok(s) if s.success() => Ok(()),
+        Ok(_) => Err("Failed to open the system browser".into()),
+        Err(e) => Err(format!("Failed to open the system browser: {e}")),
     }
 }
