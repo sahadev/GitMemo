@@ -457,3 +457,9 @@
 .note-detail-state {
   min-height: 100%;
 }
+
+/* Keep the pane toolbar flush with the pane's scrollport so it never
+   shifts down over the header content at rest. */
+.notes-layout .note-detail .detail-toolbar.sticky {
+  top: 0;
+}

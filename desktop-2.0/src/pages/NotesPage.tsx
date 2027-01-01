@@ -337,15 +337,6 @@ function DetailHeader({
   const extraEntries = frontmatter.length > 8 ? frontmatter.length - 8 : 0;
   return (
     <>
-      <div className="detail-top">
-        <div className="detail-chips">
-          <span className={`chip ${kindInfo.chipClass}`}>{kindInfo.label}</span>
-          {detail.starred ? <span className="chip chip-fav">★ Starred</span> : null}
-          {!canEdit && detail.exists ? <span className="chip chip-muted">Read-only snapshot</span> : null}
-          {detail.unread ? <span className="chip chip-coral">Unread</span> : null}
-          {!detail.exists ? <span className="chip chip-coral">Missing</span> : null}
-        </div>
-      </div>
       <h2 className="detail-title">{detail.title?.trim() || "Untitled Note"}</h2>
       <div className="detail-meta">
         <span>Updated {updatedLabel}</span>
