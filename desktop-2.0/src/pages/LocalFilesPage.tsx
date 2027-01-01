@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ContentModal from "../components/content/ContentModal";
+import PrintDocument from "../components/content/PrintDocument";
 import Markdown from "../components/content/Markdown";
 import {
   Badge,
@@ -69,9 +70,9 @@ function isMarkdownPath(path: string): boolean {
 function fileBadge(path: string): { label: string; className: string } {
   const ext = fileExtension(path);
   if (!ext) return { label: t("FILE"), className: "" };
-  if (ext === "md" || ext === "markdown") return { label: t("MD"), className: "code" };
+  if (ext === "md" || ext === "markdown") return { label: "MD", className: "code" };
   if (ext === "mdx") return { label: "MDX", className: "code" };
-  if (ext === "mdc") return { label: t("MDC"), className: "code" };
+  if (ext === "mdc") return { label: "MDC", className: "code" };
   if (ext === "txt") return { label: "TXT", className: "doc" };
   if (ext === "pdf") return { label: "PDF", className: "pdf" };
   if (IMAGE_EXTENSIONS.has(ext)) return { label: ext.toUpperCase().slice(0, 4), className: "img" };
@@ -1797,6 +1798,15 @@ export default function LocalFilesPage() {
         title={extName}
         onClose={handleExternalModalClose}
       >
+        {extDetail && !extEditing ? (
+          <PrintDocument
+            title={extName}
+            meta={extPath}
+            {...(extIsMarkdown
+              ? { markdown: extDetail.content, filePath: extPath }
+              : { pre: extDetail.content })}
+          />
+        ) : null}
         {extEditing && extDetail ? renderExternalEditToolbar() : renderExternalReadToolbar()}
 
         {extEditing && extDetail ? (
@@ -1934,6 +1944,15 @@ export default function LocalFilesPage() {
         title={sfName}
         onClose={handleEditorModalClose}
       >
+        {sf.status === "ready" && !sf.binary && !edEditing ? (
+          <PrintDocument
+            title={sfName}
+            meta={sfAbsPath}
+            {...(sfIsMarkdown
+              ? { markdown: sf.content, filePath: sfAbsPath }
+              : { pre: sf.content })}
+          />
+        ) : null}
         {edEditing && editorCanEdit ? renderEditorEditToolbar() : renderEditorReadToolbar()}
 
         {edEditing && editorCanEdit ? (

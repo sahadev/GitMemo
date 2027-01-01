@@ -66,7 +66,7 @@ export default function PageRouter() {
           <PageActiveProvider key={pageId} active={active}>
             <div
               className="page-keepalive"
-              style={{ display: active ? undefined : t("none") }}
+              style={{ display: active ? undefined : "none" }}
               aria-hidden={!active}
             >
               <ErrorBoundary compact scope={PAGE_LABELS[pageId] ?? t("Page")} resetKey={pageId}>

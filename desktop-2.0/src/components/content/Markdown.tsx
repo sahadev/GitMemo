@@ -86,7 +86,7 @@ export default function Markdown({ content, className = "preview-pane", filePath
             {...props}
             href={href}
             target={external ? "_blank" : undefined}
-            rel={external ? t("noreferrer noopener") : undefined}
+            rel={external ? "noreferrer noopener" : undefined}
             onClick={
               external
                 ? (event) => {

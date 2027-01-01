@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ContentModal from "../components/content/ContentModal";
+import PrintDocument from "../components/content/PrintDocument";
 import Markdown from "../components/content/Markdown";
 import {
   Badge,
@@ -1246,6 +1247,17 @@ export default function ImportsPage() {
 
       {modalOpen ? (
         <ContentModal open detail hideHead title={modalTitle} onClose={handleModalClose}>
+          {detail && detail.exists && !editing ? (
+            <PrintDocument
+              title={detail.title?.trim() || detail.path}
+              meta={detail.path}
+              {...(detail.isBinary
+                ? detail.imageBase64 && detail.imageMime
+                  ? { imageSrc: `data:${detail.imageMime};base64,${detail.imageBase64}` }
+                  : { pre: detail.content || "" }
+                : { markdown: detail.content, filePath: detail.path })}
+            />
+          ) : null}
           {editing && detail ? renderEditToolbar() : renderReadToolbar()}
           {renderDetailBody()}
         </ContentModal>

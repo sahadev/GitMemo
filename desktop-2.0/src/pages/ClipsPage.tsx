@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import ClipThumbnail from "../components/content/ClipThumbnail";
 import ContentModal from "../components/content/ContentModal";
+import PrintDocument from "../components/content/PrintDocument";
 import Markdown from "../components/content/Markdown";
 import {
   BackIcon,
@@ -657,6 +658,15 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
 
   return (
     <ContentModal open title={title} onClose={handleRequestClose} detail hideHead>
+      {clip ? (
+        <PrintDocument
+          title={title}
+          meta={subtitle}
+          {...(isImage && imageSrc
+            ? { imageSrc }
+            : { markdown: displayBody || clip.content, filePath: clip.path })}
+        />
+      ) : null}
       {editing ? (
         <>
           <div className="detail-toolbar in-modal clips-detail-toolbar" role="toolbar" aria-label={t("Clip editor toolbar")}>
@@ -2032,7 +2042,7 @@ export default function ClipsPage() {
             onClick={() => setBatchDeleteOpen(true)}
             disabled={selectedItems.length === 0 || batchBusy !== null}
           >
-            {batchBusy === t("delete") ? t("Deleting…") : t("Delete selected")}
+            {batchBusy === "delete" ? t("Deleting…") : t("Delete selected")}
           </button>
           <button type="button" onClick={cancelSelecting} disabled={batchBusy !== null}>
             {t("Cancel")}
@@ -2349,7 +2359,7 @@ export default function ClipsPage() {
       <Dialog
         open={batchDeleteOpen}
         onClose={() => {
-          if (batchBusy !== t("delete")) setBatchDeleteOpen(false);
+          if (batchBusy !== "delete") setBatchDeleteOpen(false);
         }}
         title={t("Delete {0} selected clip{1}?", selectedItems.length, selectedItems.length === 1 ? "" : "s")}
         size="sm"
@@ -2358,7 +2368,7 @@ export default function ClipsPage() {
             <Button
               variant="soft"
               size="sm"
-              disabled={batchBusy === t("delete")}
+              disabled={batchBusy === "delete"}
               onClick={() => setBatchDeleteOpen(false)}
             >
               {t("Cancel")}

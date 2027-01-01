@@ -51,6 +51,7 @@ export default function Sidebar() {
       className={`nav-item${page === id ? " active" : ""}`}
       onClick={() => {
         setCollapsedMoreOpen(false);
+        setMoreOpen(false);
         setPage(id);
       }}
       title={label}

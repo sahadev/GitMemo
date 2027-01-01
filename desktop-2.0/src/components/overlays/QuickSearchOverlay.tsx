@@ -221,7 +221,7 @@ export default function QuickSearchOverlay({ onClose }: { onClose: () => void })
                   {snippet ? renderSnippet(snippet) : item.source || chip.label}
                 </span>
                 <span className="search-result-meta">
-                  {!item.exists ? "Missing · " : ""}
+                  {!item.exists ? t("Missing · ") : ""}
                   {item.path}
                   {dateLabel ? ` · ${dateLabel}` : ""}
                 </span>

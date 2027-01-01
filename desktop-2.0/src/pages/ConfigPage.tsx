@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ContentModal from "../components/content/ContentModal";
+import PrintDocument from "../components/content/PrintDocument";
 import Markdown from "../components/content/Markdown";
 import {
   Badge,
@@ -490,7 +491,18 @@ export default function ConfigPage() {
 
   const handleExportPdf = () => {
     setMenuOpen(false);
-    showToast(t("Export PDF isn't available in this build · use your system print dialog"));
+    if (typeof window.print !== "function") {
+      showToast(t("Printing is not available in this environment"), { tone: "error" });
+      return;
+    }
+    showToast(t("Opening print dialog · choose Save as PDF"));
+    window.setTimeout(() => {
+      try {
+        void printDocument();
+      } catch (error) {
+        showToast(t("Could not open print dialog: {0}", errorMessage(error)), { tone: "error" });
+      }
+    }, 60);
   };
 
   useKeyboardShortcuts(
@@ -1126,6 +1138,15 @@ export default function ConfigPage() {
 
       {modalOpen ? (
         <ContentModal open detail hideHead title={modalTitle} onClose={handleModalClose}>
+          {detail && detail.exists && !detail.isBinary && detail.content.trim() ? (
+            <PrintDocument
+              title={modalTitle}
+              meta={[sourceLabel, metaPath].filter(Boolean).join(" · ")}
+              {...(isMarkdownPath(detail.path)
+                ? { markdown: detail.content, filePath: detail.path }
+                : { pre: detail.content })}
+            />
+          ) : null}
           {renderDetailToolbar()}
           {renderDetailBody()}
         </ContentModal>

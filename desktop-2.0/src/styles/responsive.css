@@ -23,9 +23,66 @@
   .app .nav-label,
   .app .nav-item span,
   .app .nav-unread,
-  .app .nav-more-items,
+  .app .nav-more-toggle span,
   .app .side-bottom {
     display: none;
+  }
+
+  .app .sidebar nav {
+    overflow: visible;
+    width: 100%;
+  }
+
+  .app .nav-group {
+    width: 100%;
+    position: relative;
+  }
+
+  .app .nav-more-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: absolute;
+    left: 46px;
+    top: 0;
+    z-index: 60;
+    min-width: 188px;
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+  }
+
+  .app .nav-more-items .nav-item {
+    justify-content: flex-start;
+    height: 34px;
+    padding: 0 10px;
+    color: var(--ink);
+    font-size: 12.5px;
+    gap: 10px;
+  }
+
+  .app .nav-more-items .nav-item:hover {
+    background: var(--cream);
+  }
+
+  .app .nav-more-items .nav-item span {
+    display: inline;
+  }
+
+  .app .nav-more-items .nav-item .nav-count {
+    margin-left: auto;
+    color: var(--muted);
+  }
+
+  .app .nav-more-items .nav-item svg {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .app .nav-more-toggle {
+    width: 100%;
   }
 
   .app .nav-item,
@@ -33,6 +90,12 @@
     justify-content: center;
     padding: 0 10px;
     gap: 0;
+  }
+
+  .app .nav-more-items .nav-item {
+    justify-content: flex-start;
+    padding: 0 10px;
+    gap: 10px;
   }
 
   .app .nav-more-toggle .chev {

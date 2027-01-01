@@ -383,7 +383,7 @@ export default function QuickPasteOverlay({
       const meta =
         row.resultMode === "file"
           ? `${chip.label}${dateLabel ? ` · ${dateLabel}` : ""}`
-          : `${!item.exists ? "Missing · " : ""}${item.path}${dateLabel ? ` · ${dateLabel}` : ""}`;
+          : `${!item.exists ? t("Missing · ") : ""}${item.path}${dateLabel ? ` · ${dateLabel}` : ""}`;
       return (
         <button
           key={row.key}
