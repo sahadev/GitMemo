@@ -31,6 +31,7 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
 struct PendingOpenFiles(Mutex<Vec<String>>);
+struct HiddenLaunch(bool);
 
 fn supported_open_file(path: &PathBuf) -> bool {
     path.extension()
@@ -133,18 +134,13 @@ pub fn run() {
             app.manage(PendingOpenFiles(Mutex::new(Vec::new())));
             let raw_args: Vec<String> = std::env::args().collect();
             let hidden_launch = raw_args.iter().any(|arg| arg == "--hidden");
+            app.manage(HiddenLaunch(hidden_launch));
             let startup_files = open_file_args(&raw_args);
             for file in startup_files {
                 if let Some(state) = app.try_state::<PendingOpenFiles>() {
                     if let Ok(mut pending) = state.0.lock() {
                         pending.push(file);
                     }
-                }
-            }
-            if !hidden_launch {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.set_focus();
                 }
             }
             let handle = app.handle().clone();
@@ -327,6 +323,15 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app_handle, event| match event {
+            tauri::RunEvent::Ready => {
+                if let Some(state) = app_handle.try_state::<HiddenLaunch>() {
+                    if state.0 {
+                        if let Some(window) = app_handle.get_webview_window("main") {
+                            let _ = window.hide();
+                        }
+                    }
+                }
+            }
             tauri::RunEvent::Reopen {
                 has_visible_windows,
                 ..
