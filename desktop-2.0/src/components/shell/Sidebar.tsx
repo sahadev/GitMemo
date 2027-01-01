@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  ChevronLeftIcon,
   ChevronRightIcon,
   ChatIcon,
   ClipIcon,
@@ -91,7 +92,7 @@ export default function Sidebar() {
           toggleSidebar();
         }}
       >
-        <ChevronRightIcon className="ico" />
+        <ChevronLeftIcon className="ico" />
       </button>
       <aside className="sidebar">
         <div className="side-brand">
