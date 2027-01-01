@@ -344,6 +344,7 @@ pub fn normalize_date_only_frontmatter(content: &str, now: &chrono::DateTime<Loc
 pub fn normalize_repo_date_only_frontmatter(base: &Path) -> Result<u32> {
     let mut changed = 0u32;
     let now = Local::now();
+    let today = now.date_naive();
     for subdir in ["conversations", "notes", "clips", "plans", "imports"] {
         let root = base.join(subdir);
         if !root.exists() {
@@ -355,6 +356,19 @@ pub fn normalize_repo_date_only_frontmatter(base: &Path) -> Result<u32> {
             .filter(|entry| entry.file_type().is_file())
             .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "md"))
         {
+            // Only today's frontmatter can contain a date-only "today" value;
+            // skipping older files avoids reading the entire 10k+ document
+            // library on every commit.
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            let Ok(modified) = meta.modified() else {
+                continue;
+            };
+            let modified_local: chrono::DateTime<Local> = modified.into();
+            if modified_local.date_naive() != today {
+                continue;
+            }
             let path = entry.path();
             let content = std::fs::read_to_string(path)?;
             let normalized = normalize_date_only_frontmatter(&content, &now);
@@ -512,6 +526,29 @@ mod tests {
         let normalized = normalize_date_only_frontmatter(content, &now);
         assert!(normalized.contains(&format!("updated: {expected}")));
         assert!(normalized.contains("date: 2026-05-20"));
+    }
+
+    #[test]
+    fn test_normalize_repo_skips_old_files_and_normalizes_today() {
+        let tmp = tempfile::tempdir().unwrap();
+        let clips = tmp.path().join("clips");
+        std::fs::create_dir_all(&clips).unwrap();
+        let today = Local::now().format("%Y-%m-%d").to_string();
+        let old_path = clips.join("old.md");
+        let old_content = format!("---\ndate: {today}\n---\n\nOld body\n");
+        std::fs::write(&old_path, &old_content).unwrap();
+        let file = std::fs::File::options().write(true).open(&old_path).unwrap();
+        let two_days_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 24 * 3600);
+        file.set_modified(two_days_ago).unwrap();
+        drop(file);
+        let new_path = clips.join("new.md");
+        let new_content = format!("---\ndate: {today}\n---\n\nNew body\n");
+        std::fs::write(&new_path, &new_content).unwrap();
+
+        let changed = normalize_repo_date_only_frontmatter(tmp.path()).unwrap();
+        assert_eq!(changed, 1);
+        assert_eq!(std::fs::read_to_string(&old_path).unwrap(), old_content);
+        assert_ne!(std::fs::read_to_string(&new_path).unwrap(), new_content);
     }
 
     #[test]

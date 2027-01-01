@@ -1261,6 +1261,98 @@ export const useDataStore = create<DataState>()((set, get) => {
     if (isActive(get().clipImages.status)) await get().loadClipImages();
   };
 
+  function prunePagedSlice<TFilter>(
+    slice: PagedSliceState<ContentItem, TFilter>,
+    deleted: Set<string>,
+  ): PagedSliceState<ContentItem, TFilter> | null {
+    const items = slice.items.filter((item) => !deleted.has(item.path));
+    if (items.length === slice.items.length) return null;
+    const removed = slice.items.length - items.length;
+    return {
+      ...slice,
+      items,
+      total: Math.max(items.length, slice.total - removed),
+    };
+  }
+
+  /** Patch every loaded slice immediately after a delete so the UI never
+   * waits for full directory scans (e.g. 5k clip images / overview rebuild). */
+  const applyLocalDeletions = (paths: string[]): void => {
+    if (paths.length === 0) return;
+    const deleted = new Set(paths);
+    set((state) => {
+      const patch: Partial<DataState> = {};
+      const clips = prunePagedSlice(state.clips, deleted);
+      if (clips) patch.clips = clips;
+      const notes = prunePagedSlice(state.notes, deleted);
+      if (notes) patch.notes = notes;
+      const plans = prunePagedSlice(state.plans, deleted);
+      if (plans) patch.plans = plans;
+      const imports = prunePagedSlice(state.imports, deleted);
+      if (imports) patch.imports = imports;
+      const conversations = prunePagedSlice(state.conversations, deleted);
+      if (conversations) patch.conversations = conversations;
+      const editorConfig = prunePagedSlice(state.editorConfig, deleted);
+      if (editorConfig) patch.editorConfig = editorConfig;
+
+      const favoritesItems = state.favorites.items.filter(
+        (entry) =>
+          !(entry.relPath && deleted.has(entry.relPath)) &&
+          !(entry.absolutePath && deleted.has(entry.absolutePath)),
+      );
+      if (favoritesItems.length !== state.favorites.items.length) {
+        patch.favorites = { ...state.favorites, items: favoritesItems };
+      }
+
+      const searchItems = state.search.items.filter((item) => !deleted.has(item.path));
+      if (searchItems.length !== state.search.items.length) {
+        patch.search = { ...state.search, items: searchItems };
+      }
+
+      const remainingImages = state.clipImages.items.filter(
+        (item) =>
+          !deleted.has(item.path) && !(item.pairedMd && deleted.has(item.pairedMd)),
+      );
+      if (remainingImages.length !== state.clipImages.items.length) {
+        patch.clipImages = {
+          ...state.clipImages,
+          items: remainingImages,
+          pendingCount: remainingImages.filter((item) => !item.synced).length,
+        };
+      }
+
+      const previewEntries = { ...state.clipPreviews.entries };
+      let previewsChanged = false;
+      const removedPreviewKeys = new Set(paths);
+      for (const item of state.clipImages.items) {
+        if (!deleted.has(item.path) && !(item.pairedMd && deleted.has(item.pairedMd))) {
+          continue;
+        }
+        removedPreviewKeys.add(item.path);
+      }
+      for (const key of removedPreviewKeys) {
+        if (key in previewEntries) {
+          delete previewEntries[key];
+          previewsChanged = true;
+        }
+      }
+      if (previewsChanged) {
+        patch.clipPreviews = { entries: previewEntries };
+      }
+      return patch;
+    });
+  };
+
+  const refreshAfterDelete = (paths: string[]): void => {
+    void Promise.all([
+      reloadDomainsForPaths(paths),
+      reloadFavoritesForPaths(paths),
+      reloadOverviewIfActive(),
+    ]).catch(() => {
+      /* Local slices are already patched; background reconciliation is best-effort. */
+    });
+  };
+
   const getPagedStatus = (key: PagedSeqKey): DataStatus => {
     switch (key) {
       case "notes":
@@ -1948,24 +2040,20 @@ export const useDataStore = create<DataState>()((set, get) => {
       if (openPaths.some((openPath) => deleted.includes(openPath))) {
         get().closeContent();
       }
-      await Promise.all([
-        reloadDomainsForPaths(deleted),
-        reloadClipImagesIfActive(),
-        reloadFavoritesForPaths(deleted),
-        reloadOverviewIfActive(),
-      ]);
+      applyLocalDeletions(deleted);
+      refreshAfterDelete(deleted);
       return result;
     },
 
     undoDeleteImage: async () => {
       const result = await undoDeleteImageService();
       const restored = result.restoredPaths;
-      await Promise.all([
+      void Promise.all([
         reloadDomainsForPaths(restored),
         reloadClipImagesIfActive(),
         reloadFavoritesForPaths(restored),
         reloadOverviewIfActive(),
-      ]);
+      ]).catch(() => {});
       return result;
     },
 
@@ -2128,15 +2216,8 @@ export const useDataStore = create<DataState>()((set, get) => {
       if (openPaths.some((openPath) => deleted.includes(openPath))) {
         get().closeContent();
       }
-      const tasks: Promise<void>[] = [
-        reloadDomainsForPaths(deleted),
-        reloadFavoritesForPaths(deleted),
-        reloadOverviewIfActive(),
-      ];
-      if (deleted.some((itemPath) => itemPath.startsWith("clips/"))) {
-        tasks.push(reloadClipImagesIfActive());
-      }
-      await Promise.all(tasks);
+      applyLocalDeletions(deleted);
+      refreshAfterDelete(deleted);
       return result;
     },
 
@@ -2151,7 +2232,7 @@ export const useDataStore = create<DataState>()((set, get) => {
       if (restored.some((itemPath) => itemPath.startsWith("clips/"))) {
         tasks.push(reloadClipImagesIfActive());
       }
-      await Promise.all(tasks);
+      void Promise.all(tasks).catch(() => {});
       return result;
     },
 
