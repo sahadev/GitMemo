@@ -45,6 +45,7 @@ import {
   type EditorConfigFolder,
   type IntegrationStatus,
   useShortcutSettings,
+  useDocumentPrint,
 } from "../hooks";
 import "./config.css";
 
@@ -206,6 +207,7 @@ function integrationPresentation(item: IntegrationStatus): {
 }
 
 export default function ConfigPage() {
+  const printDocument = useDocumentPrint();
   const shortcuts = useShortcutSettings();
   const editor = useEditorConfig();
   const content = useContentDetail();

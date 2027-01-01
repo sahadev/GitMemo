@@ -49,6 +49,7 @@ import {
   type ImportResult,
   useShortcutSettings,
   usePendingOpenPath,
+  useDocumentPrint,
 } from "../hooks";
 import "./imports.css";
 
@@ -211,6 +212,7 @@ function formatLongDate(value?: string | null, ts?: number): string {
 }
 
 export default function ImportsPage() {
+  const printDocument = useDocumentPrint();
   const imports = useImports();
   const pageTop = usePageTopCollapse("gitmemo-imports-page-top-collapsed");
   const content = useContentDetail();
@@ -488,7 +490,7 @@ export default function ImportsPage() {
     showToast("Opening print dialog · choose Save as PDF");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (error) {
         showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
       }

@@ -62,6 +62,7 @@ import {
   shortcutMatches,
   useAttachmentUploader,
   usePendingOpenPath,
+  useDocumentPrint,
 } from "../hooks";
 import "./notes.css";
 
@@ -1450,6 +1451,7 @@ function NoteSurface({
 }
 
 export default function NotesPage() {
+  const printDocument = useDocumentPrint();
   const {
     items,
     total,
@@ -1877,7 +1879,7 @@ export default function NotesPage() {
     showToast("Opening print dialog…");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (cause) {
         showToast(`Couldn't open the print dialog: ${errorMessage(cause)}`, { tone: "error" });
       }

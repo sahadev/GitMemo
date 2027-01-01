@@ -40,6 +40,7 @@ import {
   type SearchItem,
   type SearchTypeFilter,
   useShortcutSettings,
+  useDocumentPrint,
 } from "../hooks";
 import "./search.css";
 import { replaceMarkdownBody, stripMarkdownFrontmatter } from "../utils/markdown";
@@ -293,6 +294,7 @@ function SearchSkeleton() {
 }
 
 export default function SearchPage() {
+  const printDocument = useDocumentPrint();
   const {
     query,
     type,
@@ -609,7 +611,7 @@ export default function SearchPage() {
     showToast("Opening system print dialog…");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (cause) {
         showToast(`Couldn't open the print dialog: ${errorMessage(cause)}`, { tone: "error" });
       }

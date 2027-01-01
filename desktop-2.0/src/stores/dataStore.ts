@@ -4,6 +4,7 @@ import {
   captureConversationsNow as captureConversationsNowService,
   checkForUpdates as checkForUpdatesService,
   openExternalUrl as openExternalUrlService,
+  printCurrentWindow as printCurrentWindowService,
   checkImportFiles as checkImportFilesService,
   cleanupClips as cleanupClipsService,
   clearCrashLogs as clearCrashLogsService,
@@ -986,6 +987,7 @@ interface DataState {
   revealContent: (path: string) => Promise<void>;
   checkForUpdates: () => Promise<UpdateCheckResult>;
   openExternalUrl: (url: string) => Promise<void>;
+  printCurrentWindow: () => Promise<void>;
 
   /* Bootstrap */
   loadBootstrapState: () => Promise<void>;
@@ -3747,6 +3749,10 @@ export const useDataStore = create<DataState>()((set, get) => {
     openExternalUrl: async (url) => {
       await openExternalUrlService(url);
     },
+    printCurrentWindow: async () => {
+      await printCurrentWindowService();
+    },
+
 
     revealContent: async (path) => {
       await revealContentService(path);

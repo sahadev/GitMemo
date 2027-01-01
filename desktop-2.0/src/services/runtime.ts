@@ -30,3 +30,9 @@ export async function checkForUpdates(): Promise<UpdateCheckResult> {
 export async function openExternalUrl(url: string): Promise<void> {
   await invokeCommand<void>("open_external_url", { url });
 }
+
+
+/** Open the native print dialog for the current document. */
+export async function printCurrentWindow(): Promise<void> {
+  return invokeCommand<void>("print_current_window");
+}

@@ -40,6 +40,7 @@ import {
   type EditorDirEntry,
   type ExternalFileItem,
   useShortcutSettings,
+  useDocumentPrint,
 } from "../hooks";
 import "./localfiles.css";
 
@@ -203,6 +204,7 @@ function fileErrorCopy(
 }
 
 export default function LocalFilesPage() {
+  const printDocument = useDocumentPrint();
   const shortcuts = useShortcutSettings();
   const external = useExternalFiles();
   const editor = useEditorWorkspace();
@@ -584,7 +586,7 @@ export default function LocalFilesPage() {
     showToast("Opening print dialog · choose Save as PDF");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (error) {
         showToast(`Could not open print dialog: ${errorMessage(error)}`, { tone: "error" });
       }

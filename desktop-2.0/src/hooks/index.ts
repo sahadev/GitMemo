@@ -155,3 +155,4 @@ export { PageActiveProvider, usePageActive } from "./usePageActive";
 export { useShortcutSettings, formatShortcutLabel, DEFAULT_SHORTCUTS } from "./useShortcutSettings";
 export { useAttachmentUploader } from "./useAttachmentUploader";
 export { useNativeFileDrop } from "./useNativeFileDrop";
+export { useDocumentPrint } from "./useDocumentPrint";

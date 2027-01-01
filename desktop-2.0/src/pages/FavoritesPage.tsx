@@ -46,6 +46,7 @@ import {
   useToast,
   type FavoriteEntry,
   useShortcutSettings,
+  useDocumentPrint,
 } from "../hooks";
 import "./favorites.css";
 
@@ -190,6 +191,7 @@ function formatLongDate(value?: string | null, ts?: number): string {
 }
 
 export default function FavoritesPage() {
+  const printDocument = useDocumentPrint();
   const favorites = useFavorites();
   const pageTop = usePageTopCollapse("gitmemo-favorites-page-top-collapsed");
   const content = useContentDetail();
@@ -600,7 +602,7 @@ export default function FavoritesPage() {
     showToast("Opening print dialog…");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (error) {
         showToast(`Couldn't open the print dialog: ${errorMessage(error)}`, { tone: "error" });
       }

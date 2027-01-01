@@ -29,6 +29,11 @@ use tauri::{Emitter, Manager};
 
 struct ChangeSubscriptionState(Mutex<Option<ChangeSubscription>>);
 
+#[tauri::command]
+fn print_current_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -137,6 +142,7 @@ pub fn run() {
             content::pending_clip_image_count,
             content::sync_clip_image,
             content::sync_pending_clip_images,
+            print_current_window,
             settings::get_settings,
             settings::save_settings,
             settings::update_settings,

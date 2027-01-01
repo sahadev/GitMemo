@@ -13,6 +13,7 @@ export function useRuntime() {
   const revealContent = useDataStore((state) => state.revealContent);
   const checkForUpdates = useDataStore((state) => state.checkForUpdates);
   const openExternalUrl = useDataStore((state) => state.openExternalUrl);
+  const printCurrentWindow = useDataStore((state) => state.printCurrentWindow);
 
   return {
     sshPublicKey: runtime.sshPublicKey,
@@ -35,5 +36,6 @@ export function useRuntime() {
     revealContent,
     checkForUpdates,
     openExternalUrl,
+    printCurrentWindow,
   };
 }

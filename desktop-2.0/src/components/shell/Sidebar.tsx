@@ -21,7 +21,7 @@ export default function Sidebar() {
   const { gitStatus, syncState, syncing, syncMessage, syncNow } = useGitSync();
   const { counts: unreadCounts } = useUnread();
   const { showToast } = useToast();
-  const [moreOpen, setMoreOpen] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [collapsedMoreOpen, setCollapsedMoreOpen] = useState(false);
 
   const notesCount = stats?.notes.total ?? 0;

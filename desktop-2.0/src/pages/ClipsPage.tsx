@@ -62,6 +62,7 @@ import {
   useToast,
   useShortcutSettings,
   usePendingOpenPath,
+  useDocumentPrint,
 } from "../hooks";
 import type { ClipKindFilter, ContentItem, ContentSort } from "../types/data";
 import "./clips.css";
@@ -305,6 +306,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
   const { meta: overviewMeta } = useOverview();
   const { os } = usePlatformFlags();
   const { showToast } = useToast();
+  const printDocument = useDocumentPrint();
   const shortcuts = useShortcutSettings();
 
   const [editing, setEditing] = useState(false);
@@ -479,7 +481,7 @@ function ClipDetailModal({ path, onClose }: { path: string; onClose: () => void 
     showToast("Opening print dialog · choose Save as PDF");
     window.setTimeout(() => {
       try {
-        window.print();
+        void printDocument();
       } catch (cause) {
         showToast(`Could not open print dialog: ${errorMessage(cause)}`, { tone: "error" });
       }

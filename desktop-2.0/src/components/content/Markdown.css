@@ -124,3 +124,14 @@
   align-items: flex-start;
   gap: 6px;
 }
+
+
+@media print {
+  .sp-print-doc .sp-print-image {
+    max-width: 100%;
+    max-height: 240mm;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+}

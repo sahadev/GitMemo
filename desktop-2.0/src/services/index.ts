@@ -92,7 +92,7 @@ export {
   importMarkdownDocuments,
   type PickImportFilesOptions,
 } from "./import";
-export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl } from "./runtime";
+export { setRemote, setBranch, getSshPublicKey, revealContent, checkForUpdates, openExternalUrl, printCurrentWindow } from "./runtime";
 export {
   getBootstrapState, finalizeOnboarding,
   getInitStatus,
