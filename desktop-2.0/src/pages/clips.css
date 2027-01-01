@@ -1,26 +1,6 @@
 /* Clips view — page-specific additions on top of prototype.css */
 
 /* ---------- header / toolbar ---------- */
-.clips-page .page-head.clips-page-head {
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.clips-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.clips-heading .clips-head-trinket {
-  margin: -10px 0 -10px -8px;
-}
-
-.clips-page .empty-state .es-trinket {
-  margin-bottom: 4px;
-}
-
 .clips-page .clips-watch-chip {
   color: var(--muted);
 }

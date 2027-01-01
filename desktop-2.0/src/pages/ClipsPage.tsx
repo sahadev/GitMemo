@@ -32,7 +32,6 @@ import {
   Spinner,
   SplitIcon,
   StarIcon,
-  TrinketClipsIcon,
   TrashIcon,
   XIcon,
   cx,
@@ -1863,13 +1862,10 @@ export default function ClipsPage() {
 
   return (
     <section ref={pageRef} className="page active clips-page" aria-busy={loading || loadingMore}>
-      <div className="page-head clips-page-head">
-        <div className="clips-heading">
-          <TrinketClipsIcon className="clips-head-trinket" />
-          <div>
-            <h1>Clips</h1>
-            <div className="eyebrow">CLIPS · AUTOMATIC RECORD</div>
-          </div>
+      <div className="page-head">
+        <div>
+          <h1>Clips</h1>
+          <div className="eyebrow">CLIPS · AUTOMATIC RECORD</div>
         </div>
         <div className="page-head-actions">
           <button
@@ -2106,7 +2102,9 @@ export default function ClipsPage() {
         </div>
       ) : showEmptyState ? (
         <div className="empty-state paper">
-          <TrinketClipsIcon className="es-trinket" />
+          <div className="es-icon">
+            <ClipIcon className="ico" />
+          </div>
           <h3>{emptyTitle}</h3>
           <p>{emptyDescription}</p>
           {hasFilters ? (
