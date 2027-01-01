@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import QuickPasteOverlay from "./components/overlays/QuickPasteOverlay";
+import { IconDefs } from "./components/ui";
 import { pageForItem } from "./components/overlays/overlayUtils";
 import { ToastProvider, useTheme } from "./hooks";
 import {
@@ -17,6 +18,7 @@ import "./styles/theme-dark.css";
 import "./components/ui/ui.css";
 import "./components/overlays/overlays.css";
 import "./quick-paste.css";
+import "./styles/trinkets.css";
 
 function hideQuickPasteWindow() {
   if (!isTauriRuntime()) return;
@@ -82,6 +84,7 @@ function QuickPasteStandalone() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ToastProvider>
+      <IconDefs />
       <QuickPasteStandalone />
     </ToastProvider>
   </StrictMode>,

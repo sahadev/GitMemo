@@ -1,0 +1,546 @@
+/* Trinket icon styles (generated from trinkets-icons). */
+.trinket-art {
+  display: block;
+  overflow: visible;
+  flex: 0 0 auto;
+}
+
+
+@keyframes check-spark {
+  0% { opacity: 0; transform: scale(.4); }
+  45% { opacity: .95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+
+.icon-home .home-window-glow { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.icon-home .home-halo { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.icon-home .home-smoke { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-home .home-window-glow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-home .home-window-glow  { animation: home-glow 1.05s ease-out both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-home .home-halo ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-home .home-halo  { animation: home-halo 1.05s ease-out both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-home .home-smoke ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-home .home-smoke  { animation: home-smoke 1.15s ease-out .05s both; }
+}
+@keyframes home-glow {
+  0% { opacity: .15; transform: scale(.8); }
+  45% { opacity: 1; transform: scale(1.06); }
+  70%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes home-halo {
+  0% { opacity: 0; transform: scale(.5); }
+  50% { opacity: .55; transform: scale(1.05); }
+  100% { opacity: .25; transform: scale(1); }
+}
+@keyframes home-smoke {
+  0% { opacity: 0; transform: translate(0, 5px) scale(.6); }
+  30% { opacity: .85; transform: translate(1px, 0) scale(1); }
+  100% { opacity: 0; transform: translate(5px, -7px) scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-home .home-window-glow { opacity: 1; }
+  .icon-home .home-halo { opacity: .25; }
+  .icon-home .home-smoke { opacity: .75; }
+}
+
+.icon-note .note-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.icon-note .note-pencil { transform: translateX(0); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-note .note-line ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-note .note-line  { animation: note-draw .5s cubic-bezier(.4, 0, .3, 1) .12s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-note .note-pencil ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-note .note-pencil  { animation: note-write .72s cubic-bezier(.35, .1, .4, 1) both; }
+}
+@keyframes note-draw { to { stroke-dashoffset: 0; } }
+@keyframes note-write {
+  0% { transform: translateX(0); }
+  68%, 100% { transform: translateX(-18px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-note .note-line { stroke-dashoffset: 0; }
+  .icon-note .note-pencil { transform: translateX(-18px); }
+}
+
+.icon-chat .chat-dot { transform-box: fill-box; transform-origin: center; transform: scale(.2); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-chat .chat-dot ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-chat .chat-dot  {
+    animation: chat-pop .5s cubic-bezier(.3, 1.5, .5, 1) both;
+    animation-delay: calc(.12s + var(--i) * .13s);
+  }
+}
+@keyframes chat-pop {
+  0% { transform: scale(.2); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-chat .chat-dot { transform: none; opacity: 1; }
+}
+
+.clip-paper { transform: translateY(60px); }
+.clip-jaw { transform-box: fill-box; transform-origin: 50% 0%; }
+.clip-flash { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .clip-paper ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .clip-paper  { animation: clip-paper-in .56s cubic-bezier(.22, .82, .3, 1) .2s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .clip-jaw ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .clip-jaw  { animation: clip-jaw-snap 1.15s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .clip-flash ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .clip-flash  { animation: clip-flash 1.15s both; }
+}
+@keyframes clip-paper-in { 0% { transform: translateY(60px); } 100% { transform: translateY(0); } }
+@keyframes clip-jaw-snap {
+  0% { transform: scaleY(1); animation-timing-function: cubic-bezier(.25, .8, .3, 1); }
+  16% { transform: scaleY(.6); animation-timing-function: linear; }
+  67% { transform: scaleY(.6); animation-timing-function: cubic-bezier(.5, 0, .8, .6); }
+  77% { transform: scaleY(1.055); animation-timing-function: ease-out; }
+  86% { transform: scaleY(.975); animation-timing-function: ease-in-out; }
+  100% { transform: scaleY(1); }
+}
+@keyframes clip-flash {
+  0%, 72% { opacity: 0; }
+  78% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clip-paper { transform: none; }
+}
+
+.icon-star .star-body { transform-box: fill-box; transform-origin: 50% 0%; }
+.icon-star .star-glint { transform-box: fill-box; transform-origin: center; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-star .star-body ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-star .star-body  { animation: star-swing .95s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-star .star-glint ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-star .star-glint  { animation: star-glint .95s ease-out both; }
+}
+@keyframes star-swing {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(-8deg); }
+  55% { transform: rotate(5deg); }
+  78% { transform: rotate(-3deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes star-glint {
+  0% { opacity: 0; transform: scale(.3) rotate(-20deg); }
+  40% { opacity: 0; }
+  52% { opacity: 1; transform: scale(1.1) rotate(0); }
+  70% { opacity: .9; transform: scale(.9); }
+  100% { opacity: 0; transform: scale(.4) rotate(20deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-star .star-glint { opacity: .9; transform: scale(.9); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-more .more-dot ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-more .more-dot  {
+    animation: more-wave .62s cubic-bezier(.3, .7, .4, 1) both;
+    animation-delay: calc(var(--i) * .08s);
+  }
+}
+@keyframes more-wave {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(-4.5px); }
+  72% { transform: translateY(.8px); }
+  100% { transform: translateY(0); }
+}
+
+.icon-import .import-card { transform: translateY(-27px); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-import .import-card ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-import .import-card  { animation: import-drop .84s cubic-bezier(.4, 0, .4, 1) both; }
+}
+@keyframes import-drop {
+  0% { transform: translateY(-27px); }
+  50% { transform: translateY(0); }
+  62% { transform: translateY(-3px); }
+  74% { transform: translateY(0); }
+  84% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-import .import-card { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-config .cfg-a ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-config .cfg-a  { animation: cfg-a .5s cubic-bezier(.3, 1.35, .5, 1) .05s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-config .cfg-b ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-config .cfg-b  { animation: cfg-b .5s cubic-bezier(.3, 1.35, .5, 1) .2s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-config .cfg-c ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-config .cfg-c  { animation: cfg-c .5s cubic-bezier(.3, 1.35, .5, 1) .35s both; }
+}
+@keyframes cfg-a { to { transform: translateY(9px); } }
+@keyframes cfg-b { to { transform: translateY(-10px); } }
+@keyframes cfg-c { to { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .icon-config .cfg-a { transform: translateY(9px); }
+  .icon-config .cfg-b { transform: translateY(-10px); }
+  .icon-config .cfg-c { transform: translateY(6px); }
+}
+
+.icon-folder .folder-page { transform-box: fill-box; transform-origin: 50% 100%; transform: translateY(7px); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-folder .folder-page ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-folder .folder-page  { animation: folder-lift 1s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes folder-lift {
+  0% { transform: translateY(7px) rotate(0); }
+  42% { transform: translateY(-11px) rotate(-3deg); }
+  72% { transform: translateY(-6px) rotate(-1.6deg); }
+  100% { transform: translateY(-5px) rotate(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-folder .folder-page { transform: translateY(-5px) rotate(-1deg); }
+}
+
+.icon-vault .vault-led { opacity: 0; }
+.icon-vault .vault-dial { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-vault .vault-dial ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-vault .vault-dial  { animation: vault-turn 1.05s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-vault .vault-led ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-vault .vault-led  { animation: vault-led .9s ease-out .35s both; }
+}
+@keyframes vault-turn {
+  0% { transform: rotate(0); }
+  38% { transform: rotate(98deg); }
+  52% { transform: rotate(84deg); }
+  68% { transform: rotate(91deg); }
+  82% { transform: rotate(89deg); }
+  100% { transform: rotate(90deg); }
+}
+@keyframes vault-led {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  45% { opacity: .3; }
+  60%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-vault .vault-dial { transform: rotate(90deg); }
+  .icon-vault .vault-led { opacity: 1; }
+}
+
+.icon-settings .gear-rotor { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-settings .gear-rotor ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-settings .gear-rotor  { animation: gear-turn .6s cubic-bezier(.3, 1.3, .5, 1) both; }
+}
+@keyframes gear-turn {
+  0% { transform: rotate(0); }
+  65% { transform: rotate(49deg); }
+  82% { transform: rotate(43.5deg); }
+  100% { transform: rotate(45deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-settings .gear-rotor { transform: rotate(45deg); }
+}
+
+.icon-lock .lock-shackle { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-lock .lock-shackle ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-lock .lock-shackle  { animation: lock-lift 1.05s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes lock-lift {
+  0% { transform: translateY(0) rotate(0); }
+  22% { transform: translateY(-6px) rotate(0); }
+  44% { transform: translateY(-6px) rotate(-9deg); }
+  58% { transform: translateY(-2.5px) rotate(0); }
+  72% { transform: translateY(.8px) rotate(0); }
+  100% { transform: translateY(0) rotate(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-copy .copy-front ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-copy .copy-front  { animation: copy-slide .8s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes copy-slide {
+  0% { transform: translate(0, 0) rotate(0); }
+  48% { transform: translate(7.5px, -5.5px) rotate(3.2deg); }
+  68% { transform: translate(5px, -3.2px) rotate(2deg); }
+  86% { transform: translate(6.3px, -4.2px) rotate(2.6deg); }
+  100% { transform: translate(6px, -4px) rotate(2.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-copy .copy-front { transform: translate(6px, -4px) rotate(2.5deg); }
+}
+
+.icon-check .check-mark { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.icon-check .check-spark { opacity: 0; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-check .check-mark ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-check .check-mark  { animation: check-draw .5s cubic-bezier(.4, 0, .3, 1) .1s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-check .check-spark ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-check .check-spark  { animation: check-spark .7s ease-out .45s both; }
+}
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .icon-check .check-mark { stroke-dashoffset: 0; }
+}
+
+.icon-external .external-arrow { transform: translate(-2px, 2px) scale(.9); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-external .external-arrow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-external .external-arrow  { animation: external-pop .85s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes external-pop {
+  0% { transform: translate(-2px, 2px) scale(.9) rotate(0); }
+  46% { transform: translate(5.5px, -5.5px) scale(1.06) rotate(2.5deg); }
+  64% { transform: translate(2.4px, -2.4px) scale(.98) rotate(-1deg); }
+  80% { transform: translate(3.6px, -3.6px) scale(1.01) rotate(.6deg); }
+  100% { transform: translate(3px, -3px) scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-external .external-arrow { transform: translate(3px, -3px) scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-arrow-right .arrow-slide ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-arrow-right .arrow-slide  { animation: arrow-slide .72s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes arrow-slide {
+  0% { transform: translateX(0); }
+  52% { transform: translateX(8.5px); }
+  72% { transform: translateX(6.4px); }
+  100% { transform: translateX(7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-arrow-right .arrow-slide { transform: translateX(7px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-back .back-slide ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-back .back-slide  { animation: back-slide .72s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes back-slide {
+  0% { transform: translateX(0); }
+  52% { transform: translateX(-8.5px); }
+  72% { transform: translateX(-6.4px); }
+  100% { transform: translateX(-7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-back .back-slide { transform: translateX(-7px); }
+}
+
+.icon-x .x-bar { transform-box: fill-box; transform-origin: center; }
+.icon-x .x-bar-a { transform: rotate(4deg); }
+.icon-x .x-bar-b { transform: rotate(-4deg); }
+.icon-x .x-spark { opacity: 0; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-x .x-bar-a ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-x .x-bar-a  { animation: x-snap-a .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-x .x-bar-b ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-x .x-bar-b  { animation: x-snap-b .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-x .x-spark ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-x .x-spark  { animation: check-spark .65s ease-out .1s both; }
+}
+@keyframes x-snap-a {
+  0% { transform: rotate(4deg); }
+  55% { transform: rotate(-1.4deg); }
+  78% { transform: rotate(.5deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes x-snap-b {
+  0% { transform: rotate(-4deg); }
+  55% { transform: rotate(1.4deg); }
+  78% { transform: rotate(-.5deg); }
+  100% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-x .x-bar-a, .icon-x .x-bar-b { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-chevron-down .chev-arrow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-chevron-down .chev-arrow  { animation: chev-nudge .62s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes chev-nudge {
+  0% { transform: translateY(0); }
+  38% { transform: translateY(4px); }
+  62% { transform: translateY(1.4px); }
+  82% { transform: translateY(3.4px); }
+  100% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-chevron-left .chev-arrow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-chevron-left .chev-arrow  { animation: chev-nudge .62s cubic-bezier(.3, .7, .4, 1) both; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-chevron-right .chev-arrow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-chevron-right .chev-arrow  { animation: chev-nudge .62s cubic-bezier(.3, .7, .4, 1) both; }
+}
+
+.icon-search .search-lens { transform-box: fill-box; transform-origin: 35% 34%; }
+.icon-search .search-glint { transform-box: fill-box; transform-origin: center; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-search .search-lens ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-search .search-lens  { animation: search-slide .95s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-search .search-glint ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-search .search-glint  { animation: check-spark .95s ease-out both; }
+}
+@keyframes search-slide {
+  0% { transform: translate(0, 0) rotate(0); }
+  45% { transform: translate(5px, 2px) rotate(6deg); }
+  65% { transform: translate(2.8px, 1px) rotate(-2deg); }
+  82% { transform: translate(4.2px, 1.6px) rotate(2.2deg); }
+  100% { transform: translate(4px, 1.5px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-search .search-lens { transform: translate(4px, 1.5px) rotate(3deg); }
+}
+
+.icon-plus .plus-mark { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-plus .plus-mark ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-plus .plus-mark  { animation: plus-pop .65s cubic-bezier(.3, 1.3, .5, 1) both; }
+}
+@keyframes plus-pop {
+  0% { transform: rotate(0) scale(.9); }
+  45% { transform: rotate(90deg) scale(1.16); }
+  70% { transform: rotate(90deg) scale(.97); }
+  100% { transform: rotate(90deg) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-plus .plus-mark { transform: rotate(90deg) scale(1.04); }
+}
+
+.icon-edit .edit-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-edit .edit-line ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-edit .edit-line  { animation: check-draw .5s cubic-bezier(.4, 0, .3, 1) .12s both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-edit .edit-pencil ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-edit .edit-pencil  { animation: edit-nudge .7s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes edit-nudge {
+  0% { transform: translateX(0); }
+  60%, 100% { transform: translateX(-3.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-edit .edit-line { stroke-dashoffset: 0; }
+  .icon-edit .edit-pencil { transform: translateX(-3.5px); }
+}
+
+.icon-trash .trash-lid { transform-box: fill-box; transform-origin: 96% 50%; }
+.icon-trash .trash-ball { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-trash .trash-lid ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-trash .trash-lid  { animation: trash-lid 1.1s ease-in-out both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-trash .trash-ball ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-trash .trash-ball  { animation: trash-ball 1.1s both; }
+}
+@keyframes trash-lid {
+  0% { transform: rotate(0); }
+  18% { transform: rotate(27deg); }
+  70% { transform: rotate(27deg); }
+  80% { transform: rotate(-4deg); }
+  88% { transform: rotate(2deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes trash-ball {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  24% { transform: translateY(0) rotate(8deg); opacity: 1; }
+  58% { transform: translateY(30px) rotate(170deg) scale(.82); opacity: 1; }
+  66%, 100% { transform: translateY(34px) rotate(190deg) scale(.8); opacity: 0; }
+}
+
+.icon-refresh .refresh-ring { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-refresh .refresh-ring ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-refresh .refresh-ring  { animation: refresh-turn .9s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes refresh-turn {
+  0% { transform: rotate(0); }
+  55% { transform: rotate(188deg); }
+  70% { transform: rotate(176deg); }
+  84% { transform: rotate(183deg); }
+  100% { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-refresh .refresh-ring { transform: rotate(180deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-split .split-divider ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-split .split-divider  { animation: split-slide .78s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes split-slide {
+  0% { transform: translateX(0); }
+  52% { transform: translateX(8px); }
+  70% { transform: translateX(6.2px); }
+  100% { transform: translateX(7px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-split .split-divider { transform: translateX(7px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-save .save-shutter ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-save .save-shutter  { animation: save-shutter 1.05s ease-in-out both; }
+}
+@keyframes save-shutter {
+  0% { transform: translateY(0); }
+  22% { transform: translateY(10px); }
+  56% { transform: translateY(10px); }
+  70% { transform: translateY(-1.2px); }
+  82% { transform: translateY(.8px); }
+  100% { transform: translateY(0); }
+}
+
+.icon-eye .eye-blink { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-eye .eye-blink ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-eye .eye-blink  { animation: eye-blink 1.05s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-eye .eye-iris ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-eye .eye-iris  { animation: eye-glance 1.05s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes eye-blink {
+  0% { transform: scaleY(1); }
+  32% { transform: scaleY(.08); }
+  44% { transform: scaleY(.08); }
+  66% { transform: scaleY(1.05); }
+  84% { transform: scaleY(.98); }
+  100% { transform: scaleY(1); }
+}
+@keyframes eye-glance {
+  0% { transform: translateX(0); }
+  28% { transform: translateX(-2px); }
+  44% { transform: translateX(-2px); }
+  68% { transform: translateX(3.5px); }
+  100% { transform: translateX(1.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-eye .eye-iris { transform: translateX(1.5px); }
+}
+
+.icon-expand .expand-corner { --ox: -7px; --oy: -7px; }
+.icon-expand .expand-tr { --ox: 7px; --oy: -7px; }
+.icon-expand .expand-bl { --ox: -7px; --oy: 7px; }
+.icon-expand .expand-br { --ox: 7px; --oy: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-expand .expand-corner ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-expand .expand-corner  { animation: expand-out .72s cubic-bezier(.3, .7, .4, 1) both; }
+}
+@keyframes expand-out {
+  0% { transform: translate(0, 0); }
+  52% { transform: translate(calc(var(--ox) * 1.14), calc(var(--oy) * 1.14)); }
+  72% { transform: translate(calc(var(--ox) * .94), calc(var(--oy) * .94)); }
+  100% { transform: translate(var(--ox), var(--oy)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-expand .expand-corner { transform: translate(var(--ox), var(--oy)); }
+}
+
+.icon-clock .clock-second { transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-30deg); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-clock .clock-second ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-clock .clock-second  { animation: clock-sweep 1.1s cubic-bezier(.35, .1, .3, 1) both; }
+}
+@keyframes clock-sweep {
+  0% { transform: rotate(-30deg); }
+  78% { transform: rotate(336deg); }
+  88% { transform: rotate(326deg); }
+  100% { transform: rotate(330deg); }
+}
+
+.icon-github .github-badge { transform-box: fill-box; transform-origin: center; }
+.icon-github .github-glint { opacity: 0; transform: translateX(-42px); }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-github .github-badge ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-github .github-badge  { animation: github-rock 1s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-github .github-glint ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-github .github-glint  { animation: github-glint 1s ease-out both; }
+}
+@keyframes github-rock {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(-5deg); }
+  55% { transform: rotate(4deg); }
+  76% { transform: rotate(-1.8deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes github-glint {
+  0% { opacity: 0; transform: translateX(-42px); }
+  20% { opacity: 0; }
+  35% { opacity: .55; transform: translateX(-6px); }
+  70% { opacity: .5; transform: translateX(42px); }
+  100% { opacity: 0; transform: translateX(42px); }
+}
+
+.icon-export .export-page { transform: translateY(0); }
+.icon-export .export-arrow { transform: translateY(10px); opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-export .export-page ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-export .export-page  { animation: export-lift .9s cubic-bezier(.3, .7, .4, 1) both; }
+    .trinket-art:is(:hover, :focus-visible, .is-playing) .icon-export .export-arrow ,   :is(button, a, [role="button"], .nav-item, .filter-pill, .setting-row, .settings-nav button, .toolbar-sort, .note-row, .snap-tab, .search-trigger, .search-page-result):is(:hover, :focus-visible) .trinket-art .icon-export .export-arrow  { animation: export-arrow .9s cubic-bezier(.3, .7, .4, 1) .08s both; }
+}
+@keyframes export-lift {
+  0% { transform: translateY(0); }
+  48% { transform: translateY(-24px); }
+  68% { transform: translateY(-20.5px); }
+  84% { transform: translateY(-22.8px); }
+  100% { transform: translateY(-22px); }
+}
+@keyframes export-arrow {
+  0% { transform: translateY(10px); opacity: .8; }
+  50% { transform: translateY(-1.5px); opacity: 1; }
+  72% { transform: translateY(.8px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-export .export-page { transform: translateY(-22px); }
+  .icon-export .export-arrow { transform: translateY(0); opacity: 1; }
+}
