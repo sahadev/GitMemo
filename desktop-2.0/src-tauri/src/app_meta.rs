@@ -42,7 +42,7 @@ mod tests {
     #[test]
     fn app_meta_uses_package_version_and_paths() {
         let meta = app_meta_at(Path::new("/tmp/lib"), Path::new("/tmp/state"));
-        assert_eq!(meta.version, "2.0.0");
+        assert_eq!(meta.version, "2.0.0-beta.1");
         assert_eq!(meta.name, "GitMemo");
         assert!(!meta.platform.is_empty());
         assert_eq!(meta.data_dir, "/tmp/state");

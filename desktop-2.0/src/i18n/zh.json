@@ -129,6 +129,7 @@
  "Batch deletion removes the selected clips immediately. Unlike single-clip delete, batch delete has no undo.": "批量删除会立即移除所选剪贴板项，且与单项删除不同，无法撤销。",
  "Before enabling clipboard capture": "启用剪贴板捕获前",
  "Begin capturing clipboard on launch": "启动时开始捕获剪贴板",
+ "Beta": "Beta",
  "Binary file": "二进制文件",
  "Binary file — preview not available": "二进制文件 - 预览不可用",
  "Binary preview": "二进制预览",

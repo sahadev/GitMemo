@@ -189,8 +189,8 @@ export default function Sidebar() {
           </div>
           <button className="side-version" type="button" onClick={() => openSettingsSection("about")}>
             {updateCheck?.available ? <span className="upd" title={t("Update available")} /> : null}
-            <span>{`GitMemo v${appMeta?.version ?? "2.0.0"}`}</span>
-            <small>{updateCheck?.available ? t("Update available") : t("Release")}</small>
+            <span>{`GitMemo v${appMeta?.version ?? "2.0.0-beta.1"}`}</span>
+            <small>{updateCheck?.available ? t("Update available") : (appMeta?.version ?? "").includes("beta") ? t("Beta") : t("Release")}</small>
           </button>
         </div>
       </aside>

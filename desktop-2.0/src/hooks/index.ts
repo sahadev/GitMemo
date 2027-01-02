@@ -40,7 +40,7 @@ export { usePlatform, usePlatformFlags, getPlatformFlags, type Platform, type Pl
 export { useSelection } from "./useSelection";
 export { useAsyncAction, type AsyncActionState } from "./useAsyncAction";
 export { useOverview } from "./useOverview";
-export { useAppView, usePage, usePendingExternalPath, usePendingOpenPath, useSettingsSection, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
+export { useAppView, useOverlayRequest, usePage, usePendingExternalPath, usePendingOpenPath, useSettingsSection, useSidebar, useTheme, type AppView, type PageId, type Theme } from "./useAppState";
 export { useLibraryChanges } from "./useLibraryChanges";
 export { useNotes } from "./useNotes";
 export { usePlans } from "./usePlans";

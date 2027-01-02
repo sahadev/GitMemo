@@ -9,6 +9,7 @@ import {
   type PageId,
   usePendingOpenPath,
   usePendingExternalPath,
+  useOverlayRequest,
   useImports,
   useNativeFileDrop,
   useRuntime,
@@ -95,6 +96,7 @@ const PAGE_SHORTCUTS: Array<{ shortcut: string; page: PageId }> = [
  */
 export function GlobalOverlays() {
   const { setPage } = usePage();
+  const { overlayRequest, consumeOverlayRequest } = useOverlayRequest();
   const { setPendingOpenPath } = usePendingOpenPath();
   const { setPendingExternalPath: setPendingExternal } = usePendingExternalPath();
   const { importPaths, importMarkdownPaths } = useImports();
@@ -180,6 +182,13 @@ export function GlobalOverlays() {
       }
     })();
   });
+
+
+  useEffect(() => {
+    if (!overlayRequest) return;
+    setActiveOverlay(overlayRequest);
+    consumeOverlayRequest();
+  }, [overlayRequest, consumeOverlayRequest]);
 
   useEffect(
     () => () => {

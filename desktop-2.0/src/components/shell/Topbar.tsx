@@ -1,16 +1,17 @@
 import { RefreshIcon, SearchIcon } from "../ui";
-import { formatShortcutLabel, useGitSync, usePage, usePlatformFlags, useShortcutSettings, useToast } from "../../hooks";
+import { formatShortcutLabel, useGitSync, useOverlayRequest, usePage, usePlatformFlags, useShortcutSettings, useToast } from "../../hooks";
 import { t } from "../../i18n";
 
 export default function Topbar() {
   const { setPage } = usePage();
+  const { requestOverlay } = useOverlayRequest();
   const { syncing, syncNow } = useGitSync();
   const { showToast } = useToast();
   const shortcuts = useShortcutSettings();
   const { os } = usePlatformFlags();
   return (
     <header className="topbar">
-      <button className="search-trigger" type="button" onClick={() => setPage("search")}>
+      <button className="search-trigger" type="button" aria-haspopup="dialog" onClick={() => requestOverlay("search")}>
         <SearchIcon className="ico" />
         <span>{t("Search notes, conversations, clips…")}</span>
         <kbd>{formatShortcutLabel(shortcuts.appSearch, os)}</kbd>

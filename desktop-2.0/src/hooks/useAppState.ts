@@ -58,3 +58,12 @@ export function useSettingsSection() {
   const consumeSettingsSection = useAppStore((state) => state.consumeSettingsSection);
   return { settingsSection, openSettingsSection, consumeSettingsSection };
 }
+
+
+/** Request a global overlay (Quick Search / Quick Paste) from UI chrome like the topbar field. */
+export function useOverlayRequest() {
+  const overlayRequest = useAppStore((state) => state.overlayRequest);
+  const requestOverlay = useAppStore((state) => state.requestOverlay);
+  const consumeOverlayRequest = useAppStore((state) => state.consumeOverlayRequest);
+  return { overlayRequest, requestOverlay, consumeOverlayRequest };
+}

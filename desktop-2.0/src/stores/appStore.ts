@@ -16,6 +16,7 @@ export type PageId =
   | "settings";
 export type Theme = "light" | "dark" | "system";
 export type SettingsSection = "general" | "clipboard" | "sync" | "integrations" | "shortcuts" | "about";
+export type OverlayRequest = "search" | "paste";
 export type Locale = "en" | "zh";
 
 interface AppPreferences {
@@ -43,6 +44,10 @@ interface AppState extends AppPreferences {
   settingsSection: SettingsSection | null;
   openSettingsSection: (section: SettingsSection) => void;
   consumeSettingsSection: () => void;
+  /** Request to open a global overlay (topbar search field, etc.). */
+  overlayRequest: OverlayRequest | null;
+  requestOverlay: (overlay: OverlayRequest) => void;
+  consumeOverlayRequest: () => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   setLocale: (locale: Locale) => void;
@@ -92,6 +97,7 @@ export const useAppStore = create<AppState>()(
       pendingOpenPath: null,
       pendingExternalPath: null,
       settingsSection: null,
+      overlayRequest: null,
       ...DEFAULT_PREFERENCES,
       setView: (view) => set({ view }),
       setPage: (page) => {
@@ -115,6 +121,8 @@ export const useAppStore = create<AppState>()(
         set({ settingsSection, page: "settings" });
       },
       consumeSettingsSection: () => set({ settingsSection: null }),
+      requestOverlay: (overlayRequest) => set({ overlayRequest }),
+      consumeOverlayRequest: () => set({ overlayRequest: null }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
       setLocale: (locale) => set({ locale }),
