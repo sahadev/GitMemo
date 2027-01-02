@@ -1561,7 +1561,7 @@ export default function SettingsPage() {
                 <strong>{t("Control copy/paste bridge")}</strong>
                 <span>
                   {t("macOS only · maps Ctrl+C / Ctrl+V to Cmd+C / Cmd+V inside the app")}
-                  {!capabilities.supportsControlCopyPaste ? " · not available on this platform" : ""}
+                  {!capabilities.supportsControlCopyPaste ? t("· not available on this platform") : ""}
                 </span>
               </div>
               <Switch

@@ -136,12 +136,20 @@ function parentRel(rel: string): string {
   return parts.join("/");
 }
 
+function stripWindowsExtendedPath(path: string): string {
+  if (!path) return path;
+  if (path.startsWith("\\\\?\\UNC\\")) return `\\${path.slice(8)}`;
+  if (path.startsWith("\\\\?\\")) return path.slice(4);
+  return path;
+}
+
 function absoluteDisplayPath(rootPath: string | undefined, rel: string): string {
   if (!rootPath) return rel;
-  const sep = rootPath.includes("\\") && !rootPath.includes("/") ? "\\" : "/";
-  const base = rootPath.replace(/[\\/]+$/, "");
+  const cleanRoot = stripWindowsExtendedPath(rootPath);
+  const sep = cleanRoot.includes("\\") && !cleanRoot.includes("/") ? "\\" : "/";
+  const base = cleanRoot.replace(/[\\/]+$/, "");
   const child = rel ? rel.replace(/\\/g, "/").split("/").join(sep) : "";
-  if (!child) return base || rootPath;
+  if (!child) return base || cleanRoot;
   return base ? `${base}${sep}${child}` : `${sep}${child}`;
 }
 
@@ -1541,7 +1549,7 @@ export default function LocalFilesPage() {
                     </span>
                     <span className="file-copy">
                       <strong>{item.name}</strong>
-                      <span title={item.path}>{item.parent || item.path}</span>
+                      <span title={stripWindowsExtendedPath(item.path)}>{stripWindowsExtendedPath(item.parent || item.path)}</span>
                     </span>
                   </button>
                   <div className="localfiles-meta">
@@ -1841,7 +1849,7 @@ export default function LocalFilesPage() {
               ) : (
                 editor.entries.map((entry) => {
                   const badge = fileBadge(entry.path);
-                  const fullPath = absoluteDisplayPath(currentRoot?.path, entry.path);
+                  const fullPath = stripWindowsExtendedPath(absoluteDisplayPath(currentRoot?.path, entry.path));
                   return (
                     <div className="file-row localfiles-row" key={entry.path}>
                       <button
@@ -2062,7 +2070,7 @@ export default function LocalFilesPage() {
               <Badge tone="local">{t("External file")}</Badge>
               <span>{t("Not in Git")}</span>
               <span className="dot" />
-              <code title={extPath}>{extPath}</code>
+              <code title={extPath}>{stripWindowsExtendedPath(extPath)}</code>
               <span className="dot" />
               <span>{formatFileSize(extDetail.sizeBytes)}</span>
               {extDetail.modifiedAt ? (
@@ -2237,7 +2245,7 @@ export default function LocalFilesPage() {
               <Badge tone="local">{sfRootLabel}</Badge>
               <span>{sfRel}</span>
               <span className="dot" />
-              <code title={sfAbsPath}>{sfAbsPath}</code>
+              <code title={sfAbsPath}>{stripWindowsExtendedPath(sfAbsPath)}</code>
               {sfEntry ? (
                 <>
                   <span className="dot" />

@@ -202,6 +202,25 @@
   color: #d9e3dc;
 }
 
+:root[data-theme="dark"] .detail-body,
+:root[data-theme="dark"] .detail-body p,
+:root[data-theme="dark"] .detail-body li,
+:root[data-theme="dark"] .detail-body strong {
+  color: #d9e3dc;
+}
+
+:root[data-theme="dark"] .detail-body blockquote {
+  background: #1d2c28;
+  color: #d9e3dc;
+}
+
+:root[data-theme="dark"] .detail-body pre,
+:root[data-theme="dark"] .detail-body code {
+  background: var(--paper);
+  border-color: var(--line);
+  color: #d9e3dc;
+}
+
 :root[data-theme="dark"] .notes-toolbar .filter-pill {
   color: var(--muted);
 }
